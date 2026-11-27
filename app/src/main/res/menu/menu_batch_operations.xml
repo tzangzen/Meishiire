@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_batch_export_csv"
+        android:title="@string/batch_export_csv" />
+    <item
+        android:id="@+id/action_batch_export_zip"
+        android:title="@string/batch_export_zip" />
+    <item
+        android:id="@+id/action_batch_delete"
+        android:title="@string/batch_delete" />
+</menu>

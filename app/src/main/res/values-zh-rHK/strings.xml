@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+<string name="pref_export_csv_title">匯出全部名片為 CSV</string>
+    <string name="pref_export_csv_summary">匯出標準 CSV 檔案（支援重新匯入與 Excel 開啟）</string>
+    <string name="toast_export_csv_success">名片已成功匯出（共 %1$d 張）</string>
+    <string name="toast_export_csv_failed">匯出 CSV 失敗</string>
+    <string name="toast_export_csv_empty">暫無可匯出的名片資料</string>
+    <string name="hint_name_split_guess">姓名的拆分是推測，請確認</string>
+    <string name="toast_ai_fallback">本機AI解析未傳回有效結構，已保留規則解析結果。</string>
+    <string name="compare_src_rule">規則</string>
+    <string name="compare_src_ai">AI</string>
+    <string name="status_gemini_key_invalid">金鑰無法使用</string>
+    <string name="toast_fallback_invalid_key_both">%1$s 金鑰無效，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_invalid_key_rules">%1$s 金鑰無效，已改用規則解析。</string>
+    <string name="toast_fallback_quota_both">%1$s 配額已用盡，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_quota_rules">%1$s 配額已用盡，已改用規則解析。</string>
+    <string name="toast_fallback_network_both">%1$s 連線失敗，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_network_rules">%1$s 連線失敗，已改用規則解析。</string>
+    <string name="toast_fallback_timeout_both">%1$s 回應逾時，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_timeout_rules">%1$s 回應逾時，已改用規則解析。</string>
+    <string name="toast_fallback_error_both">%1$s 發生錯誤，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_error_rules">%1$s 發生錯誤，已改用規則解析。</string>
+    <string name="title_external_gemini">連接 Gemini API</string>
+    <string name="pref_ai_direct_image_title">本機AI直接讀取圖像</string>
+    <string name="pref_category_advanced">進階選項</string>
+    <string name="pref_category_language">語言</string>
+    <string name="pref_display_language_title">顯示語言</string>
+    
+    <plurals name="toast_dev_mode_countdown">
+        <item quantity="other">還差 %d 次點擊進入開發者模式</item>
+    </plurals>
+    <string name="toast_dev_mode_unlocked">已開啟開發者模式</string>
+    <string name="toast_dev_mode_already">開發者模式已處於開啟狀態</string>
+    <string name="menu_disable_dev_mode">關閉開發者模式</string>
+    <string name="toast_dev_mode_disabled">已關閉開發者模式</string>
+    <string name="title_settings">設定</string>
+    <string name="prompt_eval_title">提示詞評估與調校</string>
+    <string name="prompt_eval_header">Gemini Nano 提示詞評估與調校</string>
+    <string name="prompt_eval_model_checking">模型資訊: 偵測中...</string>
+    <string name="prompt_eval_btn_run">執行全量多策略對比</string>
+    <string name="prompt_eval_btn_batch_ocr">批次OCR採集</string>
+    <string name="prompt_eval_btn_copy_report">複製報告</string>
+    <string name="prompt_eval_btn_copy_log">複製日誌</string>
+    <string name="prompt_eval_status_idle">待機中</string>
+    <string name="prompt_eval_result_placeholder">點擊「執行全量多策略對比」開始評估...</string>
+    <string name="prompt_eval_model_disconnected">未連線</string>
+    <string name="prompt_eval_toast_report_copied">報告已複製到剪貼簿</string>
+    <string name="prompt_eval_toast_log_copied">日誌已複製到剪貼簿</string>
+    <string name="prompt_eval_toast_log_failed">複製日誌失敗</string>
+    <string name="prompt_eval_toast_log_empty">沒有可複製的日誌（無警告以上的記錄）</string>
+    <string name="prompt_eval_copy_log_desc">將本 App 的警告與錯誤日誌複製到剪貼簿，可能含名片內容。</string>
+    <string name="prompt_eval_simulate_no_scanner_title">模擬無掃描元件</string>
+    <string name="prompt_eval_simulate_no_scanner_desc">開啟後，拍攝時改用系統相機，與沒有 ML Kit 掃描元件的裝置相同（僅限偵錯版）</string>
+    <string name="prompt_eval_log_sensitive_warning">[敏感] 日誌可能含名片內容與個人資訊，分享前請檢查</string>
+    <string name="prompt_eval_model_ready">模型就緒: %1$s</string>
+    <string name="prompt_eval_model_init_failed">初始化模型失敗: %1$s</string>
+    <string name="prompt_eval_toast_model_not_ready">Gemini Nano 模型尚未就緒，無法開始評估</string>
+    <string name="prompt_eval_status_loading">正在載入測試集...</string>
+    <string name="prompt_eval_status_no_cases">未在 assets 中找到測試集檔案！</string>
+    <string name="prompt_eval_status_running">評估中: [%1$s] (%2$s) - %3$d/%4$d</string>
+    <string name="prompt_eval_status_done">評估完成！</string>
+    <string name="prompt_eval_entry_title">實驗室: Gemini Nano 提示詞評估</string>
+    <string name="prompt_eval_entry_desc">執行多組測試案例，比較中英文提示詞、Few-shot 及上下文範圍準確率</string>
+</resources>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Meishiire S15 - 200项合成名片与标注工作台 v2</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  :root { --bg:#1a2735; --surface:#243342; --card:#ffffff; --text:#1a2735; --accent:#2a75d3; --border:#dce1e7; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Microsoft YaHei",sans-serif; background:#f4f6f8; color:#1a2735; }
+  header { background:var(--bg); color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { padding:7px 14px; border-radius:6px; border:1px solid #ccc; font-size:13px; cursor:pointer; font-weight:600; background:#fff; color:#1a2735; }
+  button.pri { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.active { background:#e2e8f0; border-color:#94a3b8; }
+  .container { max-width:1440px; margin:16px auto; padding:0 16px; display:grid; grid-template-columns:360px 1fr; gap:20px; }
+  .panel { background:#fff; border-radius:8px; border:1px solid var(--border); padding:16px; }
+  .list-wrap { max-height:calc(100vh - 120px); overflow-y:auto; }
+  .item { padding:8px 10px; border-bottom:1px solid #eee; cursor:pointer; font-size:13px; display:flex; justify-content:space-between; align-items:center; }
+  .item:hover, .item.active { background:#eef4fb; }
+  .badge { display:inline-block; font-size:11px; padding:2px 6px; border-radius:4px; font-weight:600; margin-right:4px; }
+  .b-val { background:#fee2e2; color:#b91c1c; }
+  .b-tune { background:#dcfce7; color:#15803d; }
+  .b-lang { background:#e0f2fe; color:#0369a1; }
+  .preview-wrap { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  canvas { max-width:100%; height:auto; box-shadow:0 4px 14px rgba(0,0,0,0.12); border-radius:4px; }
+  .meta-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+  .meta-table td, .meta-table th { border:1px solid #eee; padding:6px 10px; }
+  .meta-table th { background:#f8fafc; text-align:left; width:120px; }
+  .prog-bar { width:100%; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; display:none; margin-top:8px; }
+  .prog-fill { height:100%; width:0%; background:var(--accent); }
+
+  /* 抽样画廊视图 */
+  #galleryView { display:none; width:100%; }
+  .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; margin-top:14px; }
+  .gallery-card { background:#fff; border:1px solid var(--border); border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.06); }
+  .gallery-card canvas { width:100%; height:auto; border:1px solid #e2e8f0; }
+  .gallery-title { font-size:12px; font-weight:bold; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<header>
+  <h2>Meishiire 合成名片多样性工作台</h2>
+  <div class="toolbar">
+    <label style="font-size:13px; color:#fff;"><input type="checkbox" id="chkNoise" checked> 启用实机拍摄扰动</label>
+    <button id="btnToggleGallery">切换抽样画廊 (24张)</button>
+    <button class="pri" id="btnExportJson">导出 Ground Truth JSON</button>
+    <button class="pri" id="btnExportZip">打包图片 + Manifest (ZIP)</button>
+  </div>
+</header>
+
+<div class="container" id="mainView">
+  <div class="panel list-wrap">
+    <div style="font-size:12px; color:#64748b; margin-bottom:8px;">用例列表 (200项: tune 140 / val 60)</div>
+    <div id="caseList"></div>
+  </div>
+  <div class="panel preview-wrap">
+    <div id="caseTitle" style="font-weight:bold; font-size:15px; align-self:flex-start;"></div>
+    <canvas id="cardCanvas" width="1600" height="914"></canvas>
+    <div class="prog-bar" id="progBar"><div class="prog-fill" id="progFill"></div></div>
+    <div id="progText" style="font-size:12px; color:#64748b;"></div>
+    <table class="meta-table" id="metaTable"></table>
+  </div>
+</div>
+
+<div class="panel" id="galleryView" style="max-width:1440px; margin:16px auto; padding:16px;">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h3>语言与排版抽样画廊 (ja, zh-CN, zh-TW, en 每种各 6 张)</h3>
+    <button id="btnCloseGallery">返回单个预览</button>
+  </div>
+  <div class="gallery-grid" id="galleryGrid"></div>
+</div>
+
+<!-- 载入基础旧用例 (1..57) -->
+<script src="legacy_cases.js"></script>
+<script src="synthesizer_logic.js"></script>
+
+<script>
+let currentCase = ALL_200_CASES[0];
+
+function initUI() {
+  const caseListEl = document.getElementById("caseList");
+  caseListEl.innerHTML = "";
+
+  ALL_200_CASES.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "item" + (idx === 0 ? " active" : "");
+    div.id = "case_item_" + item.id;
+    div.onclick = () => selectCase(item.id);
+
+    const left = document.createElement("div");
+    const bSet = document.createElement("span");
+    bSet.className = "badge " + (item.set === "val" ? "b-val" : "b-tune");
+    bSet.textContent = item.set;
+
+    const bLang = document.createElement("span");
+    bLang.className = "badge b-lang";
+    bLang.textContent = item.lang;
+
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = ` ${item.caseId} (${item.feat || item.cat})`;
+
+    left.appendChild(bSet);
+    left.appendChild(bLang);
+    left.appendChild(titleSpan);
+
+    const right = document.createElement("div");
+    right.style.fontSize = "11px";
+    right.style.color = "#64748b";
+    right.textContent = item.template_id || "T1";
+
+    div.appendChild(left);
+    div.appendChild(right);
+    caseListEl.appendChild(div);
+  });
+
+  renderSelectedCase();
+
+  document.getElementById("chkNoise").onchange = () => {
+    renderSelectedCase();
+  };
+
+  // 画廊切换
+  document.getElementById("btnToggleGallery").onclick = openGallery;
+  document.getElementById("btnCloseGallery").onclick = closeGallery;
+
+  // JSON 与 ZIP 导出
+  document.getElementById("btnExportJson").onclick = exportGroundTruthJson;
+  document.getElementById("btnExportZip").onclick = exportZipWithManifest;
+}
+
+function selectCase(id) {
+  const found = ALL_200_CASES.find(x => x.id === id);
+  if (!found) return;
+  currentCase = found;
+
+  document.querySelectorAll(".item").forEach(el => el.classList.remove("active"));
+  const curEl = document.getElementById("case_item_" + id);
+  if (curEl) curEl.classList.add("active");
+
+  renderSelectedCase();
+}
+
+function renderSelectedCase() {
+  const canvas = document.getElementById("cardCanvas");
+  const isVertical = currentCase.template_id === "T8_JAPANESE_VERTICAL";
+  canvas.width = isVertical ? 914 : 1600;
+  canvas.height = isVertical ? 1600 : 914;
+  const chkNoise = document.getElementById("chkNoise").checked;
+  drawCard(canvas, currentCase, chkNoise);
+
+  document.getElementById("caseTitle").textContent = `${currentCase.caseId} [${currentCase.lang}] - ${currentCase.feat || currentCase.cat} (模板: ${currentCase.template_id || "T1"})`;
+
+  const metaTable = document.getElementById("metaTable");
+  metaTable.innerHTML = `
+    <tr><th>用例编号</th><td>${currentCase.caseId} (id: ${currentCase.id})</td></tr>
+    <tr><th>数据集划分</th><td><span class="badge ${currentCase.set === "val" ? "b-val" : "b-tune"}">${currentCase.set}</span> (来源: ${currentCase.origin})</td></tr>
+    <tr><th>识别首选语言</th><td>${currentCase.lang}</td></tr>
+    <tr><th>版面模板</th><td>${currentCase.template_id || "默认"}</td></tr>
+    <tr><th>实机扰动参数</th><td>${JSON.stringify(currentCase.distortion || {type:"clean"})}</td></tr>
+    <tr><th>姓名/期望提取</th><td>${currentCase.exp || ""}</td></tr>
+    <tr><th>公司名</th><td>${currentCase.c?.co || ""}</td></tr>
+    <tr><th>部门与职位</th><td>${[currentCase.c?.dept, currentCase.c?.ti].filter(Boolean).join(" / ")}</td></tr>
+    <tr><th>联络信息</th><td>${[currentCase.c?.tel, currentCase.c?.mobile, currentCase.c?.email, currentCase.c?.addr].filter(Boolean).join(" | ")}</td></tr>
+  `;
+}
+
+function openGallery() {
+  document.getElementById("mainView").style.display = "none";
+  const gallery = document.getElementById("galleryView");
+  gallery.style.display = "block";
+  document.getElementById("btnToggleGallery").classList.add("active");
+
+  const grid = document.getElementById("galleryGrid");
+  grid.innerHTML = "";
+
+  // 挑选 ja, zh-CN, zh-TW, en 每种语言 6 张不同模板的名片
+  const langs = ["ja", "zh-CN", "zh-TW", "en"];
+  const samples = [];
+  langs.forEach(l => {
+    const list = ALL_200_CASES.filter(x => x.lang === l && x.id >= 58);
+    const seenTpls = new Set();
+    const langSamples = [];
+    for (const item of list) {
+      if (!seenTpls.has(item.template_id)) {
+        seenTpls.add(item.template_id);
+        langSamples.push(item);
+        if (langSamples.length === 6) break;
+      }
+    }
+    // 不足 6 张时补齐
+    for (const item of list) {
+      if (langSamples.length >= 6) break;
+      if (!langSamples.includes(item)) langSamples.push(item);
+    }
+    samples.push(...langSamples);
+  });
+
+  const chkNoise = document.getElementById("chkNoise").checked;
+
+  samples.forEach(item => {
+    const cardEl = document.createElement("div");
+    cardEl.className = "gallery-card";
+
+    const title = document.createElement("div");
+    title.className = "gallery-title";
+    title.innerHTML = `<span>${item.caseId} [${item.lang}]</span><span>${item.template_id} (${item.distortion?.type})</span>`;
+
+    const c = document.createElement("canvas");
+    const isVertical = item.template_id === "T8_JAPANESE_VERTICAL";
+    c.width = isVertical ? 914 : 1600;
+    c.height = isVertical ? 1600 : 914;
+    drawCard(c, item, chkNoise);
+
+    cardEl.appendChild(title);
+    cardEl.appendChild(c);
+    grid.appendChild(cardEl);
+  });
+}
+
+function closeGallery() {
+  document.getElementById("galleryView").style.display = "none";
+  document.getElementById("mainView").style.display = "grid";
+  document.getElementById("btnToggleGallery").classList.remove("active");
+}
+
+function exportGroundTruthJson() {
+  const list = exportGroundTruthList(ALL_200_CASES);
+  const jsonStr = JSON.stringify(list, null, 2);
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ground_truth.json";
+  a.click();
+}
+
+async function exportZipWithManifest() {
+  const zip = new JSZip();
+  const manifest = [];
+  const progBar = document.getElementById("progBar");
+  const progFill = document.getElementById("progFill");
+  const progText = document.getElementById("progText");
+  const chkNoise = document.getElementById("chkNoise").checked;
+
+  progBar.style.display = "block";
+
+  const offCanvas = document.createElement("canvas");
+
+  for (let i = 0; i < ALL_200_CASES.length; i++) {
+    const item = ALL_200_CASES[i];
+    const isVertical = item.template_id === "T8_JAPANESE_VERTICAL";
+    offCanvas.width = isVertical ? 914 : 1600;
+    offCanvas.height = isVertical ? 1600 : 914;
+    drawCard(offCanvas, item, chkNoise);
+
+    // 记录 manifest: id 到 lang 映射
+    manifest.push({
+      id: item.caseId,
+      num: item.id,
+      lang: item.lang,
+      set: item.set,
+      template_id: item.template_id
+    });
+
+    const blob = await new Promise(res => offCanvas.toBlob(res, "image/jpeg", 0.85));
+    const filename = `${item.caseId}.jpg`;
+    zip.file(filename, blob);
+
+    const pct = Math.round(((i + 1) / ALL_200_CASES.length) * 100);
+    progFill.style.width = pct + "%";
+    progText.textContent = `正在生成图片: ${i + 1} / ${ALL_200_CASES.length} (${pct}%)`;
+    await new Promise(r => setTimeout(r, 4));
+  }
+
+  // 写入 manifest.json
+  zip.file("manifest.json", JSON.stringify(manifest, null, 2));
+
+  progText.textContent = "正在压缩打包 ZIP 文件...";
+  const zipBlob = await zip.generateAsync({ type: "blob" });
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = "meishiire_200_cases.zip";
+  a.click();
+
+  progText.textContent = "导出完成！已下载 meishiire_200_cases.zip (含图片与 manifest.json)";
+}
+
+window.onload = initUI;
+</script>
+</body>
+</html>

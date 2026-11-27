@@ -1,0 +1,637 @@
+package com.tzangzen.meishiire
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+
+data class BackupManifest(
+    val backupFormatVersion: Int,
+    val dbVersion: Int,
+    val createdAt: String,
+    val cardCount: Int
+)
+
+data class RestoreResult(
+    val addedCount: Int,
+    val mergedCount: Int,
+    val skippedCount: Int,
+    val restoredPhotosCount: Int,
+    val isAborted: Boolean = false
+)
+
+class VersionIncompatibleException(val dbVersion: Int, val backupFormatVersion: Int) : Exception()
+
+class EncryptedBackupPasswordRequiredException : IllegalStateException("Encrypted backup requires password")
+
+sealed class RestoreDecision {
+    data class DirectInsert(val obj: JSONObject, val card: Meishi) : RestoreDecision()
+    data class Merge(val obj: JSONObject, val targetCard: Meishi, val updatedCard: Meishi) : RestoreDecision()
+    data class Skip(val obj: JSONObject) : RestoreDecision()
+}
+
+object BackupRestoreManager {
+
+    const val CURRENT_BACKUP_FORMAT_VERSION = 1
+    private const val MANIFEST_ENTRY_NAME = "backup_manifest.json"
+    private const val DATA_ENTRY_NAME = "meishi_data.json"
+    private const val IMAGES_DIR_ENTRY_PREFIX = "images/"
+
+    /**
+     * 创建完整备份 ZIP 文件
+     */
+    fun createBackupZip(
+        context: Context,
+        destZipFile: File,
+        targetIds: Set<Long>? = null,
+        onProgress: ((current: Int, total: Int) -> Unit)? = null,
+        password: CharArray? = null
+    ): BackupManifest {
+        val dbHelper = MeishiDatabaseHelper(context)
+        val rawCards = dbHelper.getAllMeishi()
+        val allCards = if (targetIds != null) rawCards.filter { targetIds.contains(it.id) } else rawCards
+
+        val nowStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+        val manifest = BackupManifest(
+            backupFormatVersion = CURRENT_BACKUP_FORMAT_VERSION,
+            dbVersion = MeishiDatabaseHelper.DATABASE_VERSION,
+            createdAt = nowStr,
+            cardCount = allCards.size
+        )
+
+        // 1. 构建 manifest JSON
+        val manifestJson = JSONObject().apply {
+            put("backup_format_version", manifest.backupFormatVersion)
+            put("db_version", manifest.dbVersion)
+            put("created_at", manifest.createdAt)
+            put("card_count", manifest.cardCount)
+        }
+
+        // 2. 构建数据 JSON（路径转换为纯文件名）
+        val dataArray = JSONArray()
+        val photosToZip = mutableSetOf<File>()
+
+        for (card in allCards) {
+            val frontFile = if (card.imagePath.isNotBlank()) File(card.imagePath) else null
+            val backFile = if (card.backImagePath.isNotBlank()) File(card.backImagePath) else null
+
+            val frontRelative = if (frontFile != null && frontFile.exists()) {
+                photosToZip.add(frontFile)
+                frontFile.name
+            } else ""
+
+            val backRelative = if (backFile != null && backFile.exists()) {
+                photosToZip.add(backFile)
+                backFile.name
+            } else ""
+
+            val cardObj = JSONObject().apply {
+                put("id", card.id)
+                put("lastName", card.lastName)
+                put("firstName", card.firstName)
+                put("lastNameKana", card.lastNameKana)
+                put("firstNameKana", card.firstNameKana)
+                put("company", card.company)
+                put("department", card.department)
+                put("title", card.title)
+                put("phoneMain", card.phoneMain)
+                put("phoneDirect", card.phoneDirect)
+                put("phoneMobile", card.phoneMobile)
+                put("fax", card.fax)
+                put("email", card.email)
+                put("website", card.website)
+                put("address", card.address)
+                put("notes", card.notes)
+                put("imageRelativePath", frontRelative)
+                put("backImageRelativePath", backRelative)
+                put("createdAt", card.createdAt)
+                put("tags", JSONArray(card.tags))
+                val memos = dbHelper.getMeetingMemosForMeishi(card.id)
+                val memosArr = JSONArray()
+                memos.forEach { m ->
+                    val mObj = JSONObject().apply {
+                        put("meetingDate", m.meetingDate)
+                        put("location", m.location)
+                        put("notes", m.notes)
+                        put("followUp", m.followUp)
+                        put("createdAt", m.createdAt)
+                    }
+                    memosArr.put(mObj)
+                }
+                put("meetingMemos", memosArr)
+            }
+            dataArray.put(cardObj)
+        }
+
+        val rawRelations = dbHelper.getAllRelations()
+        // 批量导出时：仅保留双向均在所选名片列表内部的闭环关系
+        val relations = if (targetIds != null) {
+            rawRelations.filter { targetIds.contains(it.fromMeishiId) && targetIds.contains(it.toMeishiId) }
+        } else {
+            rawRelations
+        }
+        val relsArr = JSONArray()
+        relations.forEach { r ->
+            val rObj = JSONObject().apply {
+                put("fromMeishiId", r.fromMeishiId)
+                put("toMeishiId", r.toMeishiId)
+                put("relationType", r.relationType)
+                put("createdAt", r.createdAt)
+            }
+            relsArr.put(rObj)
+        }
+
+        val rootDataObj = JSONObject().apply {
+            put("cards", dataArray)
+            put("relations", relsArr)
+        }
+
+        val manifestBytes = manifestJson.toString(2).toByteArray(Charsets.UTF_8)
+        val dataBytes = rootDataObj.toString(2).toByteArray(Charsets.UTF_8)
+
+        // 统一写入执行体：按条目名与内容流式打包
+        val writeEntries: (putEntry: (String) -> OutputStream, closeEntry: () -> Unit) -> Unit = { putEntry, closeEntry ->
+            putEntry(MANIFEST_ENTRY_NAME).write(manifestBytes)
+            closeEntry()
+
+            putEntry(DATA_ENTRY_NAME).write(dataBytes)
+            closeEntry()
+
+            for (photo in photosToZip) {
+                val entryOut = putEntry("$IMAGES_DIR_ENTRY_PREFIX${photo.name}")
+                FileInputStream(photo).use { fis ->
+                    fis.copyTo(entryOut)
+                }
+                closeEntry()
+            }
+        }
+
+        // 3. 压缩打包
+        if (password == null) {
+            java.util.zip.ZipOutputStream(BufferedOutputStream(FileOutputStream(destZipFile))).use { zos ->
+                writeEntries(
+                    { name ->
+                        zos.putNextEntry(java.util.zip.ZipEntry(name))
+                        zos
+                    },
+                    { zos.closeEntry() }
+                )
+            }
+        } else {
+            val rawBos = BufferedOutputStream(FileOutputStream(destZipFile))
+            try {
+                val encZos = com.tzangzen.meishiire.util.ZipEncryptionUtil.createEncryptedZipOutputStream(rawBos, password)
+                writeEntries(
+                    { name ->
+                        com.tzangzen.meishiire.util.ZipEncryptionUtil.putEncryptedEntry(encZos, name)
+                        encZos
+                    },
+                    { encZos.closeEntry() }
+                )
+                encZos.close()
+            } catch (t: Throwable) {
+                try {
+                    rawBos.close()
+                } catch (_: Throwable) {}
+                if (destZipFile.exists()) {
+                    destZipFile.delete()
+                }
+                throw t
+            }
+        }
+
+        return manifest
+    }
+
+    /**
+     * 校验 ZIP 合法性并读取元数据，若版本过高则抛出 VersionIncompatibleException
+     */
+    fun validateAndReadManifest(
+        context: Context,
+        zipUri: Uri,
+        password: CharArray? = null
+    ): BackupManifest {
+        if (password == null) {
+            val probe = context.contentResolver.openInputStream(zipUri)?.use { raw ->
+                com.tzangzen.meishiire.util.ZipEncryptionUtil.probeFormat(raw)
+            } ?: throw IllegalArgumentException("Cannot open backup URI")
+            if (probe == com.tzangzen.meishiire.util.ZipProbeResult.ZIP_ENCRYPTED) {
+                throw EncryptedBackupPasswordRequiredException()
+            }
+        }
+
+        var manifest: BackupManifest? = null
+        var hasDataFile = false
+
+        context.contentResolver.openInputStream(zipUri)?.use { raw ->
+            val inStream = BufferedInputStream(raw)
+            com.tzangzen.meishiire.util.ZipEncryptionUtil.forEachZipEntry(inStream, password) { entryName, _, entryStream ->
+                when (entryName) {
+                    MANIFEST_ENTRY_NAME -> {
+                        val jsonText = entryStream.reader(Charsets.UTF_8).readText()
+                        val json = JSONObject(jsonText)
+                        manifest = BackupManifest(
+                            backupFormatVersion = json.optInt("backup_format_version", 1),
+                            dbVersion = json.optInt("db_version", 1),
+                            createdAt = json.optString("created_at", "-"),
+                            cardCount = json.optInt("card_count", 0)
+                        )
+                    }
+                    DATA_ENTRY_NAME -> {
+                        hasDataFile = true
+                    }
+                }
+                true
+            }
+        } ?: throw IllegalArgumentException("Cannot open backup URI")
+
+        val validManifest = manifest ?: throw IllegalArgumentException("Missing $MANIFEST_ENTRY_NAME")
+        if (!hasDataFile) {
+            throw IllegalArgumentException("Missing $DATA_ENTRY_NAME")
+        }
+
+        if (validManifest.dbVersion > MeishiDatabaseHelper.DATABASE_VERSION ||
+            validManifest.backupFormatVersion > CURRENT_BACKUP_FORMAT_VERSION
+        ) {
+            throw VersionIncompatibleException(validManifest.dbVersion, validManifest.backupFormatVersion)
+        }
+
+        return validManifest
+    }
+
+    /**
+     * 执行恢复流程（覆盖或合并）
+     */
+    suspend fun executeRestore(
+        context: Context,
+        zipUri: Uri,
+        isOverwrite: Boolean,
+        isRollback: Boolean = false,
+        password: CharArray? = null
+    ): RestoreResult = withContext(Dispatchers.IO) {
+        // 1. 前置校验（当 password 为 null 时内部先 probeFormat 校验防线，先于快照、图片与数据库）
+        val manifest = validateAndReadManifest(context, zipUri, password)
+
+        val dbHelper = MeishiDatabaseHelper(context)
+        val imageDir = File(context.filesDir, "meishi_images").apply {
+            if (!exists()) mkdirs()
+        }
+        val canonicalImageDirPath = imageDir.canonicalPath
+
+        // 2. 如果是覆盖模式，先在缓存中生成安全回滚快照
+        val tempSnapshotZip = if (isOverwrite && !isRollback) {
+            val cacheSnapshotDir = File(context.cacheDir, "temp_backup").apply {
+                if (!exists()) mkdirs()
+            }
+            val snapshotFile = File(cacheSnapshotDir, "pre_overwrite_snapshot.zip")
+            if (snapshotFile.exists()) snapshotFile.delete()
+            createBackupZip(context, snapshotFile, password = null)
+            snapshotFile
+        } else null
+
+        // 3. 执行解压与解析
+        val db = dbHelper.writableDatabase
+        var transactionStarted = false
+
+        try {
+            var dataJsonText = ""
+            val extractedFileMap = mutableMapOf<String, String>()
+            var restoredPhotos = 0
+
+            context.contentResolver.openInputStream(zipUri)?.use { raw ->
+                val inStream = BufferedInputStream(raw)
+                com.tzangzen.meishiire.util.ZipEncryptionUtil.forEachZipEntry(inStream, password) { entryName, isDirectory, entryStream ->
+                    if (entryName == DATA_ENTRY_NAME) {
+                        dataJsonText = entryStream.reader(Charsets.UTF_8).readText()
+                    } else if (entryName.startsWith(IMAGES_DIR_ENTRY_PREFIX) && !isDirectory) {
+                        val rawFileName = entryName.removePrefix(IMAGES_DIR_ENTRY_PREFIX)
+                        if (rawFileName.isNotBlank()) {
+                            val targetDestFile = File(imageDir, rawFileName)
+                            val canonicalDestPath = targetDestFile.canonicalPath
+                            if (!canonicalDestPath.startsWith(canonicalImageDirPath + File.separator)) {
+                                throw SecurityException("Illegal ZIP entry detected: $entryName")
+                            }
+
+                            val finalDestFile = if (!isOverwrite && targetDestFile.exists()) {
+                                val ext = targetDestFile.extension.let { if (it.isNotBlank()) ".$it" else "" }
+                                val nameWithoutExt = targetDestFile.nameWithoutExtension
+                                File(imageDir, "${nameWithoutExt}_restored_${System.currentTimeMillis()}$ext")
+                            } else {
+                                targetDestFile
+                            }
+
+                            FileOutputStream(finalDestFile).use { fos ->
+                                entryStream.copyTo(fos)
+                            }
+                            extractedFileMap[rawFileName] = finalDestFile.absolutePath
+                            restoredPhotos++
+                        }
+                    }
+                    true
+                }
+            }
+
+            if (dataJsonText.isBlank()) {
+                throw IllegalArgumentException("Data file is empty in backup")
+            }
+
+            val dataArray: JSONArray
+            val relationsArray: JSONArray?
+
+            if (dataJsonText.trim().startsWith("{")) {
+                val rootJson = JSONObject(dataJsonText)
+                dataArray = rootJson.optJSONArray("cards") ?: JSONArray()
+                relationsArray = rootJson.optJSONArray("relations")
+            } else {
+                dataArray = JSONArray(dataJsonText)
+                relationsArray = null
+            }
+
+            val idMap = mutableMapOf<Long, Long>()
+            var added = 0
+            var merged = 0
+            var skipped = 0
+
+            // 预读取并解析所有待恢复卡片对象
+            val pendingCards = mutableListOf<Pair<JSONObject, Meishi>>()
+            for (i in 0 until dataArray.length()) {
+                val obj = dataArray.optJSONObject(i) ?: continue
+                val tagsList = mutableListOf<String>()
+                val tagsArr = obj.optJSONArray("tags")
+                if (tagsArr != null) {
+                    for (tIdx in 0 until tagsArr.length()) {
+                        val t = tagsArr.optString(tIdx, "").trim()
+                        if (t.isNotBlank()) tagsList.add(t)
+                    }
+                }
+
+                val card = Meishi(
+                    id = 0,
+                    lastName = obj.optString("lastName", ""),
+                    firstName = obj.optString("firstName", ""),
+                    lastNameKana = obj.optString("lastNameKana", ""),
+                    firstNameKana = obj.optString("firstNameKana", ""),
+                    company = obj.optString("company", ""),
+                    department = obj.optString("department", ""),
+                    title = obj.optString("title", ""),
+                    phoneMain = obj.optString("phoneMain", ""),
+                    phoneDirect = obj.optString("phoneDirect", ""),
+                    phoneMobile = obj.optString("phoneMobile", ""),
+                    fax = obj.optString("fax", ""),
+                    email = obj.optString("email", ""),
+                    website = obj.optString("website", ""),
+                    address = obj.optString("address", ""),
+                    notes = "",
+                    imagePath = run {
+                        val key = obj.optString("imageRelativePath").ifBlank { obj.optString("imageFileName", "") }
+                        extractedFileMap[key] ?: ""
+                    },
+                    backImagePath = run {
+                        val key = obj.optString("backImageRelativePath").ifBlank { obj.optString("imageBackFileName", "") }
+                        extractedFileMap[key] ?: ""
+                    },
+                    createdAt = obj.optString("createdAt", ""),
+                    tags = tagsList,
+                    cardLang = obj.optString("cardLang", "ja")
+                )
+                if (card.lastName.isBlank()) {
+                    skipped++
+                } else {
+                    pendingCards.add(Pair(obj, card))
+                }
+            }
+
+            // 非覆盖恢复：查重与用户交互决策
+
+            val plannedOperations = mutableListOf<RestoreDecision>()
+
+            if (!isOverwrite) {
+                val existingCards = dbHelper.getAllMeishi().toMutableList()
+                val suspectList = mutableListOf<Triple<JSONObject, Meishi, DuplicateCheckResult>>()
+
+                for (item in pendingCards) {
+                    val dupResult = MeishiDuplicateDetector.findTopDuplicate(context, item.second, existingCards)
+                    if (dupResult != null) {
+                        suspectList.add(Triple(item.first, item.second, dupResult))
+                    } else {
+                        plannedOperations.add(RestoreDecision.DirectInsert(item.first, item.second))
+                        existingCards.add(item.second)
+                    }
+                }
+
+                if (suspectList.isNotEmpty()) {
+                    var batchPolicy: String? = null
+                    val totalDups = suspectList.size
+
+                    for ((idx, suspectItem) in suspectList.withIndex()) {
+                        val (obj, incomingCard, dupResult) = suspectItem
+                        val matchedCard = dupResult.matchedCard
+                        val isNameOnly = dupResult.reasons.size == 1 && dupResult.reasons[0].contains("氏名")
+
+                        // 批量策略（仅姓名相同项必须弹窗确认）
+                        if (!isNameOnly && batchPolicy != null) {
+                            when (batchPolicy) {
+                                "MERGE" -> {
+                                    val (mergedCard, _) = DuplicateDiffEngine.createMergedMeishi(matchedCard, incomingCard, emptyMap())
+                                    plannedOperations.add(RestoreDecision.Merge(obj, matchedCard, mergedCard))
+                                    val mIdx = existingCards.indexOfFirst { it.id == matchedCard.id }
+                                    if (mIdx != -1) existingCards[mIdx] = mergedCard
+                                    continue
+                                }
+                                "KEEP" -> {
+                                    plannedOperations.add(RestoreDecision.DirectInsert(obj, incomingCard))
+                                    existingCards.add(incomingCard)
+                                    continue
+                                }
+                                "SKIP" -> {
+                                    plannedOperations.add(RestoreDecision.Skip(obj))
+                                    continue
+                                }
+                            }
+                        }
+
+                        val (reasonItems, _) = DuplicateDiffEngine.analyzeDuplicateReasons(context, matchedCard, incomingCard)
+
+                        val userChoice = withContext(Dispatchers.Main) {
+                            suspendCancellableCoroutine<DuplicateUserChoice> { cont ->
+                                val dialog = DuplicateDiffDialog(
+                                    context = context,
+                                    existing = matchedCard,
+                                    incoming = incomingCard,
+                                    reasons = reasonItems,
+                                    isNameOnlyMatch = isNameOnly,
+                                    currentIndex = idx + 1,
+                                    totalDuplicates = totalDups,
+                                    scenario = DuplicateScenario.BACKUP_RESTORE,
+                                    onDecision = { choice ->
+                                        if (cont.isActive) cont.resume(choice)
+                                    }
+                                )
+                                dialog.show()
+                            }
+                        }
+
+                        when (userChoice) {
+                            is DuplicateUserChoice.Merge -> {
+                                val (mergedCard, _) = DuplicateDiffEngine.createMergedMeishi(matchedCard, incomingCard, userChoice.fieldChoices)
+                                plannedOperations.add(RestoreDecision.Merge(obj, matchedCard, mergedCard))
+                                val mIdx = existingCards.indexOfFirst { it.id == matchedCard.id }
+                                if (mIdx != -1) existingCards[mIdx] = mergedCard
+                                if (userChoice.applyToRest) batchPolicy = "MERGE"
+                            }
+                            is DuplicateUserChoice.KeepBoth -> {
+                                plannedOperations.add(RestoreDecision.DirectInsert(obj, incomingCard))
+                                existingCards.add(incomingCard)
+                                if (userChoice.applyToRest) batchPolicy = "KEEP"
+                            }
+                            is DuplicateUserChoice.Skip -> {
+                                plannedOperations.add(RestoreDecision.Skip(obj))
+                                if (userChoice.applyToRest) batchPolicy = "SKIP"
+                            }
+                            is DuplicateUserChoice.Abort -> {
+                                tempSnapshotZip?.delete()
+                                return@withContext RestoreResult(addedCount = 0, mergedCount = 0, skippedCount = 0, restoredPhotosCount = 0, isAborted = true)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. 开启写事务
+            db.beginTransaction()
+            transactionStarted = true
+
+            if (isOverwrite) {
+                db.delete(MeishiDatabaseHelper.TABLE_MEMOS, null, null)
+                db.delete(MeishiDatabaseHelper.TABLE_RELATIONS, null, null)
+                db.delete(MeishiDatabaseHelper.TABLE_NAME, null, null)
+
+                for (item in pendingCards) {
+                    val obj = item.first
+                    val card = item.second
+                    val newId = dbHelper.insertMeishi(card)
+                    added++
+
+                    val originalId = obj.optLong("id", -1L)
+                    if (originalId > 0 && newId > 0) { idMap[originalId] = newId }
+
+                    val memosArr = obj.optJSONArray("meetingMemos")
+                    if (memosArr != null && newId > 0) {
+                        for (mIdx in 0 until memosArr.length()) {
+                            val mObj = memosArr.optJSONObject(mIdx) ?: continue
+                            dbHelper.insertMeetingMemo(
+                                MeetingMemo(
+                                    meishiId = newId,
+                                    meetingDate = mObj.optString("meetingDate", ""),
+                                    location = mObj.optString("location", ""),
+                                    notes = mObj.optString("notes", ""),
+                                    followUp = mObj.optString("followUp", ""),
+                                    createdAt = mObj.optString("createdAt", "")
+                                )
+                            )
+                        }
+                    }
+                }
+            } else {
+                for (op in plannedOperations) {
+                    when (op) {
+                        is RestoreDecision.DirectInsert -> {
+                            val newId = dbHelper.insertMeishi(op.card)
+                            added++
+                            val originalId = op.obj.optLong("id", -1L)
+                            if (originalId > 0 && newId > 0) { idMap[originalId] = newId }
+                            insertMemosForCard(dbHelper, op.obj, newId)
+                        }
+                        is RestoreDecision.Merge -> {
+                            dbHelper.updateMeishi(op.updatedCard)
+                            merged++
+                            val targetId = op.updatedCard.id
+                            val originalId = op.obj.optLong("id", -1L)
+                            if (originalId > 0 && targetId > 0) { idMap[originalId] = targetId }
+                            insertMemosForCard(dbHelper, op.obj, targetId)
+                        }
+                        is RestoreDecision.Skip -> {
+                            skipped++
+                        }
+                    }
+                }
+            }
+
+            // 恢复人脉关联关系
+            val relsArr = relationsArray
+            if (relsArr != null) {
+                for (rIdx in 0 until relsArr.length()) {
+                    val rObj = relsArr.optJSONObject(rIdx) ?: continue
+                    val oldFrom = rObj.optLong("fromMeishiId", -1L)
+                    val oldTo = rObj.optLong("toMeishiId", -1L)
+                    val newFrom = idMap[oldFrom] ?: oldFrom
+                    val newTo = idMap[oldTo] ?: oldTo
+                    if (newFrom > 0 && newTo > 0 && newFrom != newTo) {
+                        dbHelper.insertRelation(
+                            fromId = newFrom,
+                            toId = newTo,
+                            relationType = rObj.optString("relationType", ""),
+                            createdAt = rObj.optString("createdAt", "")
+                        )
+                    }
+                }
+            }
+
+            db.setTransactionSuccessful()
+            db.endTransaction()
+            transactionStarted = false
+
+            tempSnapshotZip?.delete()
+            return@withContext RestoreResult(added, merged, skipped, restoredPhotos)
+        } catch (e: Exception) {
+            if (transactionStarted) {
+                db.endTransaction()
+            }
+
+            if (!isRollback && isOverwrite && tempSnapshotZip != null && tempSnapshotZip.exists()) {
+                val snapshotToRollback = tempSnapshotZip
+                try {
+                    executeRestore(context, Uri.fromFile(snapshotToRollback), isOverwrite = true, isRollback = true, password = null)
+                } catch (_: Exception) {
+                } finally {
+                    snapshotToRollback.delete()
+                }
+            }
+            throw e
+        }
+    }
+
+    private fun insertMemosForCard(dbHelper: MeishiDatabaseHelper, obj: JSONObject, cardId: Long) {
+        val memosArr = obj.optJSONArray("meetingMemos") ?: return
+        if (cardId <= 0) return
+        for (mIdx in 0 until memosArr.length()) {
+            val mObj = memosArr.optJSONObject(mIdx) ?: continue
+            dbHelper.insertMeetingMemo(
+                MeetingMemo(
+                    meishiId = cardId,
+                    meetingDate = mObj.optString("meetingDate", ""),
+                    location = mObj.optString("location", ""),
+                    notes = mObj.optString("notes", ""),
+                    followUp = mObj.optString("followUp", ""),
+                    createdAt = mObj.optString("createdAt", "")
+                )
+            )
+        }
+    }
+}

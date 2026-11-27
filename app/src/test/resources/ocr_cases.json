@@ -1,0 +1,1076 @@
+{
+  "_说明": "h 是该行文字的高度（像素，作为字号的代替）。为 null 表示没有。比较时忽略首尾空白；括号全半角视为等价。notesContain 里的每一项都必须出现在备注中；notesNotContain 里的不得出现。",
+  "cases": [
+    {
+      "id": "d01_jp_standard",
+      "set": "dev",
+      "note": "标准日文名片；同一行含 TEL 和 FAX",
+      "lines": [
+        {
+          "text": "株式会社サンプル商事",
+          "h": 30
+        },
+        {
+          "text": "営業本部 第一営業部",
+          "h": 22
+        },
+        {
+          "text": "部長",
+          "h": 22
+        },
+        {
+          "text": "山田 太郎",
+          "h": 44
+        },
+        {
+          "text": "やまだ たろう",
+          "h": 16
+        },
+        {
+          "text": "〒100-0000 東京都千代田区丸の内1-1-1",
+          "h": 18
+        },
+        {
+          "text": "サンプルビル5F",
+          "h": 18
+        },
+        {
+          "text": "TEL 03-0000-0001 FAX 03-0000-0002",
+          "h": 18
+        },
+        {
+          "text": "携帯 090-0000-0001",
+          "h": 18
+        },
+        {
+          "text": "E-mail yamada.taro@example.com",
+          "h": 18
+        },
+        {
+          "text": "https://www.example.com/sample",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "山田",
+        "firstName": "太郎",
+        "lastNameKana": "やまだ",
+        "firstNameKana": "たろう",
+        "company": "株式会社サンプル商事",
+        "department": "営業本部 第一営業部",
+        "titles": [
+          "部長"
+        ],
+        "phoneMain": "03-0000-0001",
+        "phoneDirect": "",
+        "phoneMobile": "090-0000-0001",
+        "fax": "03-0000-0002",
+        "email": "yamada.taro@example.com",
+        "website": "https://www.example.com/sample",
+        "address": "〒100-0000 東京都千代田区丸の内1-1-1 サンプルビル5F",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d02_jp_fullwidth_labels",
+      "set": "dev",
+      "note": "全角数字、全角标签、括号内的（代表）、直通独立一行、全角＠",
+      "lines": [
+        {
+          "text": "テスト工業株式会社",
+          "h": 28
+        },
+        {
+          "text": "総務部 総務課",
+          "h": 20
+        },
+        {
+          "text": "主任",
+          "h": 20
+        },
+        {
+          "text": "佐藤 花子",
+          "h": 40
+        },
+        {
+          "text": "サトウ ハナコ",
+          "h": 16
+        },
+        {
+          "text": "〒５３０－０００１",
+          "h": 18
+        },
+        {
+          "text": "大阪府大阪市北区サンプル町２－３－４",
+          "h": 18
+        },
+        {
+          "text": "サンプルタワー１２階",
+          "h": 18
+        },
+        {
+          "text": "ＴＥＬ：０６－０００１－０００２（代表）",
+          "h": 18
+        },
+        {
+          "text": "直通：０６－０００１－０１０３",
+          "h": 18
+        },
+        {
+          "text": "Mobile 080-0000-0002",
+          "h": 18
+        },
+        {
+          "text": "sato.hanako＠example.co.jp",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "佐藤",
+        "firstName": "花子",
+        "lastNameKana": "サトウ",
+        "firstNameKana": "ハナコ",
+        "company": "テスト工業株式会社",
+        "department": "総務部 総務課",
+        "titles": [
+          "主任"
+        ],
+        "phoneMain": "06-0001-0002",
+        "phoneDirect": "06-0001-0103",
+        "phoneMobile": "080-0000-0002",
+        "fax": "",
+        "email": "sato.hanako@example.co.jp",
+        "website": "",
+        "address": "〒530-0001 大阪府大阪市北区サンプル町2-3-4 サンプルタワー12階",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d03_jp_multi_titles_degree",
+      "set": "dev",
+      "note": "多个头衔，用“兼”分隔；学位算头衔；大学法人",
+      "lines": [
+        {
+          "text": "国立大学法人サンプル大学",
+          "h": 26
+        },
+        {
+          "text": "工学部 機械工学科",
+          "h": 20
+        },
+        {
+          "text": "教授 博士(工学)",
+          "h": 20
+        },
+        {
+          "text": "副学長 兼 国際センター長",
+          "h": 20
+        },
+        {
+          "text": "高橋 健一",
+          "h": 44
+        },
+        {
+          "text": "たかはし けんいち",
+          "h": 16
+        },
+        {
+          "text": "〒980-0000 宮城県仙台市青葉区サンプル1-2-3",
+          "h": 18
+        },
+        {
+          "text": "TEL 022-000-0003",
+          "h": 18
+        },
+        {
+          "text": "E-mail takahashi@example.ac.jp",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "高橋",
+        "firstName": "健一",
+        "lastNameKana": "たかはし",
+        "firstNameKana": "けんいち",
+        "company": "国立大学法人サンプル大学",
+        "department": "工学部 機械工学科",
+        "titles": [
+          "教授",
+          "博士(工学)",
+          "副学長",
+          "国際センター長"
+        ],
+        "phoneMain": "022-000-0003",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "takahashi@example.ac.jp",
+        "website": "",
+        "address": "〒980-0000 宮城県仙台市青葉区サンプル1-2-3",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d04_jp_tollfree_ext_tnumber",
+      "set": "dev",
+      "note": "内线、免费电话、发票登记号 T+13位数字，不得当作电话；没有读音就留空",
+      "lines": [
+        {
+          "text": "有限会社テスト商会",
+          "h": 28
+        },
+        {
+          "text": "鈴木 一郎",
+          "h": 36
+        },
+        {
+          "text": "代表取締役",
+          "h": 20
+        },
+        {
+          "text": "〒460-0000 愛知県名古屋市中区サンプル2-2-2",
+          "h": 18
+        },
+        {
+          "text": "TEL 052-000-0004 (内線 123)",
+          "h": 18
+        },
+        {
+          "text": "フリーダイヤル 0120-000-004",
+          "h": 18
+        },
+        {
+          "text": "登録番号 T1234567890123",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "鈴木",
+        "firstName": "一郎",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "有限会社テスト商会",
+        "department": "",
+        "titles": [
+          "代表取締役"
+        ],
+        "phoneMain": "052-000-0004",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "〒460-0000 愛知県名古屋市中区サンプル2-2-2",
+        "notesContain": [
+          "内線 123",
+          "0120-000-004",
+          "T1234567890123"
+        ],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d05_jp_abbrev_company",
+      "set": "dev",
+      "note": "（株）缩写；全角括号视为与半角等价；地址无〒；課長代理是一个头衔",
+      "lines": [
+        {
+          "text": "（株）サンプルテクノ",
+          "h": 30
+        },
+        {
+          "text": "開発部",
+          "h": 20
+        },
+        {
+          "text": "課長代理",
+          "h": 20
+        },
+        {
+          "text": "中村 優",
+          "h": 44
+        },
+        {
+          "text": "なかむら ゆう",
+          "h": 16
+        },
+        {
+          "text": "東京都港区サンプル1-1-1",
+          "h": 18
+        },
+        {
+          "text": "Tel 03-0000-0005",
+          "h": 18
+        },
+        {
+          "text": "Fax 03-0000-0006",
+          "h": 18
+        },
+        {
+          "text": "nakamura@example.com",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "中村",
+        "firstName": "優",
+        "lastNameKana": "なかむら",
+        "firstNameKana": "ゆう",
+        "company": "(株)サンプルテクノ",
+        "department": "開発部",
+        "titles": [
+          "課長代理"
+        ],
+        "phoneMain": "03-0000-0005",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "03-0000-0006",
+        "email": "nakamura@example.com",
+        "website": "",
+        "address": "東京都港区サンプル1-1-1",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d06_en_us_single_letter_labels",
+      "set": "dev",
+      "note": "英文名片；T/D/M/F 单字母标签同一行；逗号分隔头衔与部门",
+      "lines": [
+        {
+          "text": "Example Trading Inc.",
+          "h": 30
+        },
+        {
+          "text": "John Smith",
+          "h": 44
+        },
+        {
+          "text": "Senior Manager, Global Sales",
+          "h": 22
+        },
+        {
+          "text": "1000 Sample Street, Suite 200",
+          "h": 18
+        },
+        {
+          "text": "Springfield, IL 62701",
+          "h": 18
+        },
+        {
+          "text": "T +1-555-0100  D +1-555-0101",
+          "h": 18
+        },
+        {
+          "text": "M +1-555-0102  F +1-555-0103",
+          "h": 18
+        },
+        {
+          "text": "john.smith@example.org",
+          "h": 18
+        },
+        {
+          "text": "www.example.org",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "Smith",
+        "firstName": "John",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "Example Trading Inc.",
+        "department": "Global Sales",
+        "titles": [
+          "Senior Manager"
+        ],
+        "phoneMain": "+1-555-0100",
+        "phoneDirect": "+1-555-0101",
+        "phoneMobile": "+1-555-0102",
+        "fax": "+1-555-0103",
+        "email": "john.smith@example.org",
+        "website": "www.example.org",
+        "address": "1000 Sample Street, Suite 200 Springfield, IL 62701",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d07_jp_romaji_name_comma_company",
+      "set": "dev",
+      "note": "罗马字姓名行不是读音，进备注；公司名含逗号和&",
+      "lines": [
+        {
+          "text": "田中 美咲",
+          "h": 40
+        },
+        {
+          "text": "TANAKA Misaki",
+          "h": 14
+        },
+        {
+          "text": "たなか みさき",
+          "h": 14
+        },
+        {
+          "text": "Tanaka, Suzuki & Associates 合同会社",
+          "h": 28
+        },
+        {
+          "text": "法務部 マネージャー",
+          "h": 20
+        },
+        {
+          "text": "〒450-0000 愛知県名古屋市中村区サンプル1-1",
+          "h": 18
+        },
+        {
+          "text": "TEL 052-000-0007  携帯 070-000-0007",
+          "h": 18
+        },
+        {
+          "text": "tanaka.misaki@example.com",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "田中",
+        "firstName": "美咲",
+        "lastNameKana": "たなか",
+        "firstNameKana": "みさき",
+        "company": "Tanaka, Suzuki & Associates 合同会社",
+        "department": "法務部",
+        "titles": [
+          "マネージャー"
+        ],
+        "phoneMain": "052-000-0007",
+        "phoneDirect": "",
+        "phoneMobile": "070-000-0007",
+        "fax": "",
+        "email": "tanaka.misaki@example.com",
+        "website": "",
+        "address": "〒450-0000 愛知県名古屋市中村区サンプル1-1",
+        "notesContain": [
+          "TANAKA Misaki"
+        ],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d08_zh_cn",
+      "set": "dev",
+      "note": "简体中文；中文标签；姓名无空格（1+1）；邮编在地址行内",
+      "lines": [
+        {
+          "text": "示例贸易(上海)有限公司",
+          "h": 30
+        },
+        {
+          "text": "国际业务部",
+          "h": 22
+        },
+        {
+          "text": "销售经理",
+          "h": 22
+        },
+        {
+          "text": "王伟",
+          "h": 44
+        },
+        {
+          "text": "地址：中国上海市浦东新区示例路100号 邮编：200000",
+          "h": 18
+        },
+        {
+          "text": "电话：+86-21-0000-0004  手机：+86-138-0000-0004",
+          "h": 18
+        },
+        {
+          "text": "传真：+86-21-0000-0005",
+          "h": 18
+        },
+        {
+          "text": "邮箱：wang.wei@example.com",
+          "h": 18
+        },
+        {
+          "text": "网址：www.example.cn",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "王",
+        "firstName": "伟",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "示例贸易(上海)有限公司",
+        "department": "国际业务部",
+        "titles": [
+          "销售经理"
+        ],
+        "phoneMain": "+86-21-0000-0004",
+        "phoneDirect": "",
+        "phoneMobile": "+86-138-0000-0004",
+        "fax": "+86-21-0000-0005",
+        "email": "wang.wei@example.com",
+        "website": "www.example.cn",
+        "address": "中国上海市浦东新区示例路100号 邮编：200000",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d09_zh_tw",
+      "set": "dev",
+      "note": "繁体中文；三字姓名按 1+2 拆分；手机号 +886-900",
+      "lines": [
+        {
+          "text": "範例貿易股份有限公司",
+          "h": 30
+        },
+        {
+          "text": "業務部",
+          "h": 22
+        },
+        {
+          "text": "副理",
+          "h": 22
+        },
+        {
+          "text": "陳美玲",
+          "h": 44
+        },
+        {
+          "text": "台北市中正區範例路10號5樓",
+          "h": 18
+        },
+        {
+          "text": "電話：+886-2-0000-0005  手機：+886-900-000-005",
+          "h": 18
+        },
+        {
+          "text": "傳真：+886-2-0000-0006",
+          "h": 18
+        },
+        {
+          "text": "Email：chen.meiling@example.com",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "陳",
+        "firstName": "美玲",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "範例貿易股份有限公司",
+        "department": "業務部",
+        "titles": [
+          "副理"
+        ],
+        "phoneMain": "+886-2-0000-0005",
+        "phoneDirect": "",
+        "phoneMobile": "+886-900-000-005",
+        "fax": "+886-2-0000-0006",
+        "email": "chen.meiling@example.com",
+        "website": "",
+        "address": "台北市中正區範例路10號5樓",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "d10_noisy_ocr",
+      "set": "dev",
+      "note": "OCR 噪声：括号分隔的电话、全角单字母 M、邮箱里有空格、丁目番号",
+      "lines": [
+        {
+          "text": "サンプル電機株式会社",
+          "h": 28
+        },
+        {
+          "text": "小林 誠",
+          "h": 40
+        },
+        {
+          "text": "技術開発部 課長",
+          "h": 20
+        },
+        {
+          "text": "TEL. 03 (0000) 0006",
+          "h": 18
+        },
+        {
+          "text": "FAX. 03-0000-0007",
+          "h": 18
+        },
+        {
+          "text": "Ｍ ０９０ ００００ ０００６",
+          "h": 18
+        },
+        {
+          "text": "E-mail  kobayashi.makoto @example.com",
+          "h": 18
+        },
+        {
+          "text": "〒１０５－０００１ 東京都港区サンプル１丁目２番３号",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "小林",
+        "firstName": "誠",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "サンプル電機株式会社",
+        "department": "技術開発部",
+        "titles": [
+          "課長"
+        ],
+        "phoneMain": "03-0000-0006",
+        "phoneDirect": "",
+        "phoneMobile": "090-0000-0006",
+        "fax": "03-0000-0007",
+        "email": "kobayashi.makoto@example.com",
+        "website": "",
+        "address": "〒105-0001 東京都港区サンプル1丁目2番3号",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v01_dept_title_same_word",
+      "set": "val",
+      "note": "営業部長 是一个头衔，不推测部署；TEL(直通)/TEL(代表) 括号标签",
+      "lines": [
+        {
+          "text": "サンプル食品株式会社",
+          "h": 28
+        },
+        {
+          "text": "渡辺 直樹",
+          "h": 40
+        },
+        {
+          "text": "営業部長",
+          "h": 20
+        },
+        {
+          "text": "東京都新宿区サンプル2-3-4 サンプルビル3F",
+          "h": 18
+        },
+        {
+          "text": "TEL(直通) 03-0000-0011",
+          "h": 18
+        },
+        {
+          "text": "TEL(代表) 03-0000-0010",
+          "h": 18
+        },
+        {
+          "text": "naoki.watanabe@example.jp",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "渡辺",
+        "firstName": "直樹",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "サンプル食品株式会社",
+        "department": "",
+        "titles": [
+          "営業部長"
+        ],
+        "phoneMain": "03-0000-0010",
+        "phoneDirect": "03-0000-0011",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "naoki.watanabe@example.jp",
+        "website": "",
+        "address": "東京都新宿区サンプル2-3-4 サンプルビル3F",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v02_group_header_and_hiragana_given",
+      "set": "val",
+      "note": "集团名在法人名之上，应选带法人形态的行；名是平假名，读音行与名相同",
+      "lines": [
+        {
+          "text": "サンプルグループ",
+          "h": 22
+        },
+        {
+          "text": "サンプルロジスティクス株式会社",
+          "h": 30
+        },
+        {
+          "text": "物流事業部",
+          "h": 20
+        },
+        {
+          "text": "主査",
+          "h": 20
+        },
+        {
+          "text": "伊藤 さくら",
+          "h": 40
+        },
+        {
+          "text": "いとう さくら",
+          "h": 16
+        },
+        {
+          "text": "TEL 03-0000-0012",
+          "h": 18
+        },
+        {
+          "text": "sakura.ito@example.com",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "伊藤",
+        "firstName": "さくら",
+        "lastNameKana": "いとう",
+        "firstNameKana": "さくら",
+        "company": "サンプルロジスティクス株式会社",
+        "department": "物流事業部",
+        "titles": [
+          "主査"
+        ],
+        "phoneMain": "03-0000-0012",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "sakura.ito@example.com",
+        "website": "",
+        "address": "",
+        "notesContain": [
+          "サンプルグループ"
+        ],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v03_name_without_space",
+      "set": "val",
+      "note": "已知有歧义：汉字姓名没有空格时不猜测拆分，整体放入姓栏，名栏留空；读音按空格拆分",
+      "lines": [
+        {
+          "text": "株式会社サンプルシステムズ",
+          "h": 30
+        },
+        {
+          "text": "高橋健一",
+          "h": 44
+        },
+        {
+          "text": "たかはし けんいち",
+          "h": 16
+        },
+        {
+          "text": "システム開発部",
+          "h": 20
+        },
+        {
+          "text": "部長",
+          "h": 20
+        },
+        {
+          "text": "TEL 03-0000-0020",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "高橋健一",
+        "firstName": "",
+        "lastNameKana": "たかはし",
+        "firstNameKana": "けんいち",
+        "company": "株式会社サンプルシステムズ",
+        "department": "システム開発部",
+        "titles": [
+          "部長"
+        ],
+        "phoneMain": "03-0000-0020",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v04_bilingual_titles_and_company",
+      "set": "val",
+      "note": "中英双语头衔都进头衔；英文公司名进备注",
+      "lines": [
+        {
+          "text": "株式会社サンプルホールディングス",
+          "h": 30
+        },
+        {
+          "text": "松本 誠一",
+          "h": 44
+        },
+        {
+          "text": "代表取締役社長",
+          "h": 20
+        },
+        {
+          "text": "President & CEO",
+          "h": 18
+        },
+        {
+          "text": "東京都千代田区サンプル1-1-1",
+          "h": 18
+        },
+        {
+          "text": "TEL 03-0000-0013",
+          "h": 18
+        },
+        {
+          "text": "Sample Holdings, Inc.",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "松本",
+        "firstName": "誠一",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "株式会社サンプルホールディングス",
+        "department": "",
+        "titles": [
+          "代表取締役社長",
+          "President & CEO"
+        ],
+        "phoneMain": "03-0000-0013",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "東京都千代田区サンプル1-1-1",
+        "notesContain": [
+          "Sample Holdings, Inc."
+        ],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v05_misc_items_to_notes",
+      "set": "val",
+      "note": "ISO、登记号、社交账号、LINE ID 进备注；@账号不是邮箱",
+      "lines": [
+        {
+          "text": "株式会社サンプル製作所",
+          "h": 28
+        },
+        {
+          "text": "木村 拓也",
+          "h": 40
+        },
+        {
+          "text": "品質保証部",
+          "h": 20
+        },
+        {
+          "text": "課長",
+          "h": 20
+        },
+        {
+          "text": "ISO 9001 認証取得",
+          "h": 16
+        },
+        {
+          "text": "登録番号 T9876543210987",
+          "h": 16
+        },
+        {
+          "text": "@sample_corp",
+          "h": 16
+        },
+        {
+          "text": "LINE ID: kimura_sample",
+          "h": 16
+        },
+        {
+          "text": "TEL 072-000-0014",
+          "h": 18
+        },
+        {
+          "text": "FAX 072-000-0015",
+          "h": 18
+        },
+        {
+          "text": "〒560-0000 大阪府豊中市サンプル5-6-7",
+          "h": 18
+        },
+        {
+          "text": "takuya.kimura@example.com",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "木村",
+        "firstName": "拓也",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "株式会社サンプル製作所",
+        "department": "品質保証部",
+        "titles": [
+          "課長"
+        ],
+        "phoneMain": "072-000-0014",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "072-000-0015",
+        "email": "takuya.kimura@example.com",
+        "website": "",
+        "address": "〒560-0000 大阪府豊中市サンプル5-6-7",
+        "notesContain": [
+          "ISO 9001 認証取得",
+          "T9876543210987",
+          "@sample_corp",
+          "kimura_sample"
+        ],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "v06_en_family_first_comma",
+      "set": "val",
+      "note": "SUZUKI, Ichiro 姓在前；全大写姓转为首字母大写；+81 (0)90 去掉 (0)",
+      "lines": [
+        {
+          "text": "Example Engineering K.K.",
+          "h": 30
+        },
+        {
+          "text": "SUZUKI, Ichiro",
+          "h": 40
+        },
+        {
+          "text": "Director, R&D",
+          "h": 20
+        },
+        {
+          "text": "1-2-3 Marunouchi, Chiyoda-ku, Tokyo 100-0005, Japan",
+          "h": 18
+        },
+        {
+          "text": "Tel: +81-3-0000-0016",
+          "h": 18
+        },
+        {
+          "text": "Mobile: +81 (0)90-0000-0016",
+          "h": 18
+        },
+        {
+          "text": "ichiro.suzuki@example.com",
+          "h": 18
+        },
+        {
+          "text": "www.example.co.jp",
+          "h": 18
+        }
+      ],
+      "expected": {
+        "lastName": "Suzuki",
+        "firstName": "Ichiro",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "Example Engineering K.K.",
+        "department": "R&D",
+        "titles": [
+          "Director"
+        ],
+        "phoneMain": "+81-3-0000-0016",
+        "phoneDirect": "",
+        "phoneMobile": "+81-90-0000-0016",
+        "fax": "",
+        "email": "ichiro.suzuki@example.com",
+        "website": "www.example.co.jp",
+        "address": "1-2-3 Marunouchi, Chiyoda-ku, Tokyo 100-0005, Japan",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    },
+    {
+      "id": "n01",
+      "set": "dev",
+      "note": "10E-1: 无空格汉字姓名根据字符间距拆分，置信度为 high",
+      "lines": [
+        {
+          "text": "テスト株式会社",
+          "h": 25
+        },
+        {
+          "text": "山田太郎",
+          "h": 40,
+          "charBoxes": [
+            {
+              "char": "山",
+              "left": 100,
+              "right": 120,
+              "top": 50,
+              "bottom": 90
+            },
+            {
+              "char": "田",
+              "left": 124,
+              "right": 144,
+              "top": 50,
+              "bottom": 90
+            },
+            {
+              "char": "太",
+              "left": 162,
+              "right": 182,
+              "top": 50,
+              "bottom": 90
+            },
+            {
+              "char": "郎",
+              "left": 186,
+              "right": 206,
+              "top": 50,
+              "bottom": 90
+            }
+          ]
+        },
+        {
+          "text": "TEL 03-1234-5678",
+          "h": 20
+        }
+      ],
+      "expected": {
+        "lastName": "山田",
+        "firstName": "太郎",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "company": "テスト株式会社",
+        "department": "",
+        "titles": [],
+        "phoneMain": "03-1234-5678",
+        "phoneDirect": "",
+        "phoneMobile": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "",
+        "nameConfidence": "high",
+        "notesContain": [],
+        "notesNotContain": []
+      }
+    }
+  ]
+}

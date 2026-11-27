@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 安全缩放群组：82% 缩放居中，防止圆形裁剪切掉名片四角与激光端点 -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+
+        <!-- 名片主体白底 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,34 h60 a4,4 0 0,1 4,4 v32 a4,4 0 0,1 -4,4 h-60 a4,4 0 0,1 -4,-4 v-32 a4,4 0 0,1 4,-4 z"/>
+
+        <!-- 名片公司名模拟条 -->
+        <path
+            android:fillColor="#2C5282"
+            android:pathData="M29,40 h26 v3 h-26 z"/>
+
+        <!-- 名片姓名模拟条（加大加粗） -->
+        <path
+            android:fillColor="#1A202C"
+            android:pathData="M29,48 h36 v5 h-36 z"/>
+
+        <!-- 名片联系信息模拟条 -->
+        <path
+            android:fillColor="#718096"
+            android:pathData="M29,58 h46 v2.5 h-46 z M29,63 h38 v2.5 h-38 z"/>
+
+        <!-- 激光扫描线（青蓝色） -->
+        <path
+            android:fillColor="#38B2AC"
+            android:pathData="M16,51.5 h76 v3 h-76 z"/>
+
+        <!-- 扫描光晕两端点 -->
+        <path
+            android:fillColor="#4FD1C5"
+            android:pathData="M14,50 h4 v6 h-4 z M90,50 h4 v6 h-4 z"/>
+    </group>
+</vector>

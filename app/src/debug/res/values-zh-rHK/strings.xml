@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_ocr_title">批次名片 OCR 採集工具 (SAF 目錄處理)</string>
+    <string name="batch_ocr_desc">縮放至長邊 1600px，呼叫內建 ML Kit 辨識，匯出包含絕對座標的 OcrLine 結構 JSON。</string>
+    <string name="batch_ocr_btn_select_input">1. 選擇名片圖片資料夾</string>
+    <string name="batch_ocr_btn_select_output">2. 選擇 JSON 匯出資料夾</string>
+    <string name="batch_ocr_not_selected">未選擇</string>
+    <string name="batch_ocr_btn_start">開始批次辨識並匯出</string>
+    <string name="batch_ocr_log_dir_resolve_failed">無法解析目錄 DocumentFile</string>
+    <string name="batch_ocr_log_manifest_loaded">成功載入 manifest.json，對應筆數: %1$d</string>
+    <string name="batch_ocr_log_manifest_parse_failed">解析 manifest.json 失敗: %1$s</string>
+    <string name="batch_ocr_log_images_found">找到圖片數量: %1$d</string>
+    <string name="batch_ocr_log_decode_failed">[%1$d] 解碼失敗: %2$s</string>
+    <string name="batch_ocr_log_item_success">[%1$d/%2$d] 成功: %3$s -> %4$d 行</string>
+    <string name="batch_ocr_log_item_error">[%1$d] 處理異常: %2$s -> %3$s</string>
+    <string name="batch_ocr_log_done">處理完畢！成功匯出: %1$d / %2$d</string>
+</resources>

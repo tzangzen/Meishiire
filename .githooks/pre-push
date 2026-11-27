@@ -1,0 +1,81 @@
+#!/bin/sh
+set -e
+
+if [ "${ALLOW_SAME_VERSION:-0}" = "1" ]; then
+    echo "[pre-push] 检测到环境变量 ALLOW_SAME_VERSION=1，跳过版本递增检查。"
+    exit 0
+fi
+
+extract_version_code() {
+    commit="$1"
+    git show "${commit}:version.properties" 2>/dev/null | grep '^VERSION_CODE=' | head -n 1 | cut -d'=' -f2 | tr -d '\r' || true
+}
+
+extract_version_name() {
+    commit="$1"
+    name=$(git show "${commit}:version.properties" 2>/dev/null | grep '^VERSION_NAME=' | head -n 1 | cut -d'=' -f2 | tr -d '\r' || true)
+    if [ -z "$name" ]; then
+        code=$(extract_version_code "$commit")
+        if [ -n "$code" ]; then
+            name="0.$code"
+        fi
+    fi
+    echo "$name"
+}
+
+zero_sha="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$local_sha" = "$zero_sha" ]; then
+        continue
+    fi
+
+    case "$remote_ref" in
+        refs/tags/*)
+            continue
+            ;;
+    esac
+
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        if [ "$remote_sha" = "$zero_sha" ]; then
+            continue
+        fi
+
+        local_code=$(extract_version_code "$local_sha")
+        local_name=$(extract_version_name "$local_sha")
+        if [ -z "$local_code" ]; then
+            echo "==================================================" >&2
+            echo "[错误] 待推送提交 ($local_sha) 中未找到有效 VERSION_CODE。" >&2
+            echo "==================================================" >&2
+            exit 1
+        fi
+
+        if ! git rev-parse --verify "${remote_sha}^{commit}" >/dev/null 2>&1; then
+            echo "[pre-push] 本地缺少远端提交对象 ($remote_sha)，跳过历史版本对比。"
+            continue
+        fi
+
+        remote_code=$(extract_version_code "$remote_sha")
+        remote_name=$(extract_version_name "$remote_sha")
+
+        if [ -z "$remote_code" ]; then
+            continue
+        fi
+
+        if [ "$local_code" -le "$remote_code" ]; then
+            echo "==================================================" >&2
+            echo "【推送被拒绝】版本号未递增！" >&2
+            echo "  远端版本: ${remote_name:-未知} (VERSION_CODE=${remote_code})" >&2
+            echo "  本地版本: ${local_name:-未知} (VERSION_CODE=${local_code})" >&2
+            echo "" >&2
+            echo "红线规则要求推送至 main 分支前 VERSION_CODE 必须递增。" >&2
+            echo "若此推送确系例外（如只更新文档且不发布版本），可使用以下方式放行：" >&2
+            echo "  1) ALLOW_SAME_VERSION=1 git push origin main" >&2
+            echo "  2) git push --no-verify origin main" >&2
+            echo "==================================================" >&2
+            exit 1
+        fi
+    fi
+done
+
+exit 0

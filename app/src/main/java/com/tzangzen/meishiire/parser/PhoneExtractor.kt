@@ -1,0 +1,240 @@
+package com.tzangzen.meishiire.parser
+
+data class PhoneParseResult(
+    val phoneMain: String = "",
+    val phoneDirect: String = "",
+    val phoneMobile: String = "",
+    val fax: String = ""
+)
+
+object PhoneExtractor {
+
+    private val JP_POSTAL_EXPLICIT = Regex("""〒\s*\d{3}-\d{4}""")
+    private val T_INVOICE_REGEX = Regex("""(?i)\bT\d{13}\b""")
+    private val ISO_NUMBER_REGEX = Regex("""(?i)\bISO\s*\d{4,5}\b""")
+    private val EXT_REGEX = Regex("""(?i)[(（]?\s*(?:内線|内线|Ext\.?|Extension)\s*[:：.]?\s*(\d{1,6})\s*[)）]?""")
+
+    // 匹配有效电话号码候选，支持带括号区号/局号如 03 (0000) 0006、(03) 0000-0006、+86-21-... 等
+    private val PHONE_TOKEN_REGEX = Regex(
+        """(?:\+\d{1,3}[- .]?)?(?:\(?0?\d{1,4}\)?[- .]?)(?:\(?\d{2,4}\)?[- .]?)\d{3,4}"""
+    )
+
+    fun extract(context: ParsingContext): PhoneParseResult {
+        var phoneMain = ""
+        var phoneDirect = ""
+        var phoneMobile = ""
+        var fax = ""
+        var pendingPhoneLabel: LabelCategory? = null
+
+        for (item in context.getUnconsumedLines()) {
+            val line = item.norm
+
+            // 0. 通用防冲突：如果该行无显式电话/传真标签，且具有明确地址特征，属于地址行，电话解析器不得消费
+            if (!hasExplicitPhoneOrFaxLabel(line) && AddressExtractor.isAddressStartLine(line)) {
+                continue
+            }
+
+            // 1. 独立单标签行检查
+            val standaloneLabel = matchStandalonePhoneLabel(line)
+            if (standaloneLabel != null) {
+                pendingPhoneLabel = standaloneLabel
+                context.markConsumed(item.index)
+                continue
+            }
+
+            // 2. 切分同行内多个标签段
+            val segments = splitMultiLabelSegments(line)
+            var lineHadPhone = false
+            var unlabeledFixedCountInLine = 0
+
+            for (seg in segments) {
+                var workingSeg = seg
+
+                // 剔除内线
+                val extMatch = EXT_REGEX.find(workingSeg)
+                if (extMatch != null) {
+                    workingSeg = workingSeg.replace(extMatch.value, " ")
+                }
+
+                val segLabel = detectPhoneSegmentLabel(workingSeg) ?: pendingPhoneLabel
+                val numbers = extractPhoneNumbersFromSegment(workingSeg)
+
+                if (numbers.isNotEmpty()) {
+                    lineHadPhone = true
+                    for (rawNum in numbers) {
+                        val normNum = normalizePhoneNumber(rawNum)
+                        val morphKind = classifyPhoneByMorphology(normNum)
+
+                        // 规则 C：0120/0800 免费电话丢弃
+                        if (segLabel == LabelCategory.TOLL_FREE || morphKind == LabelCategory.TOLL_FREE) {
+                            continue
+                        }
+
+                        // 分类优先级判定
+                        val finalKind = when {
+                            segLabel == LabelCategory.FAX -> LabelCategory.FAX
+                            segLabel == LabelCategory.DIRECT -> LabelCategory.DIRECT
+                            segLabel == LabelCategory.MOBILE -> LabelCategory.MOBILE
+                            segLabel == LabelCategory.MAIN -> {
+                                if (morphKind == LabelCategory.MOBILE && !isExplicitMainRepresentative(workingSeg)) {
+                                    LabelCategory.MOBILE
+                                } else {
+                                    LabelCategory.MAIN
+                                }
+                            }
+                            morphKind != null -> morphKind
+                            else -> {
+                                unlabeledFixedCountInLine++
+                                if (unlabeledFixedCountInLine == 1) LabelCategory.MAIN else null
+                            }
+                        }
+
+                        when (finalKind) {
+                            LabelCategory.MAIN -> {
+                                if (phoneMain.isEmpty()) {
+                                    phoneMain = normNum
+                                    context.recordSource("phoneMain", item.index)
+                                }
+                            }
+                            LabelCategory.DIRECT -> {
+                                if (phoneDirect.isEmpty()) {
+                                    phoneDirect = normNum
+                                    context.recordSource("phoneDirect", item.index)
+                                }
+                            }
+                            LabelCategory.MOBILE -> {
+                                if (phoneMobile.isEmpty()) {
+                                    phoneMobile = normNum
+                                    context.recordSource("phoneMobile", item.index)
+                                }
+                            }
+                            LabelCategory.FAX -> {
+                                if (fax.isEmpty()) {
+                                    fax = normNum
+                                    context.recordSource("fax", item.index)
+                                }
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+            }
+
+            if (lineHadPhone) {
+                context.markConsumed(item.index)
+                pendingPhoneLabel = null
+            }
+        }
+
+        return PhoneParseResult(phoneMain, phoneDirect, phoneMobile, fax)
+    }
+
+    fun hasExplicitPhoneOrFaxLabel(line: String): Boolean = detectPhoneSegmentLabel(line) != null
+
+    fun isPurePhoneLine(line: String): Boolean {
+        if (hasExplicitPhoneOrFaxLabel(line)) return true
+        return extractPhoneNumbersFromSegment(line).isNotEmpty() && !AddressExtractor.isAddressStartLine(line)
+    }
+
+    private fun splitMultiLabelSegments(line: String): List<String> {
+        // 先按管道符拆分，再按显式标签拆分
+        val pipeParts = line.split(Regex("""[|｜]""")).map { it.trim() }.filter { it.isNotEmpty() }
+        val splitRegex = Regex(
+            """\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)\b|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:\b|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?|[TDMF]\s*[:：.]?\s*\+?\d)""",
+            RegexOption.IGNORE_CASE
+        )
+        val parts = pipeParts.flatMap { it.split(splitRegex) }.map { it.trim() }.filter { it.isNotEmpty() }
+        return if (parts.isNotEmpty()) parts else listOf(line)
+    }
+
+    private fun matchStandalonePhoneLabel(line: String): LabelCategory? {
+        val clean = line.replace(Regex("""[:：.()\s]+$"""), "").trim()
+        if (clean.any { it.isDigit() }) return null
+        return when {
+            clean.equals("FAX", true) || clean == "ファックス" || clean == "ファクス" || clean == "传真" || clean == "傳真" || clean == "F" -> LabelCategory.FAX
+            clean.equals("Direct", true) || clean.equals("DID", true) || clean.equals("D.L.", true) || clean == "直通" || clean == "直通電話" || clean == "直线" || clean == "D" -> LabelCategory.DIRECT
+            clean.equals("Mobile", true) || clean.equals("Cell", true) || clean == "携帯" || clean == "携帯電話" || clean == "手机" || clean == "手機" || clean == "携" || clean == "M" -> LabelCategory.MOBILE
+            clean.equals("TEL", true) || clean.equals("Main", true) || clean.equals("Office", true) || clean == "電話" || clean == "电话" || clean == "代表" || clean == "代表電話" || clean == "T" -> LabelCategory.MAIN
+            clean == "フリーダイヤル" || clean.equals("Toll Free", true) -> LabelCategory.TOLL_FREE
+            else -> null
+        }
+    }
+
+    private fun isExplicitMainRepresentative(text: String): Boolean {
+        return text.contains("代表") || text.contains("Main", ignoreCase = true) || text.contains("Office", ignoreCase = true)
+    }
+
+    private fun detectPhoneSegmentLabel(text: String): LabelCategory? {
+        if (text.contains("フリーダイヤル") || text.contains("Toll Free", ignoreCase = true)) return LabelCategory.TOLL_FREE
+        if (Regex("""(?i)\b(?:FAX|F)\b|ファックス|ファクス|传真|傳真""").containsMatchIn(text)) return LabelCategory.FAX
+        if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
+        if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
+        if (Regex("""(?i)\b(?:TEL|Main|Office)\b|代表電話|代表|電話|电话|(?:^|[\s:：(（])T\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MAIN
+        return null
+    }
+
+    fun extractPhoneNumbersFromSegment(seg: String): List<String> {
+        val preprocessed = seg.replace(Regex("""(?<=\+\d{1,4})\s*\([0O]\)\s*"""), "-")
+        val cleaned = preprocessed.replace(T_INVOICE_REGEX, " ")
+            .replace(ISO_NUMBER_REGEX, " ")
+            .replace(JP_POSTAL_EXPLICIT, " ")
+
+        val list = mutableListOf<String>()
+        for (m in PHONE_TOKEN_REGEX.findAll(cleaned)) {
+            val cand = m.value.trim()
+            val digitsOnly = cand.filter { it.isDigit() }
+            if (cand.contains('.')) {
+                if (!cand.startsWith("+") && !cand.startsWith("0")) continue
+                if (cand.startsWith("0") && !cand.startsWith("+")) {
+                    if (digitsOnly.length != 10 && digitsOnly.length != 11) continue
+                }
+            }
+
+            // 无论是否有显式标签，只要是 7 位数字且首位不为 0 或 +，均为日本邮编格式（如 330-0856、105-0013），严禁作为电话提取
+            if (digitsOnly.length == 7 && !cand.startsWith("0") && !cand.startsWith("+")) {
+                continue
+            }
+
+            if (digitsOnly.length in 7..15) {
+                list.add(cand)
+            }
+        }
+        return list
+    }
+
+    private fun normalizePhoneNumber(raw: String): String {
+        var s = raw.trim()
+        s = s.replace(Regex("""(?<=\+\d{1,4})\s*[-(（][0O][)）]\s*"""), "-")
+        s = s.replace(Regex("""^(\+\d{1,3})\s*[-\s]*\(0\)\s*"""), "$1-")
+        s = s.replace(Regex("""\s*[(（]\s*(\d+)\s*[)）]\s*"""), "-$1-")
+        s = s.replace(Regex("""(?<=\d)\s+(?=\d)"""), "-")
+        s = s.replace(Regex("""(?<=\d)\.(?=\d)"""), "-")
+        s = s.replace(Regex("""-+"""), "-")
+        s = s.trim('-', ' ', '(', ')', '（', '）', ':', '：', '.')
+        if (s.startsWith("+") && s.contains(" ")) {
+            s = s.replace(" ", "-")
+        }
+        return s
+    }
+
+    private fun classifyPhoneByMorphology(normNum: String): LabelCategory? {
+        val digitsOnly = normNum.filter { it.isDigit() }
+        return when {
+            normNum.startsWith("0120-") || normNum.startsWith("0800-") ||
+                normNum.startsWith("+81-120-") || normNum.startsWith("+81-800-") -> LabelCategory.TOLL_FREE
+            normNum.startsWith("070-") || normNum.startsWith("080-") || normNum.startsWith("090-") ||
+                normNum.startsWith("+81-70-") || normNum.startsWith("+81-80-") || normNum.startsWith("+81-90-") ||
+                (!normNum.startsWith("+") && digitsOnly.length == 11 && (digitsOnly.startsWith("070") || digitsOnly.startsWith("080") || digitsOnly.startsWith("090"))) -> LabelCategory.MOBILE
+            normNum.startsWith("050-") || normNum.startsWith("+81-50-") -> LabelCategory.MAIN
+            normNum.startsWith("+86-1") && digitsOnly.length == 13 -> LabelCategory.MOBILE
+            !normNum.startsWith("+") && digitsOnly.length == 11 && digitsOnly.startsWith("1") && digitsOnly[1] in '3'..'9' -> LabelCategory.MOBILE
+            normNum.startsWith("+886-9") -> LabelCategory.MOBILE
+            !normNum.startsWith("+") && digitsOnly.length == 10 && digitsOnly.startsWith("09") -> LabelCategory.MOBILE
+            // 日本主要城市固话前缀识别（03东京, 06大阪, 052名古屋, 092福冈, 011札幌等）
+            digitsOnly.startsWith("0") && (digitsOnly.length == 10 || digitsOnly.length == 11) -> LabelCategory.MAIN
+            // 国际或中国固话 (010, 021, 0755 等)
+            digitsOnly.length in 10..12 && (digitsOnly.startsWith("01") || digitsOnly.startsWith("02") || digitsOnly.startsWith("07") || digitsOnly.startsWith("08")) -> LabelCategory.MAIN
+            else -> null
+        }
+    }
+}

@@ -1,0 +1,53 @@
+name: Build and Release APK
+run-name: "Meishiire Release #${{ github.run_number }} (${{ github.ref_name }})"
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-and-release:
+    # 固定为 24.04：ubuntu-latest 自 2026-10-19 起逐步迁往 26.04，26.04 的 ANDROID_HOME 未确认，且下面 sdkmanager 步骤用 || true 吞掉失败；之后再专门评估迁移
+    runs-on: ubuntu-24.04
+    # 仓库的 Workflow permissions 为只读，创建 Release 需要写权限
+    permissions:
+      contents: write
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: 赋予 Gradle 执行权限
+        run: chmod +x gradlew
+
+      - name: 编译 Debug 安装包
+        run: ./gradlew assembleDebug
+
+      - name: 验证版本一致性并准备产物
+        run: |
+          chmod +x scripts/verify_version.sh
+          ./scripts/verify_version.sh app/build/outputs/apk/debug/app-debug.apk
+          
+          CODE=$(grep -E '^VERSION_CODE=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')
+          MAJOR=$(( CODE / 1000 ))
+          MINOR=$(( CODE % 1000 ))
+          VERSION_NAME=$(printf "%d.%03d" "$MAJOR" "$MINOR")
+          cp app/build/outputs/apk/debug/app-debug.apk "Meishiire-${VERSION_NAME}-debug.apk"
+
+      - name: 发布到 Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          files: Meishiire-*-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

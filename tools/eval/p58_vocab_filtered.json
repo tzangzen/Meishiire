@@ -1,0 +1,2184 @@
+{
+  "ja": {
+    "lastNames": [
+      {
+        "t": "徳永",
+        "r": "tokunaga"
+      },
+      {
+        "t": "菊池",
+        "r": "kikuchi"
+      },
+      {
+        "t": "吉岡",
+        "r": "yoshioka"
+      },
+      {
+        "t": "樋口",
+        "r": "higuchi"
+      },
+      {
+        "t": "宇佐美",
+        "r": "usami"
+      },
+      {
+        "t": "小笠原",
+        "r": "ogasawara"
+      },
+      {
+        "t": "岩田",
+        "r": "iwata"
+      },
+      {
+        "t": "松下",
+        "r": "matsushita"
+      },
+      {
+        "t": "安達",
+        "r": "adachi"
+      },
+      {
+        "t": "山内",
+        "r": "yamauchi"
+      },
+      {
+        "t": "野田",
+        "r": "noda"
+      },
+      {
+        "t": "高野",
+        "r": "takano"
+      },
+      {
+        "t": "関根",
+        "r": "sekine"
+      },
+      {
+        "t": "本間",
+        "r": "honma"
+      },
+      {
+        "t": "岩本",
+        "r": "iwamoto"
+      },
+      {
+        "t": "萩原",
+        "r": "hagiwara"
+      },
+      {
+        "t": "津田",
+        "r": "tsuda"
+      },
+      {
+        "t": "細川",
+        "r": "hosokawa"
+      },
+      {
+        "t": "奥田",
+        "r": "okuda"
+      },
+      {
+        "t": "森本",
+        "r": "morimoto"
+      },
+      {
+        "t": "児玉",
+        "r": "kodama"
+      },
+      {
+        "t": "角田",
+        "r": "tsunoda"
+      },
+      {
+        "t": "水谷",
+        "r": "mizutani"
+      },
+      {
+        "t": "竹田",
+        "r": "takeda"
+      },
+      {
+        "t": "笠原",
+        "r": "kasahara"
+      },
+      {
+        "t": "植村",
+        "r": "uemura"
+      },
+      {
+        "t": "堀田",
+        "r": "hotta"
+      },
+      {
+        "t": "平井",
+        "r": "hirai"
+      },
+      {
+        "t": "根本",
+        "r": "nemoto"
+      },
+      {
+        "t": "小倉",
+        "r": "ogura"
+      },
+      {
+        "t": "堤",
+        "r": "tsutsumi"
+      },
+      {
+        "t": "大城",
+        "r": "oshiro"
+      }
+    ],
+    "firstNames": [
+      {
+        "t": "隆志",
+        "r": "takashi"
+      },
+      {
+        "t": "康弘",
+        "r": "yasuhiro"
+      },
+      {
+        "t": "敏雄",
+        "r": "toshio"
+      },
+      {
+        "t": "光男",
+        "r": "mitsuo"
+      },
+      {
+        "t": "重雄",
+        "r": "shigeo"
+      },
+      {
+        "t": "清志",
+        "r": "kiyoshi"
+      },
+      {
+        "t": "義雄",
+        "r": "yoshio"
+      },
+      {
+        "t": "昭彦",
+        "r": "akihiko"
+      },
+      {
+        "t": "忠男",
+        "r": "tadao"
+      },
+      {
+        "t": "信夫",
+        "r": "nobuo"
+      },
+      {
+        "t": "幸男",
+        "r": "yukio"
+      },
+      {
+        "t": "邦彦",
+        "r": "kunihiko"
+      },
+      {
+        "t": "文男",
+        "r": "fumio"
+      },
+      {
+        "t": "治郎",
+        "r": "jiro"
+      },
+      {
+        "t": "栄一",
+        "r": "eiichi"
+      },
+      {
+        "t": "芳雄",
+        "r": "yoshio"
+      },
+      {
+        "t": "久夫",
+        "r": "hisao"
+      },
+      {
+        "t": "春男",
+        "r": "haruo"
+      },
+      {
+        "t": "秋夫",
+        "r": "akio"
+      },
+      {
+        "t": "夏樹",
+        "r": "natsuki"
+      },
+      {
+        "t": "冬彦",
+        "r": "fuyuhiko"
+      },
+      {
+        "t": "和弘",
+        "r": "kazuhiro"
+      },
+      {
+        "t": "裕二",
+        "r": "yuji"
+      },
+      {
+        "t": "達郎",
+        "r": "tatsuro"
+      },
+      {
+        "t": "浩史",
+        "r": "hiroshi"
+      },
+      {
+        "t": "伸二",
+        "r": "shinji"
+      },
+      {
+        "t": "翔平",
+        "r": "shohei"
+      },
+      {
+        "t": "聡史",
+        "r": "satoshi"
+      },
+      {
+        "t": "孝行",
+        "r": "takayuki"
+      },
+      {
+        "t": "道夫",
+        "r": "michio"
+      },
+      {
+        "t": "正明",
+        "r": "masaaki"
+      },
+      {
+        "t": "博明",
+        "r": "hiroaki"
+      }
+    ],
+    "companies": [
+      {
+        "base": "桜丘精工",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Sakuragaoka Precision Co., Ltd.",
+        "domain": "sakuragaoka-prec.jp"
+      },
+      {
+        "base": "白峰工業",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Shiramine Industries Inc.",
+        "domain": "shiramine-ind.jp"
+      },
+      {
+        "base": "暁計測機器",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Akatsuki Instruments Corp.",
+        "domain": "akatsuki-inst.jp"
+      },
+      {
+        "base": "翠風電設",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Suifu Electrical Works Ltd.",
+        "domain": "suifu-elec.jp"
+      },
+      {
+        "base": "常盤合成化学",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Tokiwa Synthetic Chemical Inc.",
+        "domain": "tokiwa-chem.jp"
+      },
+      {
+        "base": "若葉輸送機",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Wakaba Transport Systems Ltd.",
+        "domain": "wakaba-trans.jp"
+      },
+      {
+        "base": "清流光学",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Seiryu Optics Co., Ltd.",
+        "domain": "seiryu-opt.jp"
+      },
+      {
+        "base": "高嶺情報技研",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Takamine Info Tech Lab Inc.",
+        "domain": "takamine-it.jp"
+      },
+      {
+        "base": "富士見建材",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Fujimi Building Materials Ltd.",
+        "domain": "fujimi-bm.jp"
+      },
+      {
+        "base": "青葉電子部品",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Aoba Electronics Parts Corp.",
+        "domain": "aoba-ep.jp"
+      },
+      {
+        "base": "松風製作所",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Matsukaze Mfg. Works Ltd.",
+        "domain": "matsukaze-mfg.jp"
+      },
+      {
+        "base": "朝霧バイオ",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Asagiri Bio Solutions Inc.",
+        "domain": "asagiri-bio.jp"
+      },
+      {
+        "base": "武蔵野空調",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Musashino HVAC Systems Ltd.",
+        "domain": "musashino-hvac.jp"
+      },
+      {
+        "base": "春野繊維",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Haruno Textile Co., Ltd.",
+        "domain": "haruno-tex.jp"
+      },
+      {
+        "base": "新星金属",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Shinsei Metals Corp.",
+        "domain": "shinsei-metals.jp"
+      },
+      {
+        "base": "東雲エンジニアリング",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Shinonome Engineering Inc.",
+        "domain": "shinonome-eng.jp"
+      },
+      {
+        "base": "瑞穂物流",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Mizuho Logistics Co., Ltd.",
+        "domain": "mizuho-logi.jp"
+      },
+      {
+        "base": "千歳環境設備",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Chitose Eco Equipment Corp.",
+        "domain": "chitose-eco.jp"
+      },
+      {
+        "base": "桔梗包装資材",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Kikyo Packaging Co., Ltd.",
+        "domain": "kikyo-pack.jp"
+      },
+      {
+        "base": "萩原鉄工",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Hagiwara Ironworks Inc.",
+        "domain": "hagiwara-iron.jp"
+      },
+      {
+        "base": "鳴門水産加工",
+        "suffix": "株式会社",
+        "prefixSuffix": true,
+        "en": "Naruto Marine Foods Ltd.",
+        "domain": "naruto-foods.jp"
+      },
+      {
+        "base": "筑波計測",
+        "suffix": "株式会社",
+        "prefixSuffix": false,
+        "en": "Tsukuba Metrology Corp.",
+        "domain": "tsukuba-met.jp"
+      }
+    ],
+    "deptModifiers": [
+      "広域営業",
+      "首都圏",
+      "関西支社",
+      "中部統括",
+      "九州支社",
+      "東北支社",
+      "北海道",
+      "北陸",
+      "中国四国",
+      "代理店",
+      "特約店",
+      "直販"
+    ],
+    "deptHeads": [
+      "統括室",
+      "第一課",
+      "第二課",
+      "開発室",
+      "管理課",
+      "支援センター",
+      "技術課"
+    ],
+    "titleModifiers": [
+      "客員",
+      "嘱託",
+      "兼任",
+      "マスター",
+      "シニアマネージャー",
+      "エリア",
+      "ブロック",
+      "グローバル"
+    ],
+    "titleHeads": [
+      "調査役",
+      "副理事",
+      "専門職",
+      "指導員",
+      "デベロッパー",
+      "トレーナー",
+      "エバンジェリスト",
+      "ファシリテーター",
+      "ネゴシエーター"
+    ],
+    "bilingualTitles": [
+      "Senior Technical Fellow",
+      "Lead Systems Consultant",
+      "Principal Field Advisor",
+      "Deputy Plant Director",
+      "Associate Research Analyst",
+      "Executive Account Liaison",
+      "Staff Reliability Specialist",
+      "Managing Project Planner",
+      "Senior Procurement Lead",
+      "Director of Plant Engineering"
+    ],
+    "slogans": [
+      "現場に寄り添う精密品質",
+      "地域とともに歩むものづくり",
+      "安全と信頼のモノづくり基盤",
+      "次世代の産業インフラを支える",
+      "誠実な対話と確実な実装",
+      "明日を創る確かな計測技術"
+    ],
+    "addresses": [
+      {
+        "line1": "〒105-0001 東京都港区虎ノ門1-17-1",
+        "line2": "虎ノ門ヒルズビジネスタワー15F",
+        "telPre": "03-",
+        "mobPre": "090-"
+      },
+      {
+        "line1": "〒100-0005 東京都千代田区丸の内2-7-2",
+        "line2": "JPタワー21F",
+        "telPre": "03-",
+        "mobPre": "080-"
+      },
+      {
+        "line1": "〒160-0023 東京都新宿区西新宿2-6-1",
+        "line2": "新宿住友ビル32F",
+        "telPre": "03-",
+        "mobPre": "070-"
+      },
+      {
+        "line1": "〒141-0032 東京都品川区大崎1-11-1",
+        "line2": "ゲートシティ大崎ウエストタワー14F",
+        "telPre": "03-",
+        "mobPre": "070-"
+      },
+      {
+        "line1": "〒104-0061 東京都中央区銀座6-10-1",
+        "line2": "GINZA SIX 12F",
+        "telPre": "03-",
+        "mobPre": "080-"
+      },
+      {
+        "line1": "〒107-0052 東京都港区赤坂9-7-1",
+        "line2": "ミッドタウン・タワー29F",
+        "telPre": "03-",
+        "mobPre": "070-"
+      },
+      {
+        "line1": "〒106-6101 東京都港区六本木6-10-1",
+        "line2": "六本木ヒルズ森タワー34F",
+        "telPre": "03-",
+        "mobPre": "090-"
+      },
+      {
+        "line1": "〒170-6001 東京都豊島区東池袋3-1-1",
+        "line2": "サンシャイン60 40F",
+        "telPre": "03-",
+        "mobPre": "090-"
+      },
+      {
+        "line1": "〒153-0061 東京都目黒区中目黒2-10-15",
+        "line2": "フロンティア中目黒8F",
+        "telPre": "03-",
+        "mobPre": "080-"
+      }
+    ]
+  },
+  "en": {
+    "titleModClasses": {
+      "dict": [
+        "Centre",
+        "Laboratory",
+        "R&D",
+        "HR",
+        "IT",
+        "Administration"
+      ],
+      "rank": [
+        "Senior",
+        "Lead",
+        "Associate",
+        "Assistant",
+        "Managing",
+        "Executive",
+        "Deputy",
+        "Junior",
+        "Staff",
+        "Interim",
+        "Acting",
+        "Visiting"
+      ],
+      "lone": [
+        "Azure",
+        "Blaze",
+        "Bloom",
+        "Bright",
+        "Brisk",
+        "Bronze",
+        "Calico",
+        "Camber",
+        "Candid",
+        "Canyon",
+        "Cardinal",
+        "Caribou",
+        "Caramel",
+        "Cedar",
+        "Chalk",
+        "Chamfer",
+        "Cherry",
+        "Chestnut",
+        "Chime",
+        "Cinder"
+      ],
+      "func": [
+        "Advocacy",
+        "Alliances",
+        "Animation",
+        "Antenna",
+        "Antitrust",
+        "Arbitration",
+        "Assessment",
+        "Backup",
+        "Blockchain",
+        "Bottling",
+        "Brewing",
+        "Capacity",
+        "Cartography",
+        "Catalysis",
+        "Catering",
+        "Certification",
+        "Chartering",
+        "Circulation",
+        "Clearing",
+        "CloudOps",
+        "Coldchain",
+        "Commissioning",
+        "Commodities",
+        "Continuity"
+      ],
+      "level": [
+        "Accredited",
+        "Appointed",
+        "Centralized",
+        "Certified",
+        "Chartered",
+        "Commanding",
+        "Commissioned",
+        "Contingent",
+        "Contract",
+        "Coordinating",
+        "Core",
+        "Credentialed"
+      ]
+    },
+    "titleHeads": [
+      "Officer",
+      "Director",
+      "Manager",
+      "Engineer",
+      "Architect",
+      "President",
+      "Consultant",
+      "Analyst",
+      "Specialist",
+      "Counsel",
+      "Lead",
+      "Advisor",
+      "Partner",
+      "Associate",
+      "Executive",
+      "Coordinator",
+      "Supervisor",
+      "Representative",
+      "Developer",
+      "Designer",
+      "Scientist",
+      "Researcher",
+      "Accountant",
+      "Administrator",
+      "Controller",
+      "Strategist",
+      "Planner",
+      "Producer",
+      "Editor",
+      "Attorney",
+      "Auditor",
+      "Recruiter",
+      "Technician",
+      "Programmer",
+      "Secretary",
+      "Assistant",
+      "Chairman",
+      "Chairwoman",
+      "Chairperson",
+      "Principal",
+      "Owner",
+      "Founder",
+      "Co-Founder",
+      "Instructor",
+      "Professor",
+      "Lecturer",
+      "Physician",
+      "Treasurer",
+      "Superintendent",
+      "Liaison",
+      "Practitioner",
+      "Facilitator",
+      "Estimator",
+      "Inspector",
+      "Investigator",
+      "Curator",
+      "Mediator",
+      "Moderator",
+      "Translator",
+      "Evaluator",
+      "Examiner",
+      "Educator",
+      "Negotiator",
+      "Mentor",
+      "Registrar",
+      "Archivist",
+      "Economist",
+      "Therapist",
+      "Pharmacist",
+      "Psychologist",
+      "Receptionist",
+      "Journalist",
+      "Technologist",
+      "Publicist",
+      "Chemist",
+      "Biologist",
+      "Geologist",
+      "Trainer",
+      "Buyer",
+      "Dispatcher",
+      "Reporter",
+      "Writer",
+      "Organizer",
+      "Scheduler",
+      "Surveyor",
+      "Appraiser",
+      "Underwriter",
+      "Adjuster",
+      "Photographer",
+      "Teacher",
+      "Lawyer",
+      "Merchandiser",
+      "Copywriter",
+      "Statistician",
+      "Clinician",
+      "Librarian",
+      "Electrician",
+      "Attendant",
+      "Agent",
+      "Intern",
+      "Clerk",
+      "Trainee",
+      "Notary",
+      "Actuary",
+      "Detective",
+      "Nurse",
+      "Foreman"
+    ],
+    "titleModWeights": {
+      "plain": 0.18,
+      "rank": 0.14,
+      "rankFunc": 0.24,
+      "func": 0.11,
+      "level": 0.08,
+      "lone": 0.17,
+      "dict": 0.08
+    },
+    "deptSuffixes": [
+      "2",
+      "3",
+      "4",
+      "A",
+      "B",
+      "C"
+    ],
+    "lastNames": [
+      "Calder",
+      "Darrow",
+      "Eaton",
+      "Farley",
+      "Galloway",
+      "Haddon",
+      "Jarvis",
+      "Keaton",
+      "Maddox",
+      "Osborn",
+      "Paxton",
+      "Ralston",
+      "Sawyer",
+      "Talbot",
+      "Warden",
+      "Yates",
+      "Zimmer",
+      "Carver",
+      "Dalton",
+      "Fulton",
+      "Garner",
+      "Hampton",
+      "Irving",
+      "Keller",
+      "Lawson",
+      "Mercer",
+      "Newton",
+      "Ogden",
+      "Prentice",
+      "Ramsey",
+      "Sanford",
+      "Tanner"
+    ],
+    "firstNames": [
+      "Octavia",
+      "Percival",
+      "Xander",
+      "Geoffrey",
+      "Neville",
+      "Ophelia",
+      "Phineas",
+      "Silas",
+      "Winifred",
+      "Bernice",
+      "Cornelius",
+      "Francesca",
+      "Godwin",
+      "Henrietta",
+      "Isidore",
+      "Laurence",
+      "Marjorie",
+      "Odette",
+      "Thaddeus",
+      "Wilfred",
+      "Bartholomew",
+      "Camilla",
+      "Estelle",
+      "Ferdinand",
+      "Genevieve",
+      "Horace",
+      "Imogen",
+      "Katrina",
+      "Leopold",
+      "Matilda",
+      "Nigel",
+      "Roderick"
+    ],
+    "middleInitials": [
+      "C.R.",
+      "D.H.",
+      "E.N.",
+      "F.J.",
+      "G.M.",
+      "H.W.",
+      "K.L.",
+      "L.P.",
+      "R.F.",
+      "S.G.",
+      "T.V.",
+      "W.A.",
+      "C.W."
+    ],
+    "companies": [
+      {
+        "base": "Alderbridge",
+        "suffix": "Corp.",
+        "domain": "alderbridge.io"
+      },
+      {
+        "base": "Barrowfield",
+        "suffix": "Inc.",
+        "domain": "barrowfield.com"
+      },
+      {
+        "base": "Cairnstone",
+        "suffix": "LLC",
+        "domain": "cairnstone.co"
+      },
+      {
+        "base": "Dunmore",
+        "suffix": "Ltd.",
+        "domain": "dunmore-tech.com"
+      },
+      {
+        "base": "Eastwick",
+        "suffix": "Group",
+        "domain": "eastwickgrp.com"
+      },
+      {
+        "base": "Falkenridge",
+        "suffix": "Systems",
+        "domain": "falkenridge.io"
+      },
+      {
+        "base": "Glenmoor",
+        "suffix": "Partners",
+        "domain": "glenmoor.co"
+      },
+      {
+        "base": "Hearthstone",
+        "suffix": "Holdings",
+        "domain": "hearthstone-hld.com"
+      },
+      {
+        "base": "Ironbrook",
+        "suffix": "Labs",
+        "domain": "ironbrook.io"
+      },
+      {
+        "base": "Jarrow",
+        "suffix": "Industries",
+        "domain": "jarrow-ind.com"
+      },
+      {
+        "base": "Kelso",
+        "suffix": "Ventures",
+        "domain": "kelso-ventures.com"
+      },
+      {
+        "base": "Larkwood",
+        "suffix": "Associates",
+        "domain": "larkwood-assoc.com"
+      },
+      {
+        "base": "Marrowstone",
+        "suffix": "Corp.",
+        "domain": "marrowstone.com"
+      },
+      {
+        "base": "Northvale",
+        "suffix": "Inc.",
+        "domain": "northvale.io"
+      },
+      {
+        "base": "Oakridge",
+        "suffix": "LLC",
+        "domain": "oakridge-ops.com"
+      },
+      {
+        "base": "Pennwood",
+        "suffix": "Ltd.",
+        "domain": "pennwood-uk.co"
+      },
+      {
+        "base": "Quarryhill",
+        "suffix": "Group",
+        "domain": "quarryhill.com"
+      },
+      {
+        "base": "Redfern",
+        "suffix": "Technologies",
+        "domain": "redfern-tech.io"
+      },
+      {
+        "base": "Saltmarsh",
+        "suffix": "Partners",
+        "domain": "saltmarsh.co"
+      },
+      {
+        "base": "Thornhill",
+        "suffix": "Holdings",
+        "domain": "thornhill-hld.com"
+      },
+      {
+        "base": "Upland",
+        "suffix": "Labs",
+        "domain": "upland-labs.io"
+      },
+      {
+        "base": "Valebridge",
+        "suffix": "Industries",
+        "domain": "valebridge.com"
+      }
+    ],
+    "deptModifiers": [
+      "Adriatic",
+      "Aegean",
+      "Aftermarket",
+      "Alpine",
+      "Andean",
+      "Archipelago",
+      "Arctic",
+      "Atlantic",
+      "Backoffice",
+      "Baltic",
+      "Boreal",
+      "Caspian"
+    ],
+    "deptHeads": [
+      "Annex",
+      "Armory",
+      "Atelier",
+      "Bench",
+      "Brigade",
+      "Chancery",
+      "Chapter"
+    ],
+    "slogans": [
+      "Precision built for lasting trust",
+      "Steady engineering across every mile",
+      "Clarity in complex industrial work",
+      "Crafted for resilient global supply",
+      "Reliable hardware from lab to field",
+      "Measured progress with honest craft"
+    ],
+    "addresses": [
+      {
+        "line1": "1450 Market Street, Suite 600",
+        "line2": "San Francisco, CA 94102",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "400 Dexter Avenue North, Ste 800",
+        "line2": "Seattle, WA 98109",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "1155 Peachtree Street NE, Fl 9",
+        "line2": "Atlanta, GA 30309",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "725 Boylston Street, Suite 410",
+        "line2": "Boston, MA 02116",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "310 South Michigan Avenue, Fl 15",
+        "line2": "Chicago, IL 60604",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "101 West Broadway, Suite 1100",
+        "line2": "San Diego, CA 92101",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "250 East Broad Street, Fl 11",
+        "line2": "Columbus, OH 43215",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "420 Fifth Avenue, Floor 22",
+        "line2": "New York, NY 10018",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      },
+      {
+        "line1": "1650 Arch Street, Suite 1400",
+        "line2": "Philadelphia, PA 19103",
+        "telPre": "+1 ",
+        "mobPre": "+1 "
+      }
+    ],
+    "titleModifiers": [
+      "Azure",
+      "Blaze",
+      "Bloom",
+      "Bright",
+      "Brisk",
+      "Bronze",
+      "Calico",
+      "Camber",
+      "Candid",
+      "Canyon",
+      "Cardinal",
+      "Caribou",
+      "Caramel",
+      "Cedar",
+      "Chalk",
+      "Chamfer",
+      "Cherry",
+      "Chestnut",
+      "Chime",
+      "Cinder",
+      "Advocacy",
+      "Alliances",
+      "Animation",
+      "Antenna",
+      "Antitrust",
+      "Arbitration",
+      "Assessment",
+      "Backup",
+      "Blockchain",
+      "Bottling",
+      "Brewing",
+      "Capacity",
+      "Cartography",
+      "Catalysis",
+      "Catering",
+      "Certification",
+      "Chartering",
+      "Circulation",
+      "Clearing",
+      "CloudOps",
+      "Coldchain",
+      "Commissioning",
+      "Commodities",
+      "Continuity",
+      "Accredited",
+      "Appointed",
+      "Centralized",
+      "Certified",
+      "Chartered",
+      "Commanding",
+      "Commissioned",
+      "Contingent",
+      "Contract",
+      "Coordinating",
+      "Core",
+      "Credentialed",
+      "Senior",
+      "Lead",
+      "Associate",
+      "Assistant",
+      "Managing",
+      "Executive",
+      "Deputy",
+      "Junior",
+      "Staff",
+      "Interim",
+      "Acting",
+      "Visiting"
+    ]
+  },
+  "zh-CN": {
+    "deptSuffixes": [
+      "1",
+      "2",
+      "3",
+      "A",
+      "B",
+      "I"
+    ],
+    "lastNames": [
+      {
+        "t": "云",
+        "r": "yun"
+      },
+      {
+        "t": "花",
+        "r": "hua"
+      },
+      {
+        "t": "邬",
+        "r": "wu"
+      },
+      {
+        "t": "禹",
+        "r": "yu"
+      },
+      {
+        "t": "狄",
+        "r": "di"
+      },
+      {
+        "t": "贝",
+        "r": "bei"
+      },
+      {
+        "t": "茅",
+        "r": "mao"
+      },
+      {
+        "t": "麻",
+        "r": "ma"
+      },
+      {
+        "t": "危",
+        "r": "wei"
+      },
+      {
+        "t": "刁",
+        "r": "diao"
+      },
+      {
+        "t": "支",
+        "r": "zhi"
+      },
+      {
+        "t": "经",
+        "r": "jing"
+      },
+      {
+        "t": "解",
+        "r": "xie"
+      },
+      {
+        "t": "宗",
+        "r": "zong"
+      },
+      {
+        "t": "宣",
+        "r": "xuan"
+      },
+      {
+        "t": "杭",
+        "r": "hang"
+      },
+      {
+        "t": "吉",
+        "r": "ji"
+      },
+      {
+        "t": "钮",
+        "r": "niu"
+      },
+      {
+        "t": "滑",
+        "r": "hua"
+      },
+      {
+        "t": "惠",
+        "r": "hui"
+      },
+      {
+        "t": "储",
+        "r": "chu"
+      },
+      {
+        "t": "富",
+        "r": "fu"
+      },
+      {
+        "t": "乌",
+        "r": "wu"
+      },
+      {
+        "t": "仰",
+        "r": "yang"
+      },
+      {
+        "t": "秋",
+        "r": "qiu"
+      },
+      {
+        "t": "仲",
+        "r": "zhong"
+      },
+      {
+        "t": "伊",
+        "r": "yi"
+      },
+      {
+        "t": "宫",
+        "r": "gong"
+      },
+      {
+        "t": "仇",
+        "r": "qiu"
+      },
+      {
+        "t": "栾",
+        "r": "luan"
+      },
+      {
+        "t": "暴",
+        "r": "bao"
+      },
+      {
+        "t": "厉",
+        "r": "li"
+      }
+    ],
+    "firstNames": [
+      {
+        "t": "振宇",
+        "r": "zhenyu"
+      },
+      {
+        "t": "丽娟",
+        "r": "lijuan"
+      },
+      {
+        "t": "宇轩",
+        "r": "yuxuan"
+      },
+      {
+        "t": "俊杰",
+        "r": "junjie"
+      },
+      {
+        "t": "天翔",
+        "r": "tianxiang"
+      },
+      {
+        "t": "鹏飞",
+        "r": "pengfei"
+      },
+      {
+        "t": "晓丽",
+        "r": "xiaoli"
+      },
+      {
+        "t": "静怡",
+        "r": "jingyi"
+      },
+      {
+        "t": "睿渊",
+        "r": "ruiyuan"
+      },
+      {
+        "t": "哲瀚",
+        "r": "zhehan"
+      },
+      {
+        "t": "楷瑞",
+        "r": "kairui"
+      },
+      {
+        "t": "建辉",
+        "r": "jianhui"
+      },
+      {
+        "t": "俊驰",
+        "r": "junchi"
+      },
+      {
+        "t": "雨泽",
+        "r": "yuze"
+      },
+      {
+        "t": "烨磊",
+        "r": "yelei"
+      },
+      {
+        "t": "晟睿",
+        "r": "chengrui"
+      },
+      {
+        "t": "昊强",
+        "r": "haoqiang"
+      },
+      {
+        "t": "伟诚",
+        "r": "weicheng"
+      },
+      {
+        "t": "明轩",
+        "r": "mingxuan"
+      },
+      {
+        "t": "健柏",
+        "r": "jianbo"
+      },
+      {
+        "t": "哲彦",
+        "r": "zheyan"
+      },
+      {
+        "t": "鑫磊",
+        "r": "xinlei"
+      },
+      {
+        "t": "鹏涛",
+        "r": "pengtao"
+      },
+      {
+        "t": "炎彬",
+        "r": "yanbin"
+      },
+      {
+        "t": "鹤轩",
+        "r": "hexuan"
+      },
+      {
+        "t": "越彬",
+        "r": "yuebin"
+      },
+      {
+        "t": "靖琪",
+        "r": "jingqi"
+      },
+      {
+        "t": "明辉",
+        "r": "minghui"
+      },
+      {
+        "t": "伟宸",
+        "r": "weichen"
+      },
+      {
+        "t": "志泽",
+        "r": "zhize"
+      },
+      {
+        "t": "弘昌",
+        "r": "hongchang"
+      },
+      {
+        "t": "峻熙",
+        "r": "junxi"
+      }
+    ],
+    "enFirstNames": [
+      "Clark",
+      "Dale",
+      "Duane",
+      "Dwight",
+      "Earl",
+      "Floyd",
+      "Gilbert",
+      "Glen",
+      "Herbert",
+      "Hugh",
+      "Jerome",
+      "Joel",
+      "Jordan",
+      "Joshua"
+    ],
+    "companies": [
+      {
+        "base": "云岭精密",
+        "suffix": "有限公司",
+        "en": "Yunling Precision Co., Ltd.",
+        "domain": "yunling-prec.cn"
+      },
+      {
+        "base": "锦江智控",
+        "suffix": "股份有限公司",
+        "en": "Jinjiang Smart Control Co., Ltd.",
+        "domain": "jinjiang-ctrl.cn"
+      },
+      {
+        "base": "南山新材",
+        "suffix": "科技有限公司",
+        "en": "Nanshan Advanced Materials Ltd.",
+        "domain": "nanshan-mat.cn"
+      },
+      {
+        "base": "东湖光电",
+        "suffix": "有限公司",
+        "en": "Donghu Optoelectronics Co., Ltd.",
+        "domain": "donghu-opto.cn"
+      },
+      {
+        "base": "秦岭生态",
+        "suffix": "环保有限公司",
+        "en": "Qinling Eco Tech Co., Ltd.",
+        "domain": "qinling-eco.cn"
+      },
+      {
+        "base": "松花江机电",
+        "suffix": "有限公司",
+        "en": "Songhuajiang Electromechanical Ltd.",
+        "domain": "shj-mech.cn"
+      },
+      {
+        "base": "黄山林化",
+        "suffix": "股份有限公司",
+        "en": "Huangshan Forestry Chemical Ltd.",
+        "domain": "hs-chem.cn"
+      },
+      {
+        "base": "天山矿业",
+        "suffix": "集团有限公司",
+        "en": "Tianshan Mining Group Co., Ltd.",
+        "domain": "tianshan-mine.cn"
+      },
+      {
+        "base": "漓江水务",
+        "suffix": "有限公司",
+        "en": "Lijiang Water Services Co., Ltd.",
+        "domain": "lijiang-water.cn"
+      },
+      {
+        "base": "雁荡电气",
+        "suffix": "科技有限公司",
+        "en": "Yandang Electrical Tech Ltd.",
+        "domain": "yandang-elec.cn"
+      },
+      {
+        "base": "井冈农机",
+        "suffix": "制造有限公司",
+        "en": "Jinggang Agri-Machinery Ltd.",
+        "domain": "jg-agri.cn"
+      },
+      {
+        "base": "庐山仪器",
+        "suffix": "股份有限公司",
+        "en": "Lushan Instruments Co., Ltd.",
+        "domain": "lushan-inst.cn"
+      },
+      {
+        "base": "嵩山物流",
+        "suffix": "供应链有限公司",
+        "en": "Songshan Supply Chain Co., Ltd.",
+        "domain": "songshan-logi.cn"
+      },
+      {
+        "base": "恒山储能",
+        "suffix": "科技有限公司",
+        "en": "Hengshan Energy Storage Ltd.",
+        "domain": "hengshan-es.cn"
+      },
+      {
+        "base": "华山建筑",
+        "suffix": "工程有限公司",
+        "en": "Huashan Construction Eng. Ltd.",
+        "domain": "huashan-eng.cn"
+      },
+      {
+        "base": "泰山轴承",
+        "suffix": "股份有限公司",
+        "en": "Taishan Bearing Co., Ltd.",
+        "domain": "taishan-brg.cn"
+      },
+      {
+        "base": "峨眉医药",
+        "suffix": "集团有限公司",
+        "en": "Emei Pharma Group Co., Ltd.",
+        "domain": "emei-pharma.cn"
+      },
+      {
+        "base": "九华生物",
+        "suffix": "科技有限公司",
+        "en": "Jiuhua Biotech Co., Ltd.",
+        "domain": "jiuhua-bio.cn"
+      },
+      {
+        "base": "武当光学",
+        "suffix": "有限公司",
+        "en": "Wudang Optical Co., Ltd.",
+        "domain": "wudang-opt.cn"
+      },
+      {
+        "base": "青城自动化",
+        "suffix": "股份有限公司",
+        "en": "Qingcheng Automation Co., Ltd.",
+        "domain": "qingcheng-auto.cn"
+      },
+      {
+        "base": "神农本草",
+        "suffix": "制药有限公司",
+        "en": "Shennong Herbal Pharma Ltd.",
+        "domain": "shennong-herb.cn"
+      },
+      {
+        "base": "巴山轨道",
+        "suffix": "交通有限公司",
+        "en": "Bashan Rail Transit Co., Ltd.",
+        "domain": "bashan-rail.cn"
+      }
+    ],
+    "deptModifiers": [
+      "华北片区",
+      "华南片区",
+      "西南片区",
+      "西北片区",
+      "东北片区",
+      "华中片区",
+      "政企客户",
+      "行业大客",
+      "渠道伙伴",
+      "生态合作",
+      "跨境贸易",
+      "关务合规"
+    ],
+    "deptHeads": [
+      "推进组",
+      "统筹办",
+      "一处",
+      "二处",
+      "三处",
+      "支队",
+      "检测站"
+    ],
+    "titleModifiers": [
+      "中级",
+      "兼职",
+      "候补",
+      "轮值",
+      "全球",
+      "驻外",
+      "现场",
+      "一线"
+    ],
+    "titleHeads": [
+      "工艺师",
+      "质检员",
+      "精算师",
+      "法务官",
+      "合规官",
+      "风控官",
+      "安全官",
+      "信息官",
+      "数据官"
+    ],
+    "bilingualTitles": [
+      "Principal Process Specialist",
+      "Senior Field Consultant",
+      "Regional Supply Planner",
+      "Associate Audit Analyst",
+      "Lead Automation Designer",
+      "Deputy Plant Controller",
+      "Staff Compliance Advisor",
+      "Executive Channel Liaison",
+      "Chief Metrology Inspector"
+    ],
+    "slogans": [
+      "精益求精筑就工业品质",
+      "以实干精神守护每一次交付",
+      "专注基础制造与工艺创新",
+      "让精密技术服务千行百业",
+      "稳健经营连接产业上下游",
+      "用心打磨每一处工程细节"
+    ],
+    "addresses": [
+      {
+        "line1": "北京市海淀区中关村南大街2号",
+        "line2": "数码大厦A座19层",
+        "telPre": "010-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "北京市大兴区荣华南路2号",
+        "line2": "大族广场T1号楼15层",
+        "telPre": "010-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "北京市顺义区天竺空港工业区",
+        "line2": "天柱路28号蓝天大厦6层",
+        "telPre": "010-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "北京市昌平区回龙观西大街",
+        "line2": "龙冠置业大厦B座9层",
+        "telPre": "010-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "北京市石景山区石景山路乙18号",
+        "line2": "万达广场A座14层",
+        "telPre": "010-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "上海市徐汇区虹桥路1号",
+        "line2": "港汇恒隆广场一座24层",
+        "telPre": "021-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "上海市闵行区申长路688号",
+        "line2": "虹桥天地2号楼11层",
+        "telPre": "021-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "上海市普陀区中山北路3300号",
+        "line2": "环球港A座21层",
+        "telPre": "021-",
+        "mobPre": "+86 "
+      },
+      {
+        "line1": "深圳市福田区益田路5033号",
+        "line2": "平安金融中心42层",
+        "telPre": "0755-",
+        "mobPre": "+86 "
+      }
+    ]
+  },
+  "zh-TW": {
+    "deptSuffixes": [
+      "1",
+      "2",
+      "3",
+      "A",
+      "B",
+      "I"
+    ],
+    "lastNames": [
+      {
+        "t": "水",
+        "r": "shui"
+      },
+      {
+        "t": "樂",
+        "r": "le"
+      },
+      {
+        "t": "元",
+        "r": "yuan"
+      },
+      {
+        "t": "和",
+        "r": "he"
+      },
+      {
+        "t": "計",
+        "r": "ji"
+      },
+      {
+        "t": "強",
+        "r": "qiang"
+      },
+      {
+        "t": "昝",
+        "r": "zan"
+      },
+      {
+        "t": "干",
+        "r": "gan"
+      },
+      {
+        "t": "賁",
+        "r": "ben"
+      },
+      {
+        "t": "諸",
+        "r": "zhu"
+      },
+      {
+        "t": "家",
+        "r": "jia"
+      },
+      {
+        "t": "隗",
+        "r": "wei"
+      },
+      {
+        "t": "山",
+        "r": "shan"
+      },
+      {
+        "t": "宓",
+        "r": "mi"
+      },
+      {
+        "t": "蓬",
+        "r": "peng"
+      },
+      {
+        "t": "郗",
+        "r": "xi"
+      },
+      {
+        "t": "郜",
+        "r": "gao"
+      },
+      {
+        "t": "邰",
+        "r": "tai"
+      },
+      {
+        "t": "從",
+        "r": "cong"
+      },
+      {
+        "t": "陰",
+        "r": "yin"
+      },
+      {
+        "t": "能",
+        "r": "nai"
+      },
+      {
+        "t": "雙",
+        "r": "shuang"
+      },
+      {
+        "t": "逄",
+        "r": "pang"
+      },
+      {
+        "t": "酈",
+        "r": "li"
+      },
+      {
+        "t": "郤",
+        "r": "xi"
+      },
+      {
+        "t": "璩",
+        "r": "qu"
+      },
+      {
+        "t": "魚",
+        "r": "yu"
+      },
+      {
+        "t": "終",
+        "r": "zhong"
+      },
+      {
+        "t": "暨",
+        "r": "ji"
+      },
+      {
+        "t": "國",
+        "r": "guo"
+      },
+      {
+        "t": "廣",
+        "r": "guang"
+      },
+      {
+        "t": "東",
+        "r": "dong"
+      }
+    ],
+    "firstNames": [
+      {
+        "t": "柏均",
+        "r": "pochun"
+      },
+      {
+        "t": "書瑋",
+        "r": "shuwei"
+      },
+      {
+        "t": "志偉",
+        "r": "chihwei"
+      },
+      {
+        "t": "博宇",
+        "r": "poyu"
+      },
+      {
+        "t": "景翔",
+        "r": "chinghsiang"
+      },
+      {
+        "t": "智翔",
+        "r": "chihhsiang"
+      },
+      {
+        "t": "育瑋",
+        "r": "yuwei"
+      },
+      {
+        "t": "偉哲",
+        "r": "weiche"
+      },
+      {
+        "t": "國豪",
+        "r": "kuohao"
+      },
+      {
+        "t": "銘哲",
+        "r": "mingche"
+      },
+      {
+        "t": "慶華",
+        "r": "chinghua"
+      },
+      {
+        "t": "永昌",
+        "r": "yungchang"
+      },
+      {
+        "t": "文龍",
+        "r": "wenlung"
+      },
+      {
+        "t": "國棟",
+        "r": "kuotung"
+      },
+      {
+        "t": "正義",
+        "r": "chengi"
+      },
+      {
+        "t": "清泉",
+        "r": "chingchuan"
+      },
+      {
+        "t": "瑞豐",
+        "r": "juifeng"
+      },
+      {
+        "t": "文雄",
+        "r": "wenhsiung"
+      },
+      {
+        "t": "沛晴",
+        "r": "peiching"
+      },
+      {
+        "t": "惠雯",
+        "r": "huiwen"
+      },
+      {
+        "t": "玉蘭",
+        "r": "yulan"
+      },
+      {
+        "t": "素貞",
+        "r": "suchen"
+      },
+      {
+        "t": "秋月",
+        "r": "chiuyueh"
+      },
+      {
+        "t": "春花",
+        "r": "chunhua"
+      },
+      {
+        "t": "碧玉",
+        "r": "piyu"
+      },
+      {
+        "t": "金枝",
+        "r": "chinchih"
+      },
+      {
+        "t": "玉梅",
+        "r": "yumei"
+      },
+      {
+        "t": "婉君",
+        "r": "wanchun"
+      },
+      {
+        "t": "珮瑜",
+        "r": "peiyu"
+      },
+      {
+        "t": "芳儀",
+        "r": "fangi"
+      },
+      {
+        "t": "宛儒",
+        "r": "wanju"
+      },
+      {
+        "t": "依潔",
+        "r": "ichieh"
+      }
+    ],
+    "enFirstNames": [
+      "Ben",
+      "Bill",
+      "Billy",
+      "Bob",
+      "Bobby",
+      "Bonnie",
+      "Cathy",
+      "Cindy",
+      "Crystal",
+      "Dan",
+      "Danny",
+      "Dave",
+      "Debra",
+      "Don"
+    ],
+    "companies": [
+      {
+        "base": "阿里山精密",
+        "suffix": "工業股份有限公司",
+        "en": "Alishan Precision Ind. Co., Ltd.",
+        "domain": "alishan-prec.tw"
+      },
+      {
+        "base": "雪山電氣",
+        "suffix": "股份有限公司",
+        "en": "Xueshan Electric Co., Ltd.",
+        "domain": "xueshan-elec.tw"
+      },
+      {
+        "base": "秀姑巒水工",
+        "suffix": "有限公司",
+        "en": "Xiuguluan Hydro Works Ltd.",
+        "domain": "xgl-hydro.tw"
+      },
+      {
+        "base": "蘭陽自動化",
+        "suffix": "股份有限公司",
+        "en": "Lanyang Automation Corp.",
+        "domain": "lanyang-auto.tw"
+      },
+      {
+        "base": "澎湖海運",
+        "suffix": "物流股份有限公司",
+        "en": "Penghu Marine Logistics Ltd.",
+        "domain": "penghu-logi.tw"
+      },
+      {
+        "base": "日月潭茶業",
+        "suffix": "有限公司",
+        "en": "SunMoon Tea Industries Ltd.",
+        "domain": "sunmoon-tea.tw"
+      },
+      {
+        "base": "合歡感測",
+        "suffix": "科技有限公司",
+        "en": "Hehuan Sensor Tech Co., Ltd.",
+        "domain": "hehuan-sens.tw"
+      },
+      {
+        "base": "淡水航太",
+        "suffix": "零組件股份有限公司",
+        "en": "Danshui Aero Parts Co., Ltd.",
+        "domain": "danshui-aero.tw"
+      },
+      {
+        "base": "大屯地熱",
+        "suffix": "能源股份有限公司",
+        "en": "Datun Geothermal Energy Ltd.",
+        "domain": "datun-geo.tw"
+      },
+      {
+        "base": "基隆港務",
+        "suffix": "機電有限公司",
+        "en": "Keelung Port E&M Co., Ltd.",
+        "domain": "keelung-em.tw"
+      },
+      {
+        "base": "新竹風力",
+        "suffix": "發電股份有限公司",
+        "en": "Hsinchu Wind Power Corp.",
+        "domain": "hsinchu-wind.tw"
+      },
+      {
+        "base": "苗栗陶瓷",
+        "suffix": "工業有限公司",
+        "en": "Miaoli Ceramic Works Co., Ltd.",
+        "domain": "miaoli-cer.tw"
+      },
+      {
+        "base": "鹿港五金",
+        "suffix": "精密有限公司",
+        "en": "Lukang Hardware Precision Ltd.",
+        "domain": "lukang-hw.tw"
+      },
+      {
+        "base": "濁水溪農機",
+        "suffix": "股份有限公司",
+        "en": "Zhuoshui Agri-Machinery Ltd.",
+        "domain": "zs-agri.tw"
+      },
+      {
+        "base": "嘉南水利",
+        "suffix": "工程有限公司",
+        "en": "Chianan Water Engineering Ltd.",
+        "domain": "chianan-eng.tw"
+      },
+      {
+        "base": "曾文光學",
+        "suffix": "鏡片股份有限公司",
+        "en": "Zengwen Optical Lens Corp.",
+        "domain": "zengwen-opt.tw"
+      },
+      {
+        "base": "安平造船",
+        "suffix": "修造有限公司",
+        "en": "Anping Shipbuilding Co., Ltd.",
+        "domain": "anping-ship.tw"
+      },
+      {
+        "base": "旗津冷鏈",
+        "suffix": "倉儲股份有限公司",
+        "en": "Qijin Cold Storage Co., Ltd.",
+        "domain": "qijin-cold.tw"
+      },
+      {
+        "base": "恆春綠能",
+        "suffix": "儲能股份有限公司",
+        "en": "Hengchun Green Storage Corp.",
+        "domain": "hc-green.tw"
+      },
+      {
+        "base": "花蓮大理石",
+        "suffix": "建材有限公司",
+        "en": "Hualien Marble Materials Ltd.",
+        "domain": "hl-marble.tw"
+      },
+      {
+        "base": "台東釋迦",
+        "suffix": "生技股份有限公司",
+        "en": "Taitung Agro-Biotech Corp.",
+        "domain": "tt-biotech.tw"
+      },
+      {
+        "base": "龜山島漁業",
+        "suffix": "資源有限公司",
+        "en": "Guishan Fishery Resources Ltd.",
+        "domain": "gs-fish.tw"
+      }
+    ],
+    "deptModifiers": [
+      "東區業務",
+      "離島服務",
+      "政商關係",
+      "企業大客",
+      "經銷通路",
+      "跨國貿易",
+      "報關保稅",
+      "標案管理",
+      "售前架構",
+      "專案導入",
+      "現場駐點",
+      "設備維運"
+    ],
+    "deptHeads": [
+      "推進組",
+      "統籌處",
+      "一科",
+      "二科",
+      "三科",
+      "專案辦",
+      "分遣隊"
+    ],
+    "titleModifiers": [
+      "中階",
+      "初階",
+      "兼任",
+      "候補",
+      "副總",
+      "輪值",
+      "全台",
+      "全球"
+    ],
+    "titleHeads": [
+      "實驗員",
+      "製程師",
+      "品檢員",
+      "精算師",
+      "法遵官",
+      "風控官",
+      "資安官",
+      "資訊長",
+      "數據官"
+    ],
+    "bilingualTitles": [
+      "Principal Process Specialist",
+      "Senior Field Consultant",
+      "Regional Supply Planner",
+      "Associate Audit Analyst",
+      "Lead Automation Designer",
+      "Deputy Plant Controller",
+      "Staff Compliance Advisor",
+      "Executive Channel Liaison",
+      "Chief Metrology Inspector"
+    ],
+    "slogans": [
+      "精益求精築就工業品質",
+      "以實幹精神守護每一次交付",
+      "專注基礎製造與工藝創新",
+      "讓精密技術服務千行百業",
+      "穩健經營連接產業上下游",
+      "用心打磨每一處工程細節"
+    ],
+    "addresses": [
+      {
+        "line1": "台北市大安區敦化南路二段97號",
+        "line2": "敦南摩天大樓18樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市中山區南京東路三段219號",
+        "line2": "華航大樓9樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市內湖區瑞光路358號",
+        "line2": "宏匯瑞光廣場A棟7樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市南港區經貿二路166號",
+        "line2": "中國信託金融園區B棟14樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市大同區承德路一段1號",
+        "line2": "京站廣場辦公大樓11樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市士林區中山北路五段687號",
+        "line2": "士林商業大樓6樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "台北市北投區立德路150號",
+        "line2": "關渡科技園區C棟8樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "新北市中和區中正路736號",
+        "line2": "遠東世紀廣場F棟9樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      },
+      {
+        "line1": "新北市三重區重新路五段609巷12號",
+        "line2": "湯城園區7樓",
+        "telPre": "+886 2 ",
+        "mobPre": "+886 9"
+      }
+    ]
+  }
+}

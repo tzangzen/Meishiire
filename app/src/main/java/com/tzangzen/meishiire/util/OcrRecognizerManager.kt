@@ -1,0 +1,273 @@
+package com.tzangzen.meishiire.util
+
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.tzangzen.meishiire.CharBox
+import com.tzangzen.meishiire.OcrLine
+import com.tzangzen.meishiire.parser.TextNormalizer
+import kotlin.math.max
+import kotlin.math.min
+
+object OcrRecognizerManager {
+
+    data class OcrBatchOutput(
+        val rawText: String,
+        val lines: List<OcrLine>
+    )
+
+    private fun getJapaneseClient(): TextRecognizer =
+        TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+
+    private fun getChineseClient(): TextRecognizer =
+        TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+
+    fun isChinesePreferred(preferredLang: String): Boolean {
+        return preferredLang == CardLanguageHelper.LANG_ZH_CN ||
+            preferredLang == CardLanguageHelper.LANG_ZH_TW
+    }
+
+    /**
+     * 扫描 / 导入图片入口：
+     * - ja / en：使用日文识别器
+     * - zh-CN / zh-TW：以中文识别器为主、日文识别器为辅合并
+     */
+    fun recognizeForScan(
+        image: InputImage,
+        preferredLang: String,
+        onSuccess: (OcrBatchOutput) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        if (isChinesePreferred(preferredLang)) {
+            runDualRecognizers(
+                image = image,
+                primaryClient = getChineseClient(),
+                secondaryClient = getJapaneseClient(),
+                primaryIsChinese = true,
+                onSuccess = onSuccess,
+                onFailure = onFailure
+            )
+        } else {
+            val jaClient = getJapaneseClient()
+            jaClient.process(image)
+                .addOnSuccessListener { visionText ->
+                    val lines = extractOcrLines(visionText)
+                    val effectiveLines = if (lines.isNotEmpty()) {
+                        lines
+                    } else {
+                        visionText.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
+                    }
+                    onSuccess(OcrBatchOutput(visionText.text, effectiveLines))
+                }
+                .addOnFailureListener { e ->
+                    onFailure(e)
+                }
+        }
+    }
+
+    /**
+     * “重新识别”入口：
+     * 两个识别器合并，按优先语言调整主辅先后顺序：
+     * - zh-CN / zh-TW：中文识别器为主，日文识别器为辅
+     * - ja / en：日文识别器为主，中文识别器为辅
+     */
+    fun recognizeForReOcr(
+        image: InputImage,
+        preferredLang: String,
+        onSuccess: (OcrBatchOutput) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val primaryIsZh = isChinesePreferred(preferredLang)
+        val primary = if (primaryIsZh) getChineseClient() else getJapaneseClient()
+        val secondary = if (primaryIsZh) getJapaneseClient() else getChineseClient()
+        runDualRecognizers(
+            image = image,
+            primaryClient = primary,
+            secondaryClient = secondary,
+            primaryIsChinese = primaryIsZh,
+            onSuccess = onSuccess,
+            onFailure = onFailure
+        )
+    }
+
+    private fun runDualRecognizers(
+        image: InputImage,
+        primaryClient: TextRecognizer,
+        secondaryClient: TextRecognizer,
+        primaryIsChinese: Boolean,
+        onSuccess: (OcrBatchOutput) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        primaryClient.process(image)
+            .addOnSuccessListener { primaryVision ->
+                val primaryLines = extractOcrLines(primaryVision)
+                secondaryClient.process(image)
+                    .addOnSuccessListener { secondaryVision ->
+                        val secondaryLines = extractOcrLines(secondaryVision)
+                        val merged = mergeOcrLines(primaryLines, secondaryLines, primaryIsChinese)
+                        val rawCombined = if (merged.isNotEmpty()) {
+                            merged.joinToString("\n") { it.text }
+                        } else {
+                            primaryVision.text.ifBlank { secondaryVision.text }
+                        }
+                        onSuccess(OcrBatchOutput(rawCombined, merged))
+                    }
+                    .addOnFailureListener {
+                        val fallbackLines = if (primaryLines.isNotEmpty()) {
+                            primaryLines
+                        } else {
+                            primaryVision.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
+                        }
+                        onSuccess(OcrBatchOutput(primaryVision.text, fallbackLines))
+                    }
+            }
+            .addOnFailureListener { e ->
+                // 主识别器异常时尝试辅识别器兜底
+                secondaryClient.process(image)
+                    .addOnSuccessListener { secVision ->
+                        val secLines = extractOcrLines(secVision)
+                        onSuccess(OcrBatchOutput(secVision.text, secLines))
+                    }
+                    .addOnFailureListener {
+                        onFailure(e)
+                    }
+            }
+    }
+
+    fun extractOcrLines(visionText: Text): List<OcrLine> {
+        return visionText.textBlocks.flatMap { block ->
+            block.lines.map { line ->
+                val box = line.boundingBox
+                val charBoxes = mutableListOf<CharBox>()
+                for (element in line.elements) {
+                    val symbols = element.symbols
+                    if (symbols.isNotEmpty()) {
+                        for (sym in symbols) {
+                            val sBox = sym.boundingBox ?: element.boundingBox ?: box
+                            val c = sym.text.firstOrNull() ?: continue
+                            charBoxes.add(
+                                CharBox(
+                                    char = c,
+                                    left = sBox?.left ?: 0,
+                                    right = sBox?.right ?: 0,
+                                    top = sBox?.top ?: 0,
+                                    bottom = sBox?.bottom ?: 0
+                                )
+                            )
+                        }
+                    } else {
+                        val elemBox = element.boundingBox ?: box
+                        val elemText = element.text
+                        val eWidth = ((elemBox?.right ?: 0) - (elemBox?.left ?: 0)).coerceAtLeast(0)
+                        val charW = if (elemText.isNotEmpty()) eWidth / elemText.length else 0
+                        var curX = elemBox?.left ?: 0
+                        for (c in elemText) {
+                            charBoxes.add(
+                                CharBox(
+                                    char = c,
+                                    left = curX,
+                                    right = curX + charW,
+                                    top = elemBox?.top ?: 0,
+                                    bottom = elemBox?.bottom ?: 0
+                                )
+                            )
+                            curX += charW
+                        }
+                    }
+                }
+                val l = box?.left ?: 0
+                val t = box?.top ?: 0
+                val r = box?.right ?: 0
+                val b = box?.bottom ?: (t + 20)
+                OcrLine(
+                    text = line.text,
+                    left = l,
+                    top = t,
+                    right = r,
+                    bottom = b,
+                    charBoxes = if (charBoxes.isNotEmpty()) charBoxes else null
+                )
+            }
+        }
+    }
+
+    /**
+     * 合并主辅识别器的行：
+     * 1. 以主识别器行为基准；
+     * 2. 若辅识别器某行与主识别器某行位置高度重合：
+     *    - 当主识别器为中文识别器，但辅识别器（日文）在该行识别出平/片假名时，采用日文识别器结果；
+     *    - 当主识别器该行为空或纯噪点时，采用辅识别器结果；
+     *    - 其余情况一律保留主识别器结果。
+     * 3. 若辅识别器某行与主识别器所有行均不重叠，则作为补充行按纵坐标插入。
+     */
+    fun mergeOcrLines(
+        primaryLines: List<OcrLine>,
+        secondaryLines: List<OcrLine>,
+        primaryIsChinese: Boolean
+    ): List<OcrLine> {
+        if (primaryLines.isEmpty()) return secondaryLines
+        if (secondaryLines.isEmpty()) return primaryLines
+
+        val merged = primaryLines.toMutableList()
+        val matchedSecondaryIndices = mutableSetOf<Int>()
+
+        for (i in merged.indices) {
+            val pLine = merged[i]
+            val matchIdx = secondaryLines.indices
+                .filter { it !in matchedSecondaryIndices }
+                .firstOrNull { sIdx -> isSameVisualLine(pLine, secondaryLines[sIdx]) }
+
+            if (matchIdx != null) {
+                matchedSecondaryIndices.add(matchIdx)
+                val sLine = secondaryLines[matchIdx]
+                val pNorm = TextNormalizer.normalize(pLine.text)
+                val sNorm = TextNormalizer.normalize(sLine.text)
+
+                val secKanaCount = sNorm.count { TextNormalizer.isHiragana(it) || TextNormalizer.isKatakana(it) }
+                val secNonBlankCount = sNorm.count { !it.isWhitespace() }
+                val secHasEnoughKana = secNonBlankCount > 0 &&
+                    secKanaCount >= 2 &&
+                    (secKanaCount.toDouble() / secNonBlankCount.toDouble()) >= 0.3
+                val priHasKana = pNorm.any { TextNormalizer.isHiragana(it) || TextNormalizer.isKatakana(it) }
+
+                val shouldUseSecondary = when {
+                    pNorm.isBlank() || TextNormalizer.isNoiseLine(pNorm) -> sNorm.isNotBlank()
+                    primaryIsChinese && secHasEnoughKana && !priHasKana -> true
+                    else -> false
+                }
+                if (shouldUseSecondary) {
+                    merged[i] = sLine
+                }
+            }
+        }
+
+        for (sIdx in secondaryLines.indices) {
+            if (sIdx !in matchedSecondaryIndices) {
+                val sLine = secondaryLines[sIdx]
+                val sNorm = TextNormalizer.normalize(sLine.text)
+                if (sNorm.isNotBlank() && !TextNormalizer.isNoiseLine(sNorm)) {
+                    merged.add(sLine)
+                }
+            }
+        }
+
+        return merged.sortedWith(compareBy<OcrLine> { it.top }.thenBy { it.left })
+    }
+
+    private fun isSameVisualLine(a: OcrLine, b: OcrLine): Boolean {
+        val aH = (a.bottom - a.top).coerceAtLeast(1)
+        val bH = (b.bottom - b.top).coerceAtLeast(1)
+        val overlapY = (min(a.bottom, b.bottom) - max(a.top, b.top)).coerceAtLeast(0)
+        val minH = min(aH, bH).toDouble()
+        if (overlapY / minH < 0.5) return false
+
+        val aW = (a.right - a.left).coerceAtLeast(1)
+        val bW = (b.right - b.left).coerceAtLeast(1)
+        val overlapX = (min(a.right, b.right) - max(a.left, b.left)).coerceAtLeast(0)
+        val minW = min(aW, bW).toDouble()
+        return (overlapX / minW) >= 0.3
+    }
+}

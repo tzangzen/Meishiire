@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Meishiire" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/md_theme_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <item name="colorOnSurface">@color/md_theme_onSurface</item>
+        <item name="android:colorBackground">@color/md_theme_background</item>
+        <item name="colorOutline">@color/md_theme_outline</item>
+        <item name="colorSecondary">@color/md_theme_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
+        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
+        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
+        <item name="colorError">@color/md_theme_error</item>
+        <item name="colorOnError">@color/md_theme_onError</item>
+        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
+        <item name="colorPrimaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/md_theme_primary</item>
+        <item name="colorTertiary">@color/md_theme_secondary</item>
+        <item name="colorOnTertiary">@color/md_theme_onSecondary</item>
+        <item name="colorTertiaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/md_theme_onSecondaryContainer</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_surface</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_background</item>
+        <item name="colorSurfaceContainer">@color/md_theme_surfaceVariant</item>
+        <item name="colorSurfaceContainerHigh">@color/diff_cell_selected_bg</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/md_theme_onSurface</item>
+        <item name="colorOnSurfaceInverse">@color/md_theme_surface</item>
+        <item name="colorPrimaryInverse">@color/md_theme_primary</item>
+
+        <!-- 沉浸式状态栏：与背景融为一体，亮色模式下文字为深色 -->
+        <item name="android:windowLightStatusBar">true</item>
+
+        <!-- 弹窗与底部面板统一 (10dp 圆角、底色 digital_card_bg) -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Meishiire.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Meishiire.AlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Meishiire.BottomSheetDialog</item>
+    </style>
+
+    <!-- 弹窗与底部面板专用样式定义 -->
+    <style name="ShapeAppearance.Meishiire.Dialog" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Meishiire" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@color/digital_card_bg</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Meishiire.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.Meishiire.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.Meishiire</item>
+    </style>
+
+    <style name="ThemeOverlay.Meishiire.AlertDialog" parent="ThemeOverlay.Material3.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog_window</item>
+    </style>
+
+    <style name="ShapeAppearance.Meishiire.BottomSheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="Widget.Meishiire.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/digital_card_bg</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Meishiire.BottomSheet</item>
+    </style>
+
+    <style name="ThemeOverlay.Meishiire.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Meishiire.BottomSheet.Modal</item>
+    </style>
+    <!-- 启动画面专用主题：全屏无 ActionBar，状态栏沉浸 #1A2735 -->
+    <style name="Theme.Meishiire.Splash" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">#1A2735</item>
+        <item name="android:statusBarColor">#1A2735</item>
+        <item name="android:navigationBarColor">#1A2735</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_ocr_title">批量名片 OCR 采集工具 (SAF 目录处理)</string>
+    <string name="batch_ocr_desc">缩放至长边 1600px，调用内置 ML Kit 识别，导出包含绝对坐标的 OcrLine 结构 JSON。</string>
+    <string name="batch_ocr_btn_select_input">1. 选择名片图片文件夹</string>
+    <string name="batch_ocr_btn_select_output">2. 选择 JSON 导出文件夹</string>
+    <string name="batch_ocr_not_selected">未选择</string>
+    <string name="batch_ocr_btn_start">开始批量识别并导出</string>
+    <string name="batch_ocr_log_dir_resolve_failed">无法解析目录 DocumentFile</string>
+    <string name="batch_ocr_log_manifest_loaded">成功载入 manifest.json，映射条数: %1$d</string>
+    <string name="batch_ocr_log_manifest_parse_failed">解析 manifest.json 失败: %1$s</string>
+    <string name="batch_ocr_log_images_found">找到图片数量: %1$d</string>
+    <string name="batch_ocr_log_decode_failed">[%1$d] 解码失败: %2$s</string>
+    <string name="batch_ocr_log_item_success">[%1$d/%2$d] 成功: %3$s -> %4$d 行</string>
+    <string name="batch_ocr_log_item_error">[%1$d] 处理异常: %2$s -> %3$s</string>
+    <string name="batch_ocr_log_done">处理完毕！成功导出: %1$d / %2$d</string>
+</resources>

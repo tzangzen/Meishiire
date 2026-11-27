@@ -1,0 +1,694 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meishiire</string>
+    <string name="title_card_list">Business Cards</string>
+    <string name="search_hint">Search name, kana, company, title, notes...</string>
+    <string name="empty_card_list">No matching business cards</string>
+    <string name="btn_add_card">Add New Card</string>
+
+    <string name="title_add_card">Add Business Card</string>
+    <string name="title_edit_card">Edit Business Card</string>
+    <string name="section_front_side">Front Side</string>
+    <string name="section_back_side">Back Side</string>
+    <string name="btn_scan_side">Take Photo</string>
+    <string name="btn_import_side">Choose Image</string>
+    <string name="btn_view_front">Front</string>
+    <string name="btn_view_back">Back</string>
+
+    <string name="hint_last_name">Last Name (Required)</string>
+    <string name="hint_first_name">First Name</string>
+    <string name="hint_last_name_kana">Last Name (Kana)</string>
+    <string name="hint_first_name_kana">First Name (Kana)</string>
+    <string name="hint_company">Company</string>
+    <string name="hint_department">Department</string>
+    <string name="hint_title">Title / Role (Multi-line supported)</string>
+    <string name="hint_phone_main">Phone (Main / Office)</string>
+    <string name="hint_phone_direct">Phone (Direct)</string>
+    <string name="hint_phone_mobile">Phone (Mobile)</string>
+    <string name="hint_fax">Fax Number</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_website">Website (URL)</string>
+    <string name="hint_address">Address (with Postal Code)</string>
+    <string name="hint_notes">Meeting Notes / Extras</string>
+    <string name="btn_save_card">Save Card</string>
+    <string name="btn_save_changes">Save Changes</string>
+
+    <string name="label_phone_main">Phone (Main / Office)</string>
+    <string name="label_phone_direct">Phone (Direct)</string>
+    <string name="label_phone_mobile">Phone (Mobile)</string>
+    <string name="label_fax">Fax</string>
+    <string name="label_email">Email</string>
+    <string name="label_website">Website</string>
+    <string name="label_address">Address</string>
+    <string name="label_notes">Notes</string>
+    <string name="label_created_at">Date Recorded</string>
+
+    <string name="placeholder_not_filled">Not Provided</string>
+    <string name="placeholder_no_notes">No notes</string>
+    <string name="placeholder_not_recorded">Not recorded</string>
+    <string name="placeholder_no_company">No Company</string>
+    <string name="placeholder_no_role">No Department / Title</string>
+
+    <string name="btn_edit">Edit Card</string>
+    <string name="btn_delete">Delete Card</string>
+    <string name="dialog_delete_title">Confirm Deletion</string>
+    <string name="dialog_delete_message">Are you sure you want to delete this business card? This action cannot be undone.</string>
+    <string name="dialog_btn_delete">Delete</string>
+    <string name="dialog_btn_cancel">Cancel</string>
+
+    <string name="toast_input_last_name">Please enter last name</string>
+    <string name="toast_card_saved">Card saved successfully</string>
+    <string name="toast_card_updated">Card updated successfully</string>
+    <string name="toast_card_deleted">Card deleted</string>
+    <string name="toast_camera_error">Cannot launch camera: %s</string>
+    <string name="toast_scanner_fallback">Document scanner unavailable, falling back to standard camera</string>
+    <string name="toast_ocr_running">Recognizing card text...</string>
+    <string name="toast_ocr_empty">No clear text detected. Please enter manually or retake photo.</string>
+    <string name="toast_ocr_done">Rule recognition completed.</string>
+    <string name="toast_ocr_failed">OCR failed: %s</string>
+    <string name="toast_image_read_failed">Failed to read image: %s</string>
+    <string name="toast_cannot_open_url">Cannot open this website URL</string>
+    <string name="chooser_send_email">Select Email App</string>
+
+    <string name="title_settings">Settings</string>
+    <string name="settings_section_theme">Appearance Theme</string>
+    <string name="settings_theme_system">Follow System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_section_language">App Language</string>
+    <string name="settings_lang_system">Follow System</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ja">日本語</string>
+    <string name="settings_lang_zh_hans">简体中文</string>
+    <string name="settings_lang_zh_hant">繁體中文</string>
+
+    <string name="settings_section_parser">Default Card Parser</string>
+    <string name="settings_parser_ai">Prefer On-device AI (AICore / Gemini Nano)</string>
+    <string name="settings_parser_rule">Rule-Based Parser Only</string>
+
+    <string name="status_parser_rule">Current: Rule-based parser</string>
+    <string name="status_parser_ai_running">Current: Rule filled, running On-device AI...</string>
+    <string name="status_parser_ai_applied">Current: On-device AI result applied</string>
+    <string name="status_parser_ai_ready_manual">AI ready (not auto-applied due to manual edits)</string>
+    <string name="btn_compare_parsers">Compare Rule vs AI</string>
+
+    <string name="toast_ai_unavailable">On-device AI is not supported on this device. Using rule parser.</string>
+    <string name="toast_ai_downloading">On-device AI model is downloading in background. Using rule parser for now.</string>
+    <string name="toast_ai_fallback">On-device AI parse failed, kept rule-based result.</string>
+    <string name="toast_ai_done_applied">On-device AI refinement applied.</string>
+    <string name="toast_ai_done_manual_protect">AI parse finished. Since you edited the form, tap Compare to review or apply.</string>
+
+    <string name="dialog_compare_title">Rule vs On-device AI Comparison</string>
+    <string name="dialog_compare_btn_use_rule">Apply Rule Result</string>
+    <string name="dialog_compare_btn_use_ai">Apply AI Result</string>
+    <string name="compare_col_field">Field</string>
+    <string name="compare_col_rule">Rule Parser</string>
+    <string name="compare_col_ai">On-device AI</string>
+<string name="menu_sort">Sort By</string>
+    <string name="sort_by_created_at">Date Added (Newest First)</string>
+    <string name="sort_by_company">Company Name</string>
+    <string name="sort_by_name_reading">Name Reading (A-Z / Kana)</string>
+<string name="dialog_duplicate_title">Possible Duplicate Found</string>
+        <string name="dialog_duplicate_message">This contact may already exist.
+
+Matching Factors:
+%1$s
+
+Existing Card:
+• Name: %2$s
+• Company: %3$s
+• Title: %4$s
+• Email: %5$s
+• Phone: %6$s
+
+Please select an action:</string>
+    <string name="dialog_btn_merge">Merge &amp; Update</string>
+    <string name="dialog_btn_keep_both">Keep as New</string>
+    <string name="dialog_btn_discard">Discard</string>
+    <string name="toast_card_merged">Card merged and updated</string>
+    <string name="dup_reason_email">Matching Email</string>
+    <string name="dup_reason_personal_phone">Matching Mobile/Direct Phone</string>
+    <string name="dup_reason_name">Matching Name</string>
+    <string name="dup_reason_company">Matching Company</string>
+    <string name="dup_reason_main_phone">Matching Main Phone</string>
+    <string name="merge_history_tag">[Merged %1$s] Replaced: %2$s</string>
+<string name="btn_import_csv">Import CSV</string>
+    <string name="title_csv_mapping">CSV Column Mapping</string>
+    <string name="subtitle_csv_mapping">Map columns in your CSV file to Meishi fields</string>
+    <string name="csv_col_none">-- Do not import --</string>
+    <string name="csv_target_full_name">Full name</string>
+    <string name="csv_toast_name_required">Map a column to \"Last name\" or \"Full name\" before importing</string>
+    <string name="csv_col_preview">Sample: %1$s</string>
+    <string name="btn_start_import">Start Import</string>
+    <string name="csv_mapping_guide">Confirm how each CSV column corresponds to your card details</string>
+    <string name="csv_col_arrow">maps to</string>
+    <string name="dialog_btn_done">Done</string>
+    <string name="csv_progress_title">Importing CSV</string>
+    <string name="csv_progress_message">Processing row %1$d...</string>
+    <string name="csv_batch_dup_title">Duplicate Policy for Remaining Rows</string>
+    <string name="csv_batch_dup_message">A duplicate was detected for "%1$s". How would you like to handle duplicates in this batch?</string>
+    <string name="csv_batch_opt_ask">Ask for each duplicate</string>
+    <string name="csv_batch_opt_merge_all">Merge all remaining duplicates</string>
+    <string name="csv_batch_opt_keep_all">Keep all remaining duplicates as new</string>
+    <string name="csv_batch_opt_skip_all">Skip all remaining duplicates</string>
+    <string name="csv_result_title">Import Finished</string>
+    <string name="csv_result_message">Import summary:
+• Newly Added: %1$d
+• Merged &amp; Updated: %2$d
+• Duplicates Skipped: %3$d
+• Invalid Rows Skipped: %4$d</string>
+    <string name="toast_csv_read_failed">Failed to read CSV file: %1$s</string>
+    <string name="toast_csv_empty">CSV file contains no readable data</string>
+    <string name="pref_category_data">Data Management</string>
+    <string name="pref_import_csv_summary">Import contacts in bulk from a CSV file</string>
+    <string name="pref_theme_title">Appearance &amp; Theme</string>
+    <string name="pref_language_title">Language</string>
+    <string name="pref_category_language">Language</string>
+    <string name="pref_display_language_title">Display Language</string>
+    <string name="pref_parser_strategy_title">AI Engine</string>
+    <string name="theme_mode_system">System Default</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="lang_system">System Default</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_zh_hans">简体中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="pref_btn_create_backup">Create Full Backup</string>
+    <string name="pref_create_backup_summary">Package contacts database and original photos into a ZIP archive</string>
+    <string name="pref_btn_restore_backup">Restore from Backup</string>
+    <string name="pref_restore_backup_summary">Restore contacts and photo files from a ZIP archive</string>
+    <string name="backup_share_title">Save or Share Meishiire Backup</string>
+    <string name="backup_success_toast">Backup created successfully (%1$d cards)</string>
+    <string name="backup_fail_toast">Failed to create backup: %1$s</string>
+    <string name="restore_version_too_new">This backup file was created by a newer version of Meishiire (DB version: %1$d, Backup version: %2$d).
+Current app (DB version: %3$d, Backup version: %4$d) cannot restore it. Please update the application first.</string>
+    <string name="restore_dialog_title">Restore from Backup</string>
+    <string name="restore_dialog_message">Backup Information:
+• Created: %1$s
+• Cards Count: %2$d
+
+Please select restore mode:
+• Overwrite: Clears all current cards and photos, restoring exact backup state.
+• Merge: Retains current cards and imports backup items (duplicate rules apply).</string>
+    <string name="restore_btn_overwrite">Overwrite All</string>
+    <string name="restore_btn_merge">Merge</string>
+    <string name="restore_overwrite_confirm_title">Confirm Data Overwrite</string>
+    <string name="restore_overwrite_confirm_message">All current contacts and photos will be erased. An automatic temporary rollback snapshot will be created in cache. Proceed with overwrite?</string>
+    <string name="restore_success_title">Restore Completed</string>
+    <string name="restore_success_message">Restore summary:
+• Newly Added: %1$d
+• Merged &amp; Updated: %2$d
+• Skipped: %3$d
+• Photos Restored: %4$d</string>
+    <string name="restore_failed_rollback">Restore encountered an error and was safely rolled back. Your existing data remains untouched.
+Details: %1$s</string>
+<string name="label_tags">Tags</string>
+    <string name="hint_tags">Add tags (press Enter to confirm)</string>
+    <string name="filter_all">All</string>
+    <string name="tag_already_exists">Tag already exists</string>
+    <string name="title_meeting_memos">Meeting Records</string>
+    <string name="btn_add_memo">+ Add Record</string>
+    <string name="hint_meeting_date">Meeting Date</string>
+    <string name="hint_meeting_location">Location (e.g., Office, Zoom)</string>
+    <string name="hint_meeting_notes">Meeting Notes / Discussion Points</string>
+    <string name="hint_meeting_follow_up">Follow-up Action Items</string>
+    <string name="dialog_add_memo_title">Add Meeting Record</string>
+    <string name="dialog_edit_memo_title">Edit Meeting Record</string>
+    <string name="toast_memo_saved">Meeting record saved</string>
+    <string name="toast_memo_deleted">Record deleted</string>
+    <string name="placeholder_no_memos">No meeting records</string>
+    <string name="dialog_delete_memo_title">Delete Meeting Record</string>
+    <string name="dialog_delete_memo_msg">Are you sure you want to delete this meeting record?</string>
+    <string name="label_follow_up">Follow-up: </string>
+    <string name="title_related_meishi">Related Contacts</string>
+    <string name="btn_add_relation">+ Add Link</string>
+    <string name="placeholder_no_relations">No related contacts</string>
+    <string name="dialog_add_relation_title">Link Related Contact</string>
+    <string name="hint_select_target_meishi">Select target card</string>
+    <string name="hint_relation_type">Relationship (e.g., Referrer, Colleague, Partner)</string>
+    <string name="dialog_delete_relation_title">Remove Link</string>
+    <string name="dialog_delete_relation_msg">Are you sure you want to unlink this contact?</string>
+    <string name="toast_relation_saved">Contact linked</string>
+    <string name="toast_relation_deleted">Link removed</string>
+    <string name="toast_select_target_required">Please select a contact to link</string>
+    <string name="btn_save_to_contacts">Save to Device Contacts</string>
+    <string name="toast_no_map_app">No map app found</string>
+    <string name="toast_no_contacts_app">No contacts app found</string>
+    <string name="pref_biometric_lock_title">App lock</string>
+    <string name="pref_biometric_lock_summary">Require fingerprint, face, or device screen lock (PIN, pattern, or password) to open</string>
+    <string name="biometric_prompt_title">Authentication Required</string>
+    <string name="biometric_prompt_subtitle">Verify your biometrics or device passcode to continue</string>
+    <string name="biometric_error_no_hardware">This device does not support biometric hardware</string>
+    <string name="biometric_error_hw_unavailable">Biometric hardware is currently unavailable</string>
+    <string name="biometric_error_none_enrolled">No screen lock or biometrics set up on device. Please configure a screen lock or biometric in system settings first.</string>
+    <string name="biometric_auth_failed">Authentication failed, please try again</string>
+    <string name="biometric_cancel_app_exit">Authentication cancelled, app closed</string>
+    <string name="action_share_vcard">Share vCard (.vcf)</string>
+    <string name="action_show_qrcode">Business Card QR Code</string>
+    <string name="dialog_qrcode_title">Business Card QR Code</string>
+    <string name="dialog_qrcode_hint">Scan using a camera or contacts app on another phone to save</string>
+    <string name="toast_vcard_share_error">Failed to generate vCard</string>
+    <string name="pref_export_csv_title">Export all business cards to CSV</string>
+    <string name="pref_export_csv_summary">Export standard CSV file (compatible with re-import and Excel)</string>
+    <string name="toast_export_csv_success">Successfully exported %1$d business cards</string>
+    <string name="toast_export_csv_failed">Failed to export CSV</string>
+    <string name="toast_export_csv_empty">No business cards available to export</string>
+    <string name="hint_name_split_guess">Name split is a guess, please verify</string>
+    <string name="compare_src_rule">Rule</string>
+    <string name="compare_src_ai">AI</string>
+    <string name="action_search">Search</string>
+    <string name="action_clear_search">Clear search</string>
+
+    
+    <string name="batch_selected_count">%1$d selected</string>
+    <string name="batch_select_all">Select All</string>
+    <string name="batch_deselect_all">Deselect</string>
+    <string name="batch_close">Exit selection</string>
+    <string name="batch_export_csv">Export as CSV</string>
+    <string name="batch_export_zip">Export as ZIP</string>
+    <string name="batch_delete">Delete</string>
+    <string name="batch_delete_dialog_title">Delete Selected Cards</string>
+    <string name="batch_delete_dialog_message">Are you sure you want to delete %1$d selected cards? This action cannot be undone. It is recommended to export a backup first.</string>
+    <string name="batch_delete_dialog_confirm">Delete</string>
+    <string name="batch_delete_success">Deleted %1$d cards</string>
+    <string name="batch_delete_failed">Deletion failed: rolled back</string>
+    <string name="batch_exporting_title">Exporting...</string>
+    <string name="batch_export_csv_success">Exported %1$d cards to CSV</string>
+    <string name="batch_export_zip_success">Exported %1$d cards to ZIP</string>
+
+    <string name="common_menu">メニュー</string>
+    <string name="batch_export_failed">Export failed: %s</string>
+    <string name="menu_export">Export</string>
+    
+    <string name="menu_save_to_photos">Save to Photos</string>
+    <string name="menu_copy_image">Copy Image</string>
+    <string name="menu_re_recognize">Re-recognize</string>
+    <string name="toast_save_photo_success">Saved to Photos</string>
+    <string name="toast_save_photo_failed">Failed to save image</string>
+    <string name="toast_copy_image_success">Image copied</string>
+    <string name="toast_re_recognize_no_diff">Recognition finished: No changes detected</string>
+    <string name="toast_re_recognize_failed">Recognition failed</string>
+    <string name="dialog_re_recognize_title">Re-recognition Comparison</string>
+    <string name="dialog_re_recognize_msg">Select fields you wish to update. Unchecked fields will remain unchanged.</string>
+    <string name="dialog_re_recognize_apply">Apply Selected</string>
+    <string name="label_current_value">Current: %1$s</string>
+    <string name="label_new_value">New: %1$s</string>
+    <string name="field_name">Name</string>
+    <string name="field_company">Company</string>
+    <string name="field_role">Title / Department</string>
+    <string name="field_phone_main">Main Phone</string>
+    <string name="field_phone_direct">Direct Phone</string>
+    <string name="field_phone_mobile">Mobile</string>
+    <string name="field_fax">Fax</string>
+    <string name="field_email">Email</string>
+    <string name="field_website">Website</string>
+    <string name="field_address">Address</string>
+    <string name="title_card_detail">Card Detail</string>
+    <string name="title_section_tags">Tags</string>
+    <string name="placeholder_no_tags">No tags added yet</string>
+    <string name="dialog_add_tag_title">Add Tag</string>
+    <string name="dialog_add_tag_hint">Enter tag name</string>
+    <string name="toast_tag_added">Tag added</string>
+    <string name="toast_tag_deleted">Tag removed</string>
+    <string name="toast_tag_empty">Tag cannot be empty</string>
+
+    <string name="pref_external_ai_summary">Connect external cloud LLMs for advanced analysis</string>
+    <string name="badge_coming_soon">Coming soon</string>
+
+    
+    <string name="pref_biometric_timeout_title">Require authentication</string>
+    <string name="pref_biometric_timeout_summary">Re-lock after leaving the app</string>
+    <string name="biometric_timeout_immediately">Immediately</string>
+    <string name="biometric_timeout_1m">After 1 minute</string>
+    <string name="biometric_timeout_5m">After 5 minutes</string>
+    <string name="biometric_timeout_15m">After 15 minutes</string>
+    <string name="biometric_timeout_1h">After 1 hour</string>
+
+    
+    <string name="pref_category_about">About</string>
+    <string name="pref_about_app_id">Application ID</string>
+    <string name="pref_about_version">Version</string>
+    <string name="action_copy_image">Copy Image</string>
+    <string name="action_save_image">Save to Photos</string>
+
+    <string name="dup_title_suspected">Suspected Duplicate</string>
+    <string name="dup_progress_format">%1$d / %2$d</string>
+    <string name="dup_reasons_header">Reasons for duplicate detection</string>
+    <string name="dup_reason_phone_val">Matching phone: %1$s</string>
+    <string name="dup_reason_email_val">Matching email: %1$s</string>
+    <string name="dup_reason_name_val">Matching name: %1$s</string>
+    <string name="dup_warn_name_only">Only the name matches. Company, phone, and email are completely different. This is likely a different person and will not be automatically merged.</string>
+    <string name="dup_tag_existing">Existing card</string>
+    <string name="dup_tag_incoming">Importing card</string>
+    <string name="dup_entry_date_format">Added %1$s</string>
+    <string name="dup_csv_row_format">CSV row %1$d</string>
+    <string name="dup_csv_row_no_scan">CSV row %1$d (No scanned image)</string>
+
+    <string name="dup_pick_existing">Use existing</string>
+    <string name="dup_pick_incoming">Use importing</string>
+    <string name="dup_hint_incoming_empty">Not present in incoming card, keeping existing</string>
+    <string name="dup_hint_existing_empty">Existing card is empty, filling from incoming</string>
+    <string name="dup_hint_existing_more_complete">Existing value is more complete</string>
+    <string name="dup_hint_incoming_more_complete">Incoming value is more complete</string>
+    <string name="dup_hint_different_default_incoming">Different spelling, defaulting to incoming</string>
+
+    <string name="dup_same_fields_summary">Identical %1$d items</string>
+    <string name="dup_same_fields_expand">Expand</string>
+    <string name="dup_same_fields_collapse">Collapse</string>
+
+    <string name="dup_apply_to_rest">Apply this action to the remaining %1$d duplicates</string>
+    <string name="dup_apply_to_rest_sub">Duplicates with matching names only are not included and will be asked individually</string>
+
+    <string name="dup_btn_merge_with_count">Merge (update %1$d items)</string>
+    <string name="dup_btn_merge_no_update">Merge (no fields to update)</string>
+    <string name="dup_btn_merge_ask">Merge…</string>
+    <string name="dup_btn_keep_both">Keep both</string>
+    <string name="dup_btn_skip">Skip this</string>
+    <string name="dup_name_only_merge_hint">Field selection appears after clicking "Merge…"</string>
+
+    <string name="dup_abort_title">Abort import?</string>
+    <string name="dup_abort_message">Already processed %1$d items. The remaining %2$d items will not be imported. Processed items will be kept and this action cannot be undone.</string>
+    <string name="dup_abort_btn_continue">Continue import</string>
+    <string name="dup_abort_btn_abort">Abort</string>
+
+    
+    <string name="dup_summary_title">Import Complete</string>
+    <string name="dup_summary_total_sub">Total %1$d items</string>
+    <string name="dup_summary_processed_header">Processed %1$d items</string>
+    <string name="dup_summary_item_added">Added</string>
+    <string name="dup_summary_item_added_sub">No duplicates found</string>
+    <string name="dup_summary_item_merged">Merged</string>
+    <string name="dup_summary_item_kept_both">Kept both</string>
+    <string name="dup_summary_item_skipped">Skipped</string>
+    <string name="dup_summary_merged_details">%1$s: updated %2$s</string>
+    <string name="dup_summary_overflow_format">and %1$d more</string>
+    <string name="dup_summary_btn_done">Done</string>
+    <string name="dup_summary_btn_view_new">View newly added %1$d cards</string>
+
+    <string name="field_full_name">Name</string>
+    <string name="field_kana">Reading</string>
+    <string name="field_department">Department</string>
+    <string name="field_title">Title</string>
+
+    <string name="pref_about_privacy_policy">Privacy Policy</string>
+    <string name="pref_about_licenses">Open Source Licenses</string>
+    <string name="pref_about_feedback">Feedback &amp; Support</string>
+    <string name="feedback_email_subject">Meishiire Feedback (v%1$s)</string>
+    <string name="feedback_email_body_template">App Version: %1$s
+Android Version: %2$s
+Device Model: %3$s
+Language: %4$s
+
+
+[If reporting a crash, please paste the crash log above]</string>
+    <string name="feedback_no_client_title">No Email App</string>
+    <string name="feedback_no_client_message">No email app was found on your device. Please send your feedback to: %1$s</string>
+    <string name="action_copy_email">Copy Email Address</string>
+    <string name="toast_email_copied">Email address copied to clipboard</string>
+    <string name="licenses_title">Open Source Licenses</string>
+
+    
+    <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
+    <string name="pref_ai_direct_image_summary">Skip local OCR and let on-device AI read the image directly to populate fields; slower, available on select devices; results are cross-checked with OCR. For details, see <annotation link="on_device">here</annotation>.</string>
+    <string name="pref_ai_direct_image_unavailable_reason">Device does not support multimodal image input or model is not ready</string>
+    <string name="progress_ai_direct_reading">On-device AI is analyzing card image…</string>
+    <string name="toast_ai_direct_fallback">AI image reading failed or unavailable; falling back to local OCR and rules</string>
+    <string name="btn_cancel">Cancel</string>
+    
+    <string name="pref_card_language_title">Preferred Recognition Language</string>
+    <string name="pref_card_language_summary">Priority rules for card recognition and typography</string>
+    <string name="card_lang_ja">Japanese (日本語)</string>
+    <string name="card_lang_zh_cn">Simplified Chinese (简体中文)</string>
+    <string name="card_lang_zh_tw">Traditional Chinese (繁體中文)</string>
+    <string name="card_lang_en">English</string>
+    <string name="menu_change_lang_re_recognize">Change Card Language &amp; Re-recognize</string>
+    <string name="dialog_select_card_lang_title">Select Recognition Language</string>
+    <string name="dialog_re_recognizing_title">Re-recognizing...</string>
+    <string name="btn_re_recognize_confirm">Re-recognize</string>
+    <string name="title_external_gemini">Connect Gemini API</string>
+    <string name="external_gemini_info">Recognition priority: Gemini API, On-device AI, Rule Parser. Top two enabled engines are compared.
+For specifications and setup guide, see
+<annotation link="gemini_api">here ↗</annotation></string>
+    <string name="pref_use_external_gemini_title">Use Gemini API</string>
+    <string name="pref_use_external_gemini_summary_disabled">Save an API key before enabling</string>
+    <string name="pref_use_external_gemini_summary_enabled">Gemini API enabled for parsing</string>
+    <string name="gemini_api_key_card_title">Gemini API Key</string>
+    <string name="gemini_api_key_hint">Paste API Key</string>
+    <string name="gemini_api_key_security_notice">Key is encrypted via hardware Keystore and excluded from backups and crash logs.</string>
+    <string name="btn_save_key">Save Key</string>
+    <string name="btn_replace_key">Replace Key</string>
+    <string name="btn_delete_key">Delete</string>
+    <string name="key_status_saved">Saved</string>
+    <string name="toast_key_saved">API key encrypted and saved</string>
+    <string name="toast_key_empty">API key cannot be blank</string>
+    <string name="toast_key_deleted">API key deleted</string>
+    <string name="dialog_delete_key_title">Delete API Key</string>
+    <string name="dialog_delete_key_msg">Are you sure you want to delete this API key? External Gemini will be disabled.</string>
+    <string name="dialog_enable_gemini_title">Before using Gemini API Key, please note</string>
+    <string name="dialog_enable_gemini_msg">When enabled, business card images and recognized text will be sent to Google\'s servers for recognition.\n\nIf you are using a free-tier API key, according to Google\'s currently published terms, the submitted content may be used to improve Google products and may be read by human reviewers. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use it with caution.\n\nWe recommend using a paid API key. Under Google\'s current terms, data sent through paid services will not be used to train or improve its products. Terms may vary by region; please refer to Google\'s latest terms.\n\nPlease comply with Google\'s terms: the Gemini API is intended for professional or business use, and if you are in the EEA, Switzerland, or the UK, please use a paid API key.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
+    <string name="btn_enable_gemini_confirm">I Understand, Enable</string>
+    <string name="pref_external_ai_status_on">Enabled</string>
+    <string name="pref_external_ai_status_saved">Key saved (Disabled)</string>
+    <string name="pref_external_ai_status_unset">Not configured</string>
+    <string name="pref_gemini_model_title">Model Selection</string>
+    <string name="pref_gemini_model_custom_hint">e.g. gemini-2.5-flash-lite</string>
+    <string name="btn_test_connection">Test Connection</string>
+    <string name="gemini_model_2_5_lite">Gemini 2.5 Flash Lite (Recommended)</string>
+    <string name="gemini_model_3_1_lite">Gemini 3.1 Flash Lite</string>
+    <string name="gemini_model_3_5_lite">Gemini 3.5 Flash Lite</string>
+    <string name="gemini_model_custom">Custom Model…</string>
+    <string name="toast_key_missing_cannot_enable">Please save an API Key before enabling external Gemini.</string>
+    <string name="toast_test_connection_success">Connection successful!</string>
+    <string name="toast_test_connection_failed">Connection failed: %1$s</string>
+    <string name="gemini_err_invalid_key">API key is invalid or has expired.</string>
+    <string name="gemini_err_quota">Rate limit exceeded or quota exhausted.</string>
+    <string name="gemini_err_network">Network unavailable. Please check your connection.</string>
+    <string name="gemini_err_timeout">Request timed out. Please try again.</string>
+    <string name="gemini_err_safety">Content blocked by Gemini safety policy.</string>
+    <string name="gemini_err_secure_connection">Failed to establish a secure connection. Please check network, system time, or proxy settings.</string>
+    <string name="gemini_err_server">Gemini server error. Please try again later.</string>
+    <string name="gemini_err_parse">Failed to parse server response.</string>
+    <string name="gemini_err_unknown">An unexpected error occurred.</string>
+    <string name="pref_recognition_methods_title">Recognition Methods</string>
+    <string name="recognition_methods_info">Recognition priority: External AI, On-device AI, Rule-based. The top two enabled engines will be compared.</string>
+    <string name="gemini_api_key_unavailable">API key unavailable</string>
+    <string name="pref_rule_parser_title">Rule-based Parser</string>
+    <string name="pref_rule_parser_summary">Offline rules and dictionary splitting</string>
+    <string name="pref_rule_parser_always_on">Always on</string>
+    <string name="method_external_gemini">External %1$s</string>
+    <string name="method_local_ai">On-device AI</string>
+    <string name="method_rules">Rule-based</string>
+    <string name="status_parser_applied_format">Applied: %s</string>
+    <string name="btn_compare_available">New result ready, tap to compare</string>
+    <string name="dialog_compare_multi_title">Compare Recognition Results</string>
+    <string name="dialog_compare_apply_selection">Apply Selection</string>
+    <string name="progress_recognizing">Recognizing card...</string>
+    <string name="toast_recognition_cancelled">Recognition cancelled</string>
+    <string name="status_gemini_key_invalid">API key unavailable</string>
+    <string name="toast_fallback_invalid_key_both">%1$s API key invalid. Switched to on-device AI and rules.</string>
+    <string name="toast_fallback_invalid_key_rules">%1$s API key invalid. Switched to rules parser.</string>
+    <string name="toast_fallback_quota_both">%1$s quota exceeded. Switched to on-device AI and rules.</string>
+    <string name="toast_fallback_quota_rules">%1$s quota exceeded. Switched to rules parser.</string>
+    <string name="toast_fallback_network_both">%1$s connection failed. Switched to on-device AI and rules.</string>
+    <string name="toast_fallback_network_rules">%1$s connection failed. Switched to rules parser.</string>
+    <string name="toast_fallback_timeout_both">%1$s request timed out. Switched to on-device AI and rules.</string>
+    <string name="toast_fallback_timeout_rules">%1$s request timed out. Switched to rules parser.</string>
+    <string name="toast_fallback_error_both">%1$s error. Switched to on-device AI and rules.</string>
+    <string name="toast_fallback_error_rules">%1$s error. Switched to rules parser.</string>
+    <string name="pref_category_advanced">Advanced</string>
+    <string name="method_local_direct">On-device AI (Direct)</string>
+    <string name="pref_create_backup_transfer_notice">This app does not use system cloud backup or device migration. Before switching devices, create a full ZIP backup here and restore it on your new phone.</string>
+    <string name="biometric_lock_disabled_notice">Device screen lock was turned off. App lock has been disabled.</string>
+    <string name="pref_app_pin_title">App PIN lock</string>
+    <string name="pref_app_pin_summary">Require a 4-digit PIN after unlocking device lock</string>
+    <string name="pref_app_pin_change">Change PIN</string>
+    <string name="pin_dialog_warn_title">Set Second Lock PIN</string>
+    <string name="pin_dialog_warn_message">If you forget this PIN, it cannot be reset or recovered. The only way back in is to clear app data (deleting all cards) and restore from a full ZIP backup. Please make a full ZIP backup first.</string>
+    <string name="pin_dialog_warn_positive">I understand, continue</string>
+    <string name="pin_auth_title">Enter Second Lock PIN</string>
+    <string name="pin_auth_subtitle">Device unlocked. Enter app PIN to continue</string>
+    <string name="pin_setup_enter_new">Enter 4-Digit PIN</string>
+    <string name="pin_setup_enter_confirm">Confirm 4-Digit PIN</string>
+    <string name="pin_setup_mismatch">PINs did not match. Please try again.</string>
+    <string name="pin_verify_current_title">Verify Current PIN</string>
+    <string name="pin_verify_current_desc">Enter current 4-digit PIN to proceed</string>
+    <string name="pin_incorrect_attempts_left">Incorrect PIN. %d attempts left.</string>
+    <string name="pin_locked_out_countdown">Too many attempts. Try again in %d seconds.</string>
+    <string name="pin_forgot_entry">Forgot PIN?</string>
+    <string name="pin_forgot_dialog_title">Forgot PIN?</string>
+    <string name="pin_forgot_dialog_desc">PIN cannot be reset or recovered. If forgotten, you must clear all app data to restart (all cards will be deleted and require a ZIP backup to restore).</string>
+    <string name="pin_forgot_action_clear">Clear App Data</string>
+    <string name="pin_clear_confirm_title">Permanently Clear All Data?</string>
+    <string name="pin_clear_confirm_desc">This cannot be undone. All cards and local records will be erased. Type DELETE to confirm:</string>
+    <string name="pin_clear_keyword">DELETE</string>
+    <string name="pin_clear_keyword_error">Keyword does not match. Clearance aborted.</string>
+    <string name="pin_disable_cascade_title">Disable App Lock?</string>
+    <string name="pin_disable_cascade_message">Disabling App Lock will also remove your 4-digit PIN. This cannot be undone. Are you sure?</string>
+    
+    <string name="dup_btn_merge_update">Merge &amp; Update</string>
+    <string name="dup_btn_save_as_new">Save as New Card</string>
+    <string name="dup_btn_discard">Discard</string>
+    <string name="dup_card_has_scan">Has card image</string>
+    <string name="dup_card_no_scan">No image</string>
+    <string name="dup_btn_merge_backup_with_count">Merge (update %1$d items)</string>
+    <string name="dup_btn_merge_backup_no_update">Merge (keep existing)</string>
+    <string name="dup_backup_date_format">Backup %1$s</string>
+    <string name="dup_backup_item">Backup card</string>
+    <string name="restore_aborted_message">Restore was cancelled. No changes were made.</string>
+    <string name="dup_val_empty">(Empty)</string>
+
+    <string name="restore_badge_recommend">Recommended</string>
+
+    <string name="restore_desc_merge">Keeps existing card data and adds cards from the backup. If duplicate cards are found, you can review and resolve them individually.</string>
+    <string name="restore_desc_overwrite">Deletes all current cards and photos on the device, replacing them entirely with the backup contents. (Requires final confirmation)</string>
+
+    <string name="dup_tag_backup">Backup Card</string>
+    <string name="dup_tag_new_card">New Card to Save</string>
+    <string name="dup_tag_existing_current">Current Card</string>
+    <string name="dup_pick_incoming_new">Use New</string>
+    <string name="dup_pick_incoming_backup">Use Backup</string>
+    <string name="dup_hint_incoming_more_complete_new">New card contains more details</string>
+    <string name="dup_hint_different_default_incoming_new">Different notation, prefer new card</string>
+    <string name="dup_hint_incoming_more_complete_backup">Backup card contains more details</string>
+    <string name="dup_hint_different_default_incoming_backup">Different notation, prefer backup card</string>
+    <string name="dup_btn_skip_keep_existing">Skip (Keep Existing)</string>
+    <string name="dup_backup_sub_format">Backup %1$s (%2$s)</string>
+
+    <string name="restore_info_header">Backup details</string>
+    <string name="restore_info_created_at">Created at</string>
+    <string name="restore_info_cards_count">Card count</string>
+    <string name="restore_info_card_images">Card images</string>
+    <string name="restore_info_has_images">Included</string>
+    <string name="restore_info_no_images">None</string>
+    <string name="restore_badge_caution">Caution</string>
+    <string name="restore_btn_do_merge">Merge and restore</string>
+    <string name="restore_btn_do_overwrite">Overwrite and restore</string>
+    <string name="restore_confirm_title">Really overwrite all?</string>
+    <string name="restore_confirm_msg_cards">All %1$d current cards and photos will be deleted.</string>
+    <string name="restore_confirm_msg_warn">Entire database will be replaced with the backup. This action cannot be undone.</string>
+    <string name="restore_confirm_checkbox">I understand the risks</string>
+    <string name="restore_confirm_btn_back">Go back</string>
+    <string name="cards_count_suffix">cards</string>
+    <string name="dup_reason_title_format">Matching %1$s</string>
+    
+    <string name="dialog_recognition_title">Recognizing Card</string>
+    <string name="dialog_re_recognition_title">Re-recognizing Card</string>
+    <string name="recognition_method_gemini">External Service · %1$s</string>
+    <string name="recognition_method_local_ai">On-device AI</string>
+    <string name="recognition_method_rules">Local Rule-based</string>
+    <string name="recognition_stage_ocr_title">Reading text…</string>
+    <string name="recognition_stage_ocr_desc">Extracting text information from the card image.</string>
+    <string name="recognition_stage_local_ai_title">Analyzing with on-device AI…</string>
+    <string name="recognition_stage_local_ai_desc">On-device AI is analyzing the image and text to organize fields.</string>
+    <string name="recognition_stage_gemini_title">Analyzing with cloud AI…</string>
+    <string name="recognition_stage_gemini_desc">Transmitting card data to the %1$s API for high-accuracy analysis.</string>
+    <string name="recognition_stage_rules_title">Parsing text patterns…</string>
+    <string name="recognition_stage_rules_desc">Classifying fields based on business card layout and pattern rules.</string>
+    <string name="recognition_stage_cancelling">Cancelling…</string>
+    
+    <plurals name="toast_dev_mode_countdown">
+        <item quantity="one">Tap %d more time to enable developer mode.</item>
+        <item quantity="other">Tap %d more times to enable developer mode.</item>
+    </plurals>
+    <string name="toast_dev_mode_unlocked">Developer mode has been enabled.</string>
+    <string name="toast_dev_mode_already">Developer mode is already enabled.</string>
+    <string name="menu_disable_dev_mode">Disable developer mode</string>
+    <string name="toast_dev_mode_disabled">Developer mode disabled</string>
+    <string name="action_rotate_clockwise">Rotate 90° Clockwise</string>
+    <string name="action_rotate_counterclockwise">Rotate 90° Counterclockwise</string>
+    <string name="dialog_export_pwd_title">Set Export Password</string>
+    <string name="dialog_export_pwd_desc_backup">Setting a password encrypts the ZIP archive. Leave empty to export without encryption.</string>
+    <string name="dialog_export_pwd_desc_csv">Setting a password saves the data as an encrypted ZIP file (unzip it before opening in Excel). Leave empty to save a plain CSV.</string>
+    <string name="dialog_export_pwd_caution">If you forget the password, you will not be able to open this file. The app does not store passwords and cannot reset or look them up.</string>
+    <string name="dialog_export_pwd_hint">Password (optional)</string>
+    <string name="dialog_export_pwd_hint_confirm">Confirm password</string>
+    <string name="dialog_export_pwd_mismatch">Passwords do not match</string>
+    <string name="dialog_export_pwd_aborted">The operation was cancelled. Please try again.</string>
+    <string name="dialog_import_pwd_title">Protected File</string>
+    <string name="dialog_import_pwd_desc">This file is encrypted. Enter the password to access its contents.</string>
+    <string name="dialog_import_pwd_hint">Password</string>
+    <string name="dialog_import_pwd_incorrect">Incorrect password</string>
+    <string name="dialog_import_pwd_invalid">This file is not in a supported format.</string>
+    <string name="dialog_export_pwd_cleanup_failed">An empty file may remain at the save location. Please delete it manually in your file manager.</string>
+    <string name="prompt_eval_title">Prompt Evaluation &amp; Tuning</string>
+    <string name="prompt_eval_header">Gemini Nano Prompt Evaluation &amp; Tuning</string>
+    <string name="prompt_eval_model_checking">Model info: Checking…</string>
+    <string name="prompt_eval_btn_run">Run Full Evaluation</string>
+    <string name="prompt_eval_btn_batch_ocr">Batch OCR Collect</string>
+    <string name="prompt_eval_btn_copy_report">Copy Report</string>
+    <string name="prompt_eval_btn_copy_log">Copy Log</string>
+    <string name="prompt_eval_status_idle">Idle</string>
+    <string name="prompt_eval_result_placeholder">Tap \"Run Full Evaluation\" to begin…</string>
+    <string name="prompt_eval_model_disconnected">Not connected</string>
+    <string name="prompt_eval_toast_report_copied">Report copied to clipboard</string>
+    <string name="prompt_eval_toast_log_copied">Log copied to clipboard</string>
+    <string name="prompt_eval_toast_log_failed">Failed to copy log</string>
+    <string name="prompt_eval_toast_log_empty">No log to copy (no warnings or errors recorded)</string>
+    <string name="prompt_eval_copy_log_desc">Copy this app\'s warnings and errors to the clipboard. May include business card details.</string>
+    <string name="prompt_eval_simulate_no_scanner_title">Simulate No Document Scanner</string>
+    <string name="prompt_eval_simulate_no_scanner_desc">When on, the device camera is used instead, as on devices without the ML Kit scanner. Debug builds only.</string>
+    <string name="prompt_eval_reclog_title">Recognition Log</string>
+    <string name="prompt_eval_reclog_desc">Records timing and outcome of each recognition in memory (last 50). No card text, images or keys. Cleared when the app process ends. Debug builds only.</string>
+    <string name="prompt_eval_reclog_btn_copy">Copy</string>
+    <string name="prompt_eval_reclog_btn_clear">Clear</string>
+    <string name="prompt_eval_reclog_empty">No records</string>
+    <string name="prompt_eval_reclog_toast_copied">Recognition log copied</string>
+    <string name="prompt_eval_reclog_toast_empty">No records to copy</string>
+    <string name="prompt_eval_log_sensitive_warning">[Sensitive] This log may contain business card content and personal information. Check before sharing</string>
+    <string name="prompt_eval_model_ready">Model ready: %1$s</string>
+    <string name="prompt_eval_model_init_failed">Model init failed: %1$s</string>
+    <string name="prompt_eval_toast_model_not_ready">Gemini Nano model is not ready yet</string>
+    <string name="prompt_eval_status_loading">Loading test cases…</string>
+    <string name="prompt_eval_status_no_cases">No test case files found in assets.</string>
+    <string name="prompt_eval_status_running">Evaluating: [%1$s] (%2$s) - %3$d/%4$d</string>
+    <string name="prompt_eval_status_done">Evaluation complete!</string>
+    <string name="prompt_eval_entry_title">Lab: Gemini Nano Prompt Evaluation</string>
+    <string name="prompt_eval_entry_desc">Run test cases to compare Chinese/English prompts, few-shot, and context scope accuracy</string>
+    <string name="crop_title">Align corners</string>
+    <string name="crop_hint">Drag the corners to the four corners of the card</string>
+    <string name="crop_invalid">Corners are crossed, dented, or too close</string>
+    <string name="crop_retake">Retake</string>
+    <string name="crop_confirm">Confirm</string>
+    <string name="crop_failed">Crop failed: %1$s</string>
+    <string name="crop_rotate_cw">Rotate right</string>
+    <string name="provider_gemini" translatable="false">Gemini</string>
+    <string name="provider_anthropic" translatable="false">Anthropic</string>
+    <string name="title_external_ai">External AI</string>
+    <string name="external_ai_summary_none">No external AI enabled</string>
+    <string name="provider_openai_compat">OpenAI-compatible</string>
+    <string name="external_ai_info">Recognition priority: External AI, On-device AI, Rule Parser. The top two enabled engines are compared. Only one external provider can be enabled at a time.</string>
+    <string name="external_ai_compat_body">Any service compatible with the OpenAI standard (chat/completions) that accepts image input can be used. Choose “Other” and enter the Base URL and model name. Services that don\'t accept images can\'t recognize cards; the app then falls back to another method automatically.</string>
+    <string name="external_ai_compat_note">%1$s: %2$s</string>
+    <string name="external_ai_summary_fmt">%1$s · %2$s</string>
+    <string name="ext_use_provider">Use %1$s</string>
+    <string name="ext_key_title">%1$s API Key</string>
+    <string name="ext_key_hint">Paste API Key</string>
+    <string name="ext_key_security">Key is encrypted via hardware Keystore and excluded from backups and crash logs.</string>
+    <string name="ext_key_saved_pill">Saved</string>
+    <string name="ext_btn_save">Save</string>
+    <string name="ext_btn_delete_key">Delete Key</string>
+    <string name="ext_btn_replace_key">Replace Key</string>
+    <string name="ext_model_title">Model Selection</string>
+    <string name="ext_model_recommended_fmt">%1$s (Recommended)</string>
+    <string name="ext_model_custom">Custom Model…</string>
+    <string name="ext_model_custom_hint">Enter model name</string>
+    <string name="ext_toast_switched">%1$s turned off; %2$s enabled</string>
+    <string name="ext_toast_save_key_first">Please save an API key first</string>
+    <string name="ext_err_server">%1$s server error. Please try again later.</string>
+    <string name="ext_toast_save_failed">Could not save the key</string>
+    <string name="ext_dialog_title">Before using %1$s, please note</string>
+    <string name="ext_dialog_confirm">I Understand, Enable</string>
+    <string name="ext_dialog_delete_msg">Delete the saved %1$s API key? If it is enabled, it will be turned off.</string>
+    <string name="ext_dialog_anthropic_msg">When enabled, business card images and recognized text will be sent to Anthropic\'s servers for recognition.\n\nUnder Anthropic\'s currently published terms, content sent through the API is not used to train its models by default and is generally deleted within 30 days of receipt. Content flagged as violating its usage policy may be kept longer. Please refer to the latest terms. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use it with caution.\n\nPlease comply with Anthropic\'s terms and its supported-region restrictions.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
+    <string name="ext_preset_title">Preset</string>
+    <string name="ext_preset_openai" translatable="false">OpenAI</string>
+    <string name="ext_preset_other">Other</string>
+    <string name="ext_base_url_label">Base URL (https only)</string>
+    <string name="ext_base_url_hint" translatable="false">https://</string>
+    <string name="ext_base_url_error">Enter a valid URL starting with https://</string>
+    <string name="ext_toast_complete_settings">Please enter the Base URL and model name first</string>
+    <string name="ext_dialog_openai_msg">When enabled, business card images and recognized text will be sent to OpenAI\'s servers for recognition.\n\nUnder OpenAI\'s currently published terms, data sent through the API is not used to train its models by default. Logs may be kept for abuse monitoring (up to about 30 days). Please refer to the latest terms. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use it with caution.\n\nPlease comply with OpenAI\'s terms and its supported-region restrictions.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
+    <string name="ext_dialog_other_msg">When enabled, business card images and recognized text will be sent to the server you entered (Base URL).\n\nThe app cannot verify how that server stores or uses the data. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use only services you trust.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
+</resources>

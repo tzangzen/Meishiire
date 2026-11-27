@@ -1,0 +1,4 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.google.api.services.drive.** { *; }
+-keep class com.example.meishiire.data.local.** { *; }
+-dontwarn org.apache.http.**

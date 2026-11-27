@@ -1,0 +1,690 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meishiire</string>
+    <string name="title_card_list">名刺一覧</string>
+    <string name="search_hint">氏名、カナ、会社名、役職、メモを検索…</string>
+    <string name="empty_card_list">該当する名刺が見つかりません</string>
+    <string name="btn_add_card">新しい名刺を追加</string>
+
+    <string name="title_add_card">名刺の新規登録</string>
+    <string name="title_edit_card">名刺の編集</string>
+    <string name="section_front_side">表面</string>
+    <string name="section_back_side">裏面</string>
+    <string name="btn_scan_side">撮影</string>
+    <string name="btn_import_side">画像選択</string>
+    <string name="btn_view_front">表面</string>
+    <string name="btn_view_back">裏面</string>
+
+    <string name="hint_last_name">姓（必須）</string>
+    <string name="hint_first_name">名</string>
+    <string name="hint_last_name_kana">姓（フリガナ）</string>
+    <string name="hint_first_name_kana">名（フリガナ）</string>
+    <string name="hint_company">会社名</string>
+    <string name="hint_department">所属部署</string>
+    <string name="hint_title">役職・肩書（複数行入力可）</string>
+    <string name="hint_phone_main">代表電話番号</string>
+    <string name="hint_phone_direct">直通電話番号</string>
+    <string name="hint_phone_mobile">携帯電話番号</string>
+    <string name="hint_fax">FAX番号</string>
+    <string name="hint_email">メールアドレス</string>
+    <string name="hint_website">企業ホームページ (URL)</string>
+    <string name="hint_address">所在地・郵便番号</string>
+    <string name="hint_notes">メモ・その他情報</string>
+    <string name="btn_save_card">名刺を保存</string>
+    <string name="btn_save_changes">変更を保存</string>
+
+    <string name="label_phone_main">代表電話</string>
+    <string name="label_phone_direct">直通電話</string>
+    <string name="label_phone_mobile">携帯電話</string>
+    <string name="label_fax">FAX番号</string>
+    <string name="label_email">メールアドレス</string>
+    <string name="label_website">企業ホームページ</string>
+    <string name="label_address">所在地</string>
+    <string name="label_notes">メモ</string>
+    <string name="label_created_at">登録日時</string>
+
+    <string name="placeholder_not_filled">未登録</string>
+    <string name="placeholder_no_notes">メモなし</string>
+    <string name="placeholder_not_recorded">記録なし</string>
+    <string name="placeholder_no_company">会社名未設定</string>
+    <string name="placeholder_no_role">部署・役職未設定</string>
+
+    <string name="btn_edit">名刺を編集</string>
+    <string name="btn_delete">名刺を削除</string>
+    <string name="dialog_delete_title">削除の確認</string>
+    <string name="dialog_delete_message">この名刺を削除してもよろしいですか？削除後は復元できません。</string>
+    <string name="dialog_btn_delete">削除</string>
+    <string name="dialog_btn_cancel">キャンセル</string>
+
+    <string name="toast_input_last_name">姓を入力してください</string>
+    <string name="toast_card_saved">名刺を登録しました</string>
+    <string name="toast_card_updated">名刺情報を更新しました</string>
+    <string name="toast_card_deleted">名刺を削除しました</string>
+    <string name="toast_camera_error">カメラを起動できません: %s</string>
+    <string name="toast_scanner_fallback">スキャナを起動できないため、通常カメラに切り替えます</string>
+    <string name="toast_ocr_running">名刺の文字を読み取り中…</string>
+    <string name="toast_ocr_empty">文字が認識されませんでした。手動で入力するか再撮影してください。</string>
+    <string name="toast_ocr_done">ルール解析が完了しました。</string>
+    <string name="toast_ocr_failed">文字認識に失敗しました: %s</string>
+    <string name="toast_image_read_failed">画像の読み込みに失敗しました: %s</string>
+    <string name="toast_cannot_open_url">指定されたウェブサイトを開けません</string>
+    <string name="chooser_send_email">メールアプリを選択</string>
+
+    <string name="title_settings">設定</string>
+    <string name="settings_section_theme">外観テーマ</string>
+    <string name="settings_theme_system">システム設定に従う</string>
+    <string name="settings_theme_light">ライトテーマ</string>
+    <string name="settings_theme_dark">ダークテーマ</string>
+
+    <string name="settings_section_language">表示言語</string>
+    <string name="settings_lang_system">システム設定に従う</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ja">日本語</string>
+    <string name="settings_lang_zh_hans">简体中文</string>
+    <string name="settings_lang_zh_hant">繁體中文</string>
+
+    <string name="settings_section_parser">標準の解析エンジン</string>
+    <string name="settings_parser_ai">端末内AI (AICore / Gemini Nano) を優先</string>
+    <string name="settings_parser_rule">ルールベース解析のみ使用</string>
+
+    <string name="status_parser_rule">現在: ルール解析を適用中</string>
+    <string name="status_parser_ai_running">現在: ルール反映済・端末内AI解析中…</string>
+    <string name="status_parser_ai_applied">現在: 端末内AI解析を適用中</string>
+    <string name="status_parser_ai_ready_manual">AI解析完了（手動編集を保護するため未上書き）</string>
+    <string name="btn_compare_parsers">ルール vs AI 比較</string>
+
+    <string name="toast_ai_unavailable">この端末は端末内AI非対応のため、ルール解析を使用します。</string>
+    <string name="toast_ai_downloading">端末内AIモデルを準備中です。今回はルール解析を使用します。</string>
+    <string name="toast_ai_fallback">AI解析結果を取得できなかったため、ルール解析を維持します。</string>
+    <string name="toast_ai_done_applied">端末内AIの解析結果を反映しました。</string>
+    <string name="toast_ai_done_manual_protect">AI解析が完了しました。入力欄が編集されたため、「ルール vs AI 比較」から確認・適用できます。</string>
+
+    <string name="dialog_compare_title">ルール解析とAI解析の比較</string>
+    <string name="dialog_compare_btn_use_rule">ルール結果を採用</string>
+    <string name="dialog_compare_btn_use_ai">AI結果を採用</string>
+    <string name="compare_col_field">項目</string>
+    <string name="compare_col_rule">ルール解析</string>
+    <string name="compare_col_ai">端末内AI</string>
+<string name="menu_sort">並び替え</string>
+    <string name="sort_by_created_at">登録日時（新しい順）</string>
+    <string name="sort_by_company">会社名順</string>
+    <string name="sort_by_name_reading">氏名（五十音順）</string>
+<string name="dialog_duplicate_title">重複の可能性がある名刺</string>
+        <string name="dialog_duplicate_message">既存の名刺と重複している可能性があります。
+
+一致項目:
+%1$s
+
+既存の名刺:
+・氏名: %2$s
+・会社名: %3$s
+・役職: %4$s
+・メール: %5$s
+・電話: %6$s
+
+処理を選択してください:</string>
+    <string name="dialog_btn_merge">統合して更新</string>
+    <string name="dialog_btn_keep_both">別の名刺として保存</string>
+    <string name="dialog_btn_discard">破棄</string>
+    <string name="toast_card_merged">名刺情報を統合・更新しました</string>
+    <string name="dup_reason_email">メールアドレス一致</string>
+    <string name="dup_reason_personal_phone">携帯/直通電話一致</string>
+    <string name="dup_reason_name">氏名一致</string>
+    <string name="dup_reason_company">会社名一致</string>
+    <string name="dup_reason_main_phone">代表電話一致</string>
+    <string name="merge_history_tag">[%1$s 統合更新] 変更前の情報: %2$s</string>
+<string name="btn_import_csv">CSV取込</string>
+    <string name="title_csv_mapping">CSV列のマッピング</string>
+    <string name="subtitle_csv_mapping">CSVファイルの各列を名刺の登録項目に対応付けます</string>
+    <string name="csv_col_none">-- 取込しない --</string>
+    <string name="csv_target_full_name">氏名</string>
+    <string name="csv_toast_name_required">「姓」または「氏名」の列を割り当ててから取り込んでください</string>
+    <string name="csv_col_preview">プレビュー: %1$s</string>
+    <string name="btn_start_import">取込を開始</string>
+    <string name="csv_mapping_guide">CSVファイルの各列を、名刺のどの登録項目に保存するか確認・設定します</string>
+    <string name="csv_col_arrow">保存先：</string>
+    <string name="dialog_btn_done">OK</string>
+    <string name="csv_progress_title">CSV取込処理中</string>
+    <string name="csv_progress_message">%1$d 行目を処理中...</string>
+    <string name="csv_batch_dup_title">重複データの処理方針</string>
+    <string name="csv_batch_dup_message">「%1$s」に重複の可能性があります。今後の重複データの処理方針を選択してください：</string>
+    <string name="csv_batch_opt_ask">重複ごとに毎回確認する</string>
+    <string name="csv_batch_opt_merge_all">以降の重複はすべて統合して更新</string>
+    <string name="csv_batch_opt_keep_all">以降の重複はすべて別名刺として新規登録</string>
+    <string name="csv_batch_opt_skip_all">以降の重複はすべてスキップ（破棄）</string>
+    <string name="csv_result_title">取込完了</string>
+    <string name="csv_result_message">取込結果一覧：
+・新規登録: %1$d 件
+・統合更新: %2$d 件
+・重複スキップ: %3$d 件
+・無効データスキップ: %4$d 件</string>
+    <string name="toast_csv_read_failed">CSVファイルの読み込みに失敗しました: %1$s</string>
+    <string name="toast_csv_empty">CSVファイルに有効なデータがありません</string>
+    <string name="pref_category_data">データ管理</string>
+    <string name="pref_import_csv_summary">CSVファイルから名刺を一括取込します</string>
+    <string name="pref_theme_title">外観・テーマ</string>
+    <string name="pref_language_title">言語</string>
+    <string name="pref_category_language">言語</string>
+    <string name="pref_display_language_title">表示言語</string>
+    <string name="pref_parser_strategy_title">AI解析エンジン</string>
+    <string name="theme_mode_system">システム設定に従う</string>
+    <string name="theme_mode_light">ライトテーマ</string>
+    <string name="theme_mode_dark">ダークテーマ</string>
+    <string name="lang_system">システム設定に従う</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_zh_hans">简体中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="pref_btn_create_backup">完全バックアップの作成</string>
+    <string name="pref_create_backup_summary">名刺データと写真原本をZIPファイルにまとめて保存・共有します</string>
+    <string name="pref_btn_restore_backup">バックアップから復元</string>
+    <string name="pref_restore_backup_summary">ZIPファイルから名刺データと写真を復元します</string>
+    <string name="backup_share_title">名刺入れバックアップの保存・共有</string>
+    <string name="backup_success_toast">バックアップを作成しました（名刺 %1$d 件）</string>
+    <string name="backup_fail_toast">バックアップの作成に失敗しました: %1$s</string>
+    <string name="restore_version_too_new">選択されたバックアップは、より新しいバージョンの名刺入れで作成されています（DB Ver: %1$d, Backup Ver: %2$d）。
+現在のアプリ（DB Ver: %3$d, Backup Ver: %4$d）では復元できません。アプリを最新版に更新してください。</string>
+    <string name="restore_dialog_title">バックアップからの復元</string>
+    <string name="restore_dialog_message">バックアップ情報:
+・作成日時: %1$s
+・名刺件数: %2$d 件
+
+復元方法を選択してください:
+・上書き復元: 既存の名刺と写真をすべて消去し、バックアップ時点の状態に完全に置き換えます。
+・統合復元: 既存のデータを残したまま、バックアップの内容を追加・統合します。</string>
+    <string name="restore_btn_overwrite">すべて上書き</string>
+    <string name="restore_btn_merge">統合して復元</string>
+    <string name="restore_overwrite_confirm_title">データ上書きの確認</string>
+    <string name="restore_overwrite_confirm_message">現在のすべての名刺と画像が削除されます。万一の失敗に備えてキャッシュに一時退避スナップショットを生成します。本当に上書きしますか？</string>
+    <string name="restore_success_title">復元完了</string>
+    <string name="restore_success_message">復元結果一覧:
+・新規登録: %1$d 件
+・統合更新: %2$d 件
+・スキップ: %3$d 件
+・画像復元: %4$d 件</string>
+    <string name="restore_failed_rollback">復元中にエラーが発生したため、変更を破棄して元の状態に安全にロールバックしました。既存データは保持されています。
+エラー内容: %1$s</string>
+<string name="label_tags">タグ</string>
+    <string name="hint_tags">タグを追加（Enterで確定）</string>
+    <string name="filter_all">すべて</string>
+    <string name="tag_already_exists">タグが既に存在します</string>
+    <string name="title_meeting_memos">面談・商談記録</string>
+    <string name="btn_add_memo">+ 記録を追加</string>
+    <string name="hint_meeting_date">面談日時</string>
+    <string name="hint_meeting_location">場所（オフィス、Zoomなど）</string>
+    <string name="hint_meeting_notes">協議内容・メモ</string>
+    <string name="hint_meeting_follow_up">ネクストアクション / ToDo</string>
+    <string name="dialog_add_memo_title">面談記録を追加</string>
+    <string name="dialog_edit_memo_title">面談記録を編集</string>
+    <string name="toast_memo_saved">面談記録を保存しました</string>
+    <string name="toast_memo_deleted">記録を削除しました</string>
+    <string name="placeholder_no_memos">面談記録はありません</string>
+    <string name="dialog_delete_memo_title">面談記録を削除</string>
+    <string name="dialog_delete_memo_msg">この面談記録を削除してもよろしいですか？</string>
+    <string name="label_follow_up">ToDo：</string>
+    <string name="title_related_meishi">関連人物・人脈</string>
+    <string name="btn_add_relation">+ 関連付けを追加</string>
+    <string name="placeholder_no_relations">関連人物はいません</string>
+    <string name="dialog_add_relation_title">関連人物を追加</string>
+    <string name="hint_select_target_meishi">相手の名刺を選択</string>
+    <string name="hint_relation_type">関係性（例：紹介者、同僚、取引先など）</string>
+    <string name="dialog_delete_relation_title">関連付けの解除</string>
+    <string name="dialog_delete_relation_msg">この名刺との関連付けを解除してもよろしいですか？</string>
+    <string name="toast_relation_saved">関連付けを保存しました</string>
+    <string name="toast_relation_deleted">関連付けを解除しました</string>
+    <string name="toast_select_target_required">関連付ける名刺を選択してください</string>
+    <string name="btn_save_to_contacts">端末の連絡先に保存</string>
+    <string name="toast_no_map_app">利用可能な地図アプリが見つかりません</string>
+    <string name="toast_no_contacts_app">利用可能な連絡先アプリが見つかりません</string>
+    <string name="pref_biometric_lock_title">アプリのロック</string>
+    <string name="pref_biometric_lock_summary">指紋・顔認証、または端末の画面ロック（PIN・パターン・パスワード）で保護</string>
+    <string name="biometric_prompt_title">本人確認</string>
+    <string name="biometric_prompt_subtitle">生体認証または端末の認証情報でロックを解除してください</string>
+    <string name="biometric_error_no_hardware">この端末は生体認証に対応していません</string>
+    <string name="biometric_error_hw_unavailable">生体認証ハードウェアが現在利用できません</string>
+    <string name="biometric_error_none_enrolled">端末に画面ロックまたは生体認証が設定されていません。先に本体の設定で画面ロック等を登録してください。</string>
+    <string name="biometric_auth_failed">認証に失敗しました。もう一度お試しください</string>
+    <string name="biometric_cancel_app_exit">認証が完了しなかったため、アプリを終了しました</string>
+    <string name="action_share_vcard">vCard (.vcf) を共有</string>
+    <string name="action_show_qrcode">名刺QRコード</string>
+    <string name="dialog_qrcode_title">名刺QRコード</string>
+    <string name="dialog_qrcode_hint">他の端末のカメラや連絡先アプリでスキャンすると登録できます</string>
+    <string name="toast_vcard_share_error">vCardの生成に失敗しました</string>
+    <string name="pref_export_csv_title">すべての名刺をCSVとしてエクスポート</string>
+    <string name="pref_export_csv_summary">標準形式のCSVファイルを出力します（再インポートやExcelに対応）</string>
+    <string name="toast_export_csv_success">名刺を正常にエクスポートしました（計 %1$d 件）</string>
+    <string name="toast_export_csv_failed">CSVのエクスポートに失敗しました</string>
+    <string name="toast_export_csv_empty">エクスポート対象の名刺がありません</string>
+    <string name="hint_name_split_guess">氏名の分割は推測です。ご確認ください</string>
+    <string name="compare_src_rule">ルール</string>
+    <string name="compare_src_ai">AI</string>
+    <string name="action_search">検索</string>
+    <string name="action_clear_search">検索をクリア</string>
+
+    
+    <string name="batch_selected_count">%1$d 件選択中</string>
+    <string name="batch_select_all">すべて選択</string>
+    <string name="batch_deselect_all">選択解除</string>
+    <string name="batch_close">選択終了</string>
+    <string name="batch_export_csv">CSVとして書き出し</string>
+    <string name="batch_export_zip">ZIPとして書き出し</string>
+    <string name="batch_delete">削除</string>
+    <string name="batch_delete_dialog_title">選択した名刺を削除</string>
+    <string name="batch_delete_dialog_message">選択した %1$d 件の名刺を削除しますか？この操作は取り消せません。事前にバックアップの書き出しをおすすめします。</string>
+    <string name="batch_delete_dialog_confirm">削除する</string>
+    <string name="batch_delete_success">%1$d 件の名刺を削除しました</string>
+    <string name="batch_delete_failed">削除に失敗しました（変更は元に戻されました）</string>
+    <string name="batch_exporting_title">書き出し中...</string>
+    <string name="batch_export_csv_success">%1$d 件の名刺をCSVに書き出しました</string>
+    <string name="batch_export_zip_success">%1$d 件の名刺をZIPに書き出しました</string>
+
+    <string name="common_menu">メニュー</string>
+    <string name="batch_export_failed">エクスポートに失敗しました: %s</string>
+    <string name="menu_export">エクスポート</string>
+    
+    <string name="menu_save_to_photos">写真を保存</string>
+    <string name="menu_copy_image">画像をコピー</string>
+    <string name="menu_re_recognize">もう一度読み取る</string>
+    <string name="toast_save_photo_success">写真をアルバムに保存しました</string>
+    <string name="toast_save_photo_failed">画像の保存に失敗しました</string>
+    <string name="toast_copy_image_success">画像をクリップボードにコピーしました</string>
+    <string name="toast_re_recognize_no_diff">再認識完了：既存データとの差異はありません</string>
+    <string name="toast_re_recognize_failed">再認識に失敗しました</string>
+    <string name="dialog_re_recognize_title">再認識結果の比較</string>
+    <string name="dialog_re_recognize_msg">反映する項目にチェックを入れてください。チェックのない項目は変更されません。</string>
+    <string name="dialog_re_recognize_apply">選択項目を適用</string>
+    <string name="label_current_value">現在: %1$s</string>
+    <string name="label_new_value">新規: %1$s</string>
+    <string name="field_name">氏名</string>
+    <string name="field_company">会社名</string>
+    <string name="field_role">役職・部署</string>
+    <string name="field_phone_main">代表電話</string>
+    <string name="field_phone_direct">直通電話</string>
+    <string name="field_phone_mobile">携帯番号</string>
+    <string name="field_fax">FAX</string>
+    <string name="field_email">メールアドレス</string>
+    <string name="field_website">ウェブサイト</string>
+    <string name="field_address">住所</string>
+    <string name="title_card_detail">名刺詳細</string>
+    <string name="title_section_tags">タグ</string>
+    <string name="placeholder_no_tags">タグはまだありません</string>
+    <string name="dialog_add_tag_title">タグを追加</string>
+    <string name="dialog_add_tag_hint">タグ名を入力</string>
+    <string name="toast_tag_added">タグを追加しました</string>
+    <string name="toast_tag_deleted">タグを削除しました</string>
+    <string name="toast_tag_empty">タグ名を入力してください</string>
+
+    <string name="pref_external_ai_summary">外部クラウドLLMと連携して高度な解析を実行します</string>
+    <string name="badge_coming_soon">近日公開</string>
+
+    
+    <string name="pref_biometric_timeout_title">再認証の要求タイミング</string>
+    <string name="pref_biometric_timeout_summary">アプリを離れた後の再ロック時間</string>
+    <string name="biometric_timeout_immediately">即時</string>
+    <string name="biometric_timeout_1m">1分後</string>
+    <string name="biometric_timeout_5m">5分後</string>
+    <string name="biometric_timeout_15m">15分後</string>
+    <string name="biometric_timeout_1h">1時間後</string>
+
+    
+    <string name="pref_category_about">アプリについて</string>
+    <string name="pref_about_app_id">アプリケーションID</string>
+    <string name="pref_about_version">バージョン</string>
+    <string name="action_copy_image">画像をコピー</string>
+    <string name="action_save_image">端末に保存</string>
+
+    <string name="dup_title_suspected">重複の可能性</string>
+    <string name="dup_progress_format">%1$d / %2$d</string>
+    <string name="dup_reasons_header">判定理由</string>
+    <string name="dup_reason_phone_val">電話番号が一致: %1$s</string>
+    <string name="dup_reason_email_val">メールアドレスが一致: %1$s</string>
+    <string name="dup_reason_name_val">氏名が一致: %1$s</string>
+    <string name="dup_warn_name_only">氏名のみが一致しています。会社名・電話番号・メールアドレスが異なるため、別人の可能性が高く、自動で統合されません。</string>
+    <string name="dup_tag_existing">登録済みの名刺</string>
+    <string name="dup_tag_incoming">インポート中の名刺</string>
+    <string name="dup_tag_backup">バックアップの名刺</string>
+    <string name="dup_tag_new_card">新規保存の名刺</string>
+    <string name="dup_entry_date_format">%1$s 登録</string>
+    <string name="dup_csv_row_format">CSV %1$d行目</string>
+    <string name="dup_csv_row_no_scan">CSV %1$d行目（画像なし）</string>
+
+    <string name="dup_pick_existing">登録済みを使用</string>
+    <string name="dup_pick_incoming">インポートを使用</string>
+    <string name="dup_hint_incoming_empty">インポート側に項目がないため、登録済みを保持します</string>
+    <string name="dup_hint_existing_empty">登録済みが空のため、インポート側で補完します</string>
+    <string name="dup_hint_existing_more_complete">登録済みの内容がより詳細です</string>
+    <string name="dup_hint_incoming_more_complete">インポート側の内容がより詳細です</string>
+    <string name="dup_hint_different_default_incoming">表記が異なるため、インポート側を優先します</string>
+
+    <string name="dup_same_fields_summary">一致している %1$d項目</string>
+    <string name="dup_same_fields_expand">展開</string>
+    <string name="dup_same_fields_collapse">折りたたむ</string>
+
+    <string name="dup_apply_to_rest">残りの重複 %1$d件にも同じ処理を適用</string>
+    <string name="dup_apply_to_rest_sub">氏名のみ一致する名刺は除外され、個別に確認します</string>
+
+    <string name="dup_btn_merge_with_count">統合（%1$d項目を更新）</string>
+    <string name="dup_btn_merge_no_update">統合（更新項目なし）</string>
+    <string name="dup_btn_merge_ask">統合…</string>
+    <string name="dup_btn_keep_both">両方保持</string>
+    <string name="dup_btn_skip">スキップ</string>
+    <string name="dup_name_only_merge_hint">「統合…」をタップすると個別選択が表示されます</string>
+
+    <string name="dup_abort_title">インポートを中止しますか？</string>
+    <string name="dup_abort_message">すでに %1$d件処理済みです。未処理の %2$d件はインポートされません。処理済みの名刺は保持されます。この操作は取り消せません。</string>
+    <string name="dup_abort_btn_continue">インポートを続ける</string>
+    <string name="dup_abort_btn_abort">中止する</string>
+
+    
+    <string name="dup_summary_title">インポート完了</string>
+    <string name="dup_summary_total_sub">合計 %1$d件</string>
+    <string name="dup_summary_processed_header">%1$d件を処理しました</string>
+    <string name="dup_summary_item_added">新規追加</string>
+    <string name="dup_summary_item_added_sub">重複なし</string>
+    <string name="dup_summary_item_merged">統合</string>
+    <string name="dup_summary_item_kept_both">両方保持</string>
+    <string name="dup_summary_item_skipped">スキップ</string>
+    <string name="dup_summary_merged_details">%1$s：%2$s を更新</string>
+    <string name="dup_summary_overflow_format">他 %1$d件</string>
+    <string name="dup_summary_btn_done">完了</string>
+    <string name="dup_summary_btn_view_new">新規追加された %1$d件の名刺を見る</string>
+
+    <string name="field_full_name">氏名</string>
+    <string name="field_kana">フリガナ</string>
+    <string name="field_department">部署</string>
+    <string name="field_title">役職</string>
+
+    <string name="pref_about_privacy_policy">プライバシーポリシー</string>
+    <string name="pref_about_licenses">オープンソースライセンス</string>
+    <string name="pref_about_feedback">フィードバック・お問い合わせ</string>
+    <string name="feedback_email_subject">Meishiire フィードバック (v%1$s)</string>
+    <string name="feedback_email_body_template">アプリバージョン: %1$s
+Androidバージョン: %2$s
+機種名: %3$s
+言語設定: %4$s
+
+
+【クラッシュの場合は、ここにエラーログを貼り付けてください】</string>
+    <string name="feedback_no_client_title">メールアプリが見つかりません</string>
+    <string name="feedback_no_client_message">メールアプリがインストールされていません。以下の宛先まで直接ご連絡ください:
+%1$s</string>
+    <string name="action_copy_email">メールアドレスをコピー</string>
+    <string name="toast_email_copied">メールアドレスをクリップボードにコピーしました</string>
+    <string name="licenses_title">オープンソースライセンス</string>
+
+    
+    <string name="pref_ai_direct_image_title">端末内AI画像直接読み取り</string>
+    <string name="pref_ai_direct_image_summary">ローカルOCRをスキップし、端末内AIが画像を直接見て入力します。処理速度が遅く、一部の端末でのみ利用できます。結果はOCRと照合検証されます。詳しくは<annotation link="on_device">こちら</annotation>をご覧ください。</string>
+    <string name="pref_ai_direct_image_unavailable_reason">端末が画像入力に未対応、またはモデルの準備が完了していません</string>
+    <string name="progress_ai_direct_reading">端末内AIが名刺画像を解析中…</string>
+    <string name="toast_ai_direct_fallback">AI画像解析が失敗または利用できないため、ローカルOCRとルール解析に切り替えました</string>
+    <string name="btn_cancel">キャンセル</string>
+    
+    <string name="pref_card_language_title">優先認識言語</string>
+    <string name="pref_card_language_summary">名刺の文字認識ルールおよび字形表示に適用されます</string>
+    <string name="card_lang_ja">日本語</string>
+    <string name="card_lang_zh_cn">簡体字中国語</string>
+    <string name="card_lang_zh_tw">繁体字中国語</string>
+    <string name="card_lang_en">英語</string>
+    <string name="menu_change_lang_re_recognize">言語を変更して再認識</string>
+    <string name="dialog_select_card_lang_title">認識言語の選択</string>
+    <string name="dialog_re_recognizing_title">再認識中…</string>
+    <string name="btn_re_recognize_confirm">再認識</string>
+    <string name="title_external_gemini">Gemini API の連携</string>
+    <string name="external_gemini_info">認識順序：Gemini API、端末内AI、ルール解析の順で、有効な上位 2 つを比較します。
+API連携の仕様と詳細な設定手順は
+<annotation link="gemini_api">こちら ↗</annotation></string>
+    <string name="pref_use_external_gemini_title">Gemini API を使用</string>
+    <string name="pref_use_external_gemini_summary_disabled">有効にするには先に API キーを保存してください</string>
+    <string name="pref_use_external_gemini_summary_enabled">Gemini API による補助解析が有効です</string>
+    <string name="gemini_api_key_card_title">Gemini API キー</string>
+    <string name="gemini_api_key_hint">API キーを貼り付け</string>
+    <string name="gemini_api_key_security_notice">キーは端末のハードウェア Keystore で暗号化され、バックアップやログから除外されます。</string>
+    <string name="btn_save_key">キーを保存</string>
+    <string name="btn_replace_key">キーを変更</string>
+    <string name="btn_delete_key">削除</string>
+    <string name="key_status_saved">保存済み</string>
+    <string name="toast_key_saved">API キーを暗号化して保存しました</string>
+    <string name="toast_key_empty">API キーを入力してください</string>
+    <string name="toast_key_deleted">API キーを削除しました</string>
+    <string name="dialog_delete_key_title">API キーの削除</string>
+    <string name="dialog_delete_key_msg">保存されている API キーを削除しますか？外部 Gemini は自動的に無効化されます。</string>
+    <string name="dialog_enable_gemini_title">Gemini API キーを使用する前に、必ずご確認ください</string>
+    <string name="dialog_enable_gemini_msg">有効にすると、名刺の画像および読み取られたテキストがGoogleのサーバーへ送信され、認識処理が行われます。\n\n無料枠のAPIキーをご利用の場合、Googleの最新の利用規約に基づき、送信された内容がGoogleの製品改善に使用される可能性があり、また人間のレビュアーによって閲覧される可能性があります。名刺には他者の氏名、電話番号、メールアドレスなどの個人情報が含まれていますので、十分にご注意の上ご利用ください。\n\n有料プランのAPIキーのご利用を推奨します。Googleの最新規約に基づき、有料サービスにおいて送信されたデータは製品改善には使用されません。なお、適用される規約は地域によって異なる場合がありますので、必ずGoogleの最新の規約をご確認ください。\n\nGoogleの規約をご遵守ください。Gemini APIは業務用途を対象としており、EEA・スイス・英国でご利用の場合は、有料プランのAPIキーをご使用ください。\n\n本機能を無効にした後は、アプリから外部へいかなる内容も送信されません。</string>
+    <string name="btn_enable_gemini_confirm">理解した上で有効にする</string>
+    <string name="pref_external_ai_status_on">有効</string>
+    <string name="pref_external_ai_status_saved">キー保存済み（無効）</string>
+    <string name="pref_external_ai_status_unset">未設定</string>
+    <string name="pref_gemini_model_title">モデル選択</string>
+    <string name="pref_gemini_model_custom_hint">例: gemini-2.5-flash-lite</string>
+    <string name="btn_test_connection">接続テスト</string>
+    <string name="gemini_model_2_5_lite">Gemini 2.5 Flash Lite（推奨）</string>
+    <string name="gemini_model_3_1_lite">Gemini 3.1 Flash Lite</string>
+    <string name="gemini_model_3_5_lite">Gemini 3.5 Flash Lite</string>
+    <string name="gemini_model_custom">カスタムモデル…</string>
+    <string name="toast_key_missing_cannot_enable">外部Geminiを有効化する前にAPIキーを保存してください。</string>
+    <string name="toast_test_connection_success">接続に成功しました！</string>
+    <string name="toast_test_connection_failed">接続に失敗しました: %1$s</string>
+    <string name="gemini_err_invalid_key">APIキーが無効か、有効期限が切れています。</string>
+    <string name="gemini_err_quota">利用上限またはリクエスト頻度制限に達しました。</string>
+    <string name="gemini_err_network">ネットワークに接続できません。接続状態を確認してください。</string>
+    <string name="gemini_err_timeout">リクエストがタイムアウトしました。もう一度お試しください。</string>
+    <string name="gemini_err_safety">Geminiの安全性ポリシーによりブロックされました。</string>
+    <string name="gemini_err_secure_connection">安全な接続を確立できません。ネットワーク、システム時刻、またはプロキシ設定を確認してください。</string>
+    <string name="gemini_err_server">Geminiサーバーエラーが発生しました。しばらくしてからお試しください。</string>
+    <string name="gemini_err_parse">サーバー応答の解析に失敗しました。</string>
+    <string name="gemini_err_unknown">予期しないエラーが発生しました。</string>
+    <string name="pref_recognition_methods_title">認識方式</string>
+    <string name="recognition_methods_info">認識順序は外部AI、端末内AI、ルールの順で、有効な上位2つを比較します。</string>
+    <string name="gemini_api_key_unavailable">APIキー利用不可</string>
+    <string name="pref_rule_parser_title">ルール解析</string>
+    <string name="pref_rule_parser_summary">オフラインルールと辞書による分割</string>
+    <string name="pref_rule_parser_always_on">常時有効</string>
+    <string name="method_external_gemini">外部 %1$s</string>
+    <string name="method_local_ai">端末内AI</string>
+    <string name="method_rules">ルール</string>
+    <string name="status_parser_applied_format">適用中: %s</string>
+    <string name="btn_compare_available">新しい結果があります（比較する）</string>
+    <string name="dialog_compare_multi_title">認識結果の比較</string>
+    <string name="dialog_compare_apply_selection">選択内容を適用</string>
+    <string name="progress_recognizing">名刺を認識中...</string>
+    <string name="toast_recognition_cancelled">認識をキャンセルしました</string>
+    <string name="status_gemini_key_invalid">APIキー利用不可</string>
+    <string name="toast_fallback_invalid_key_both">%1$s APIキーが無効です。端末内AIとルール解析に切り替えました。</string>
+    <string name="toast_fallback_invalid_key_rules">%1$s APIキーが無効です。ルール解析に切り替えました。</string>
+    <string name="toast_fallback_quota_both">%1$sの利用上限に達しました。端末内AIとルール解析に切り替えました。</string>
+    <string name="toast_fallback_quota_rules">%1$sの利用上限に達しました。ルール解析に切り替えました。</string>
+    <string name="toast_fallback_network_both">%1$sに接続できません。端末内AIとルール解析に切り替えました。</string>
+    <string name="toast_fallback_network_rules">%1$sに接続できません。ルール解析に切り替えました。</string>
+    <string name="toast_fallback_timeout_both">%1$sの応答がタイムアウトしました。端末内AIとルール解析に切り替えました。</string>
+    <string name="toast_fallback_timeout_rules">%1$sの応答がタイムアウトしました。ルール解析に切り替えました。</string>
+    <string name="toast_fallback_error_both">%1$sでエラーが発生しました。端末内AIとルール解析に切り替えました。</string>
+    <string name="toast_fallback_error_rules">%1$sでエラーが発生しました。ルール解析に切り替えました。</string>
+    <string name="pref_category_advanced">高度な設定</string>
+    <string name="method_local_direct">端末内AI（画像直接）</string>
+    <string name="pref_create_backup_transfer_notice">本アプリはシステムのクラウドバックアップや端末間データ移行を利用しません。機種変更の際は、事前にここでZIP完全バックアップを作成し、新しい端末で復元してください。</string>
+    <string name="biometric_lock_disabled_notice">端末の画面ロックが解除されたため、アプリのロックを無効にしました。</string>
+    <string name="pref_app_pin_title">PINコードロック</string>
+    <string name="pref_app_pin_summary">端末のロック解除後、さらに4桁の暗証番号を要求</string>
+    <string name="pref_app_pin_change">PINの変更</string>
+    <string name="pin_dialog_warn_title">セカンドPINの設定</string>
+    <string name="pin_dialog_warn_message">PINを忘れるとリセットも復元もできません。唯一の手段はアプリデータの消去（すべての名刺が失われます）となり、復元にはZIP完全バックアップが必要です。事前にZIP完全バックアップを作成してください。</string>
+    <string name="pin_dialog_warn_positive">理解した上で進む</string>
+    <string name="pin_auth_title">第二ロックPINを入力</string>
+    <string name="pin_auth_subtitle">端末ロック解除済み。アプリの4桁PINを入力してください</string>
+    <string name="pin_setup_enter_new">4桁のPINを設定</string>
+    <string name="pin_setup_enter_confirm">もう一度入力して確認</string>
+    <string name="pin_setup_mismatch">PINが一致しません。最初からやり直してください。</string>
+    <string name="pin_verify_current_title">現在のPINを確認</string>
+    <string name="pin_verify_current_desc">操作を続けるには現在のPINを入力してください</string>
+    <string name="pin_incorrect_attempts_left">PINが違います。残り %d 回試行できます。</string>
+    <string name="pin_locked_out_countdown">試行回数が上限を超えました。あと %d 秒後に再試行してください。</string>
+    <string name="pin_forgot_entry">PINをお忘れですか？</string>
+    <string name="pin_forgot_dialog_title">PINをお忘れですか？</string>
+    <string name="pin_forgot_dialog_desc">PINの再設定や照会はできません。忘れた場合はアプリデータを初期化する必要があります（全名刺が消去され、ZIPバックアップからの復元が必要です）。</string>
+    <string name="pin_forgot_action_clear">アプリデータを消去</string>
+    <string name="pin_clear_confirm_title">すべてのデータを消去しますか？</string>
+    <string name="pin_clear_confirm_desc">この操作は元に戻せません。全名刺が完全に消去されます。確認のため「削除」と入力してください：</string>
+    <string name="pin_clear_keyword">削除</string>
+    <string name="pin_clear_keyword_error">確認キーワードが一致しません。</string>
+    <string name="pin_disable_cascade_title">アプリのロックを無効にしますか？</string>
+    <string name="pin_disable_cascade_message">アプリのロックを解除すると、登録された4桁のPINも同時に削除されます。よろしいですか？</string>
+    
+    <string name="dup_btn_merge_update">統合して更新</string>
+    <string name="dup_btn_save_as_new">別の名刺として保存</string>
+    <string name="dup_btn_discard">破棄</string>
+    <string name="dup_card_has_scan">画像あり</string>
+    <string name="dup_card_no_scan">画像なし</string>
+    <string name="dup_btn_merge_backup_with_count">統合 (%1$d項目更新)</string>
+    <string name="dup_btn_merge_backup_no_update">統合 (更新項目なし)</string>
+    <string name="dup_backup_date_format">バックアップ %1$s</string>
+    <string name="dup_backup_item">バックアップの名刺</string>
+    <string name="restore_aborted_message">復元が中止されました。データは変更されていません。</string>
+    <string name="dup_val_empty">(未設定)</string>
+    
+    <string name="dup_pick_incoming_new">新規を使用</string>
+    <string name="dup_pick_incoming_backup">バックアップを使用</string>
+    <string name="dup_hint_incoming_more_complete_new">新規側の内容がより詳細です</string>
+    <string name="dup_hint_different_default_incoming_new">表記が異なるため、新規側を優先します</string>
+    <string name="dup_hint_incoming_more_complete_backup">バックアップ側の内容がより詳細です</string>
+    <string name="dup_hint_different_default_incoming_backup">表記が異なるため、バックアップ側を優先します</string>
+    <string name="dup_tag_existing_current">現在の名刺</string>
+    <string name="dup_btn_skip_keep_existing">スキップ (既存を維持)</string>
+    <string name="dup_backup_sub_format">バックアップ %1$s (%2$s)</string>
+
+    <string name="restore_badge_recommend">推奨</string>
+
+    <string name="restore_desc_merge">現在の名刺データを保持したまま、バックアップ内の名刺を追加します。重複する名刺がある場合は、個別に確認・統合できます。</string>
+    <string name="restore_desc_overwrite">端末内の既存名刺・写真をすべて消去し、バックアップファイルの内容で完全に置き換えます。（実行前に最終確認があります）</string>
+
+    <string name="restore_info_header">バックアップ情報</string>
+    <string name="restore_info_created_at">作成日時</string>
+    <string name="restore_info_cards_count">名刺件数</string>
+    <string name="restore_info_card_images">名刺画像</string>
+    <string name="restore_info_has_images">あり</string>
+    <string name="restore_info_no_images">なし</string>
+    <string name="restore_badge_caution">注意</string>
+    <string name="restore_btn_do_merge">統合して復元</string>
+    <string name="restore_btn_do_overwrite">上書きして復元</string>
+    <string name="restore_confirm_title">本当にすべて上書きしますか？</string>
+    <string name="restore_confirm_msg_cards">現在の名刺 %1$d 件と写真がすべて消去されます。</string>
+    <string name="restore_confirm_msg_warn">バックアップ時点の状態に完全に置き換わります。この操作は元に戻せません。</string>
+    <string name="restore_confirm_checkbox">内容を理解しました</string>
+    <string name="restore_confirm_btn_back">戻る</string>
+    <string name="cards_count_suffix">件</string>
+    <string name="dup_reason_title_format">%1$sが一致</string>
+    
+    <string name="dialog_recognition_title">名刺を認識中</string>
+    <string name="dialog_re_recognition_title">名刺を再認識中</string>
+    <string name="recognition_method_gemini">外部通信あり・%1$s</string>
+    <string name="recognition_method_local_ai">端末内AI直接読み取り</string>
+    <string name="recognition_method_rules">オフライン・ルール解析</string>
+    <string name="recognition_stage_ocr_title">文字を読み取り中…</string>
+    <string name="recognition_stage_ocr_desc">名刺画像から文字情報を検出しています。</string>
+    <string name="recognition_stage_local_ai_title">端末内AIによる名刺の解析中…</string>
+    <string name="recognition_stage_local_ai_desc">端末内AIが画像と文字を直接照合し、各項目を整理しています。</string>
+    <string name="recognition_stage_gemini_title">クラウドAIによる高精度解析中…</string>
+    <string name="recognition_stage_gemini_desc">名刺画像と文字データを%1$s APIへ送信し、高精度に解析しています。</string>
+    <string name="recognition_stage_rules_title">文字情報の抽出中…</string>
+    <string name="recognition_stage_rules_desc">名刺の文字パターンを解析し、氏名や会社名を分類しています。</string>
+    <string name="recognition_stage_cancelling">キャンセル中…</string>
+    
+    <plurals name="toast_dev_mode_countdown">
+        <item quantity="other">あと %d 回タップすると開発者向けモードが有効になります</item>
+    </plurals>
+    <string name="toast_dev_mode_unlocked">開発者向けモードが有効になりました</string>
+    <string name="toast_dev_mode_already">すでに開発者向けモードが有効です</string>
+    <string name="menu_disable_dev_mode">開発者向けモードを無効にする</string>
+    <string name="toast_dev_mode_disabled">開発者向けモードを無効にしました</string>
+    <string name="action_rotate_clockwise">右に90°回転</string>
+    <string name="action_rotate_counterclockwise">左に90°回転</string>
+    <string name="dialog_export_pwd_title">エクスポートパスワードの設定</string>
+    <string name="dialog_export_pwd_desc_backup">パスワードを設定すると ZIP ファイルが暗号化されます。暗号化しない場合は空欄のまま進んでください。</string>
+    <string name="dialog_export_pwd_desc_csv">パスワードを設定すると、暗号化したZIPファイルで保存されます（Excelで開くには解凍が必要です）。空欄の場合は通常のCSVで保存されます。</string>
+    <string name="dialog_export_pwd_caution">パスワードを忘れると、このファイルを開けなくなります。本アプリはパスワードを保存せず、再設定や照会もできません。</string>
+    <string name="dialog_export_pwd_hint">パスワード（省略可）</string>
+    <string name="dialog_export_pwd_hint_confirm">パスワードの確認</string>
+    <string name="dialog_export_pwd_mismatch">パスワードが一致しません</string>
+    <string name="dialog_export_pwd_aborted">操作を中止しました。もう一度やり直してください。</string>
+    <string name="dialog_import_pwd_title">保護されたファイルです</string>
+    <string name="dialog_import_pwd_desc">このファイルは暗号化されています。内容を読み取るにはパスワードを入力してください。</string>
+    <string name="dialog_import_pwd_hint">パスワード</string>
+    <string name="dialog_import_pwd_incorrect">パスワードが正しくありません</string>
+    <string name="dialog_import_pwd_invalid">このファイルは対応していない形式です。</string>
+    <string name="dialog_export_pwd_cleanup_failed">保存先に空のファイルが残っている可能性があります。ファイルアプリで手動で削除してください。</string>
+    <string name="prompt_eval_title">プロンプト評価・調整</string>
+    <string name="prompt_eval_header">Gemini Nano プロンプト評価・調整</string>
+    <string name="prompt_eval_model_checking">モデル情報: 確認中…</string>
+    <string name="prompt_eval_btn_run">全戦略比較を実行</string>
+    <string name="prompt_eval_btn_batch_ocr">一括OCR収集</string>
+    <string name="prompt_eval_btn_copy_report">レポートをコピー</string>
+    <string name="prompt_eval_btn_copy_log">ログをコピー</string>
+    <string name="prompt_eval_status_idle">待機中</string>
+    <string name="prompt_eval_result_placeholder">「全戦略比較を実行」をタップして評価を開始…</string>
+    <string name="prompt_eval_model_disconnected">未接続</string>
+    <string name="prompt_eval_toast_report_copied">レポートをクリップボードにコピーしました</string>
+    <string name="prompt_eval_toast_log_copied">ログをクリップボードにコピーしました</string>
+    <string name="prompt_eval_toast_log_failed">ログのコピーに失敗しました</string>
+    <string name="prompt_eval_toast_log_empty">コピーできるログはありません（警告以上の記録なし）</string>
+    <string name="prompt_eval_copy_log_desc">このアプリの警告・エラーログをクリップボードにコピーします。名刺の内容が含まれる場合があります。</string>
+    <string name="prompt_eval_simulate_no_scanner_title">スキャナー非対応を再現</string>
+    <string name="prompt_eval_simulate_no_scanner_desc">オンにすると、ML Kit のスキャナーがない端末と同じく標準カメラで撮影します（デバッグ版のみ）</string>
+    <string name="prompt_eval_reclog_title">認識記録</string>
+    <string name="prompt_eval_reclog_desc">各認識の所要時間と結果をメモリ内に記録します（直近50件）。名刺の内容・画像・キーは記録しません。アプリのプロセス終了で消えます。デバッグ版のみ。</string>
+    <string name="prompt_eval_reclog_btn_copy">コピー</string>
+    <string name="prompt_eval_reclog_btn_clear">クリア</string>
+    <string name="prompt_eval_reclog_empty">記録なし</string>
+    <string name="prompt_eval_reclog_toast_copied">認識記録をコピーしました</string>
+    <string name="prompt_eval_reclog_toast_empty">コピーできる記録はありません</string>
+    <string name="prompt_eval_log_sensitive_warning">[機微情報] このログには名刺の内容や個人情報が含まれる場合があります。共有する前にご確認ください</string>
+    <string name="prompt_eval_model_ready">モデル準備完了: %1$s</string>
+    <string name="prompt_eval_model_init_failed">モデルの初期化に失敗しました: %1$s</string>
+    <string name="prompt_eval_toast_model_not_ready">Gemini Nano モデルの準備ができていないため、評価を開始できません</string>
+    <string name="prompt_eval_status_loading">テストセットを読み込み中…</string>
+    <string name="prompt_eval_status_no_cases">assets 内にテストセットファイルが見つかりませんでした。</string>
+    <string name="prompt_eval_status_running">評価中: [%1$s] (%2$s) - %3$d/%4$d</string>
+    <string name="prompt_eval_status_done">評価が完了しました。</string>
+    <string name="prompt_eval_entry_title">実験室: Gemini Nano プロンプト評価</string>
+    <string name="prompt_eval_entry_desc">複数のテストケースを実行し、中国語・英語プロンプトや Few-shot、コンテキスト範囲の精度を比較します</string>
+    <string name="crop_title">四隅を合わせる</string>
+    <string name="crop_hint">角を名刺の四隅までドラッグしてください</string>
+    <string name="crop_invalid">四隅が交差・へこみ、または小さすぎます</string>
+    <string name="crop_retake">撮り直す</string>
+    <string name="crop_confirm">確定</string>
+    <string name="crop_failed">切り抜きに失敗しました：%1$s</string>
+    <string name="crop_rotate_cw">右に回転</string>
+    <string name="title_external_ai">外部AI連携</string>
+    <string name="external_ai_summary_none">外部AIは無効</string>
+    <string name="provider_openai_compat">OpenAI 互換</string>
+    <string name="external_ai_info">認識の優先順位：外部AI、オンデバイスAI、ルール解析。有効な上位2つを比較します。外部AIは同時に1社のみ有効にできます。</string>
+    <string name="external_ai_compat_body">OpenAI標準（chat/completions）に対応し、画像入力ができるサービスなら利用できます。「その他」を選び、Base URLとモデル名を入力してください。画像入力に非対応のサービスでは認識できず、自動的に別の方式に切り替わります。</string>
+    <string name="external_ai_compat_note">%1$s：%2$s</string>
+    <string name="external_ai_summary_fmt">%1$s · %2$s</string>
+    <string name="ext_use_provider">%1$sを使用</string>
+    <string name="ext_key_title">%1$s API キー</string>
+    <string name="ext_key_hint">ここにAPIキーを貼り付け</string>
+    <string name="ext_key_security">キーはハードウェアKeystoreで暗号化され、バックアップやクラッシュログには含まれません。</string>
+    <string name="ext_key_saved_pill">保存済み</string>
+    <string name="ext_btn_save">保存</string>
+    <string name="ext_btn_delete_key">キーを削除</string>
+    <string name="ext_btn_replace_key">キーを置換</string>
+    <string name="ext_model_title">モデル選択</string>
+    <string name="ext_model_recommended_fmt">%1$s（推奨）</string>
+    <string name="ext_model_custom">カスタムモデル…</string>
+    <string name="ext_model_custom_hint">モデル名を入力</string>
+    <string name="ext_toast_switched">%1$sを無効にし、%2$sを有効にしました</string>
+    <string name="ext_toast_save_key_first">先にAPIキーを保存してください</string>
+    <string name="ext_err_server">%1$sサーバーエラーが発生しました。しばらくしてからお試しください。</string>
+    <string name="ext_toast_save_failed">キーを保存できませんでした</string>
+    <string name="ext_dialog_title">%1$sを使う前にご確認ください</string>
+    <string name="ext_dialog_confirm">理解して有効にする</string>
+    <string name="ext_dialog_delete_msg">保存されている %1$s の API キーを削除しますか？有効な場合は同時に無効になります。</string>
+    <string name="ext_dialog_anthropic_msg">有効にすると、名刺の画像と認識したテキストがAnthropicのサーバーに送信され、認識に使われます。\n\nAnthropicが現在公表している規約では、API経由で送信した内容は既定ではモデルの学習に使われず、原則として受信から30日以内に削除されます。利用ポリシー違反と判定された内容は、より長く保持される場合があります。最新の規約をご確認ください。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、慎重にご利用ください。\n\nAnthropicの利用規約とサービス提供地域の制限をお守りください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
+    <string name="ext_preset_title">プリセット</string>
+    <string name="ext_preset_other">その他</string>
+    <string name="ext_base_url_label">Base URL（httpsのみ）</string>
+    <string name="ext_base_url_error">「https://」で始まる有効なURLを入力してください</string>
+    <string name="ext_toast_complete_settings">先にBase URLとモデル名を入力してください</string>
+    <string name="ext_dialog_openai_msg">有効にすると、名刺の画像と認識したテキストがOpenAIのサーバーに送信され、認識に使われます。\n\nOpenAIが現在公表している規約では、APIで送信したデータは既定ではモデルの学習に使われません。不正利用の監視のため、ログが一定期間（最長30日程度）保存される場合があります。最新の規約をご確認ください。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、慎重にご利用ください。\n\nOpenAIの利用規約とサービス提供地域の制限をお守りください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
+    <string name="ext_dialog_other_msg">有効にすると、名刺の画像と認識したテキストが、あなたが入力したサーバー（Base URL）に送信されます。\n\nこのサーバーがデータをどのように保存・利用するか、アプリでは確認できません。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、信頼できるサービスのみをご利用ください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
+</resources>

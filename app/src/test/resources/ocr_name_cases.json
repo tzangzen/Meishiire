@@ -1,0 +1,293 @@
+{
+  "_说明": "姓名拆分专用用例，只检查 name 和 reading 两组。lines 中的 chars 是该行每个字符的左右坐标（像素），用于判断字符间距；没有 chars 表示没有这类位置信息。nameConfidence 为 high 或 low，只有标出的用例才检查。开发集为 set=dev，验证集为 set=val，验证集只在最后运行一次。",
+  "fieldGroups": {
+    "name": [
+      "lastName",
+      "firstName",
+      "nameConfidence"
+    ],
+    "reading": [
+      "lastNameKana",
+      "firstNameKana"
+    ]
+  },
+  "cases": [
+    {
+      "id": "n01_gap_only",
+      "set": "dev",
+      "note": "只靠字符间距：姓氏不在常见词典里，也没有读音行；田与健之间的间隔明显大于其他字符间隔",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "株式会社サンプル商事",
+          "h": 30
+        },
+        {
+          "text": "蓮沼健二",
+          "h": 44,
+          "chars": [
+            {
+              "c": "蓮",
+              "l": 100,
+              "r": 140
+            },
+            {
+              "c": "沼",
+              "l": 142,
+              "r": 182
+            },
+            {
+              "c": "健",
+              "l": 228,
+              "r": 268
+            },
+            {
+              "c": "二",
+              "l": 270,
+              "r": 310
+            }
+          ]
+        },
+        {
+          "text": "取締役",
+          "h": 22
+        }
+      ],
+      "expected": {
+        "lastName": "蓮沼",
+        "firstName": "健二",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "nameConfidence": "high"
+      }
+    },
+    {
+      "id": "n02_reading_and_dictionary",
+      "set": "dev",
+      "note": "没有空格也没有位置信息；读音行有空格；姓氏在常见词典里",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "株式会社サンプルシステムズ",
+          "h": 30
+        },
+        {
+          "text": "高橋健一",
+          "h": 44
+        },
+        {
+          "text": "たかはし けんいち",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "高橋",
+        "firstName": "健一",
+        "lastNameKana": "たかはし",
+        "firstNameKana": "けんいち"
+      }
+    },
+    {
+      "id": "n03_three_kanji_1_2",
+      "set": "dev",
+      "note": "三个汉字：一字姓加两字名",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプル電機株式会社",
+          "h": 30
+        },
+        {
+          "text": "森優太",
+          "h": 44
+        },
+        {
+          "text": "もり ゆうた",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "森",
+        "firstName": "優太",
+        "lastNameKana": "もり",
+        "firstNameKana": "ゆうた"
+      }
+    },
+    {
+      "id": "n04_three_kanji_2_1",
+      "set": "dev",
+      "note": "三个汉字：两字姓加一字名",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプル食品株式会社",
+          "h": 30
+        },
+        {
+          "text": "田中優",
+          "h": 44
+        },
+        {
+          "text": "たなか ゆう",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "田中",
+        "firstName": "優",
+        "lastNameKana": "たなか",
+        "firstNameKana": "ゆう"
+      }
+    },
+    {
+      "id": "n05_repeat_mark",
+      "set": "dev",
+      "note": "含“々”的三字姓",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "テスト工業株式会社",
+          "h": 30
+        },
+        {
+          "text": "佐々木太郎",
+          "h": 44
+        },
+        {
+          "text": "ささき たろう",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "佐々木",
+        "firstName": "太郎",
+        "lastNameKana": "ささき",
+        "firstNameKana": "たろう"
+      }
+    },
+    {
+      "id": "nv1_script_boundary",
+      "set": "val",
+      "note": "姓是汉字、名是平假名：在文字种类的交界处拆分",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプルロジスティクス株式会社",
+          "h": 30
+        },
+        {
+          "text": "伊藤さくら",
+          "h": 44
+        },
+        {
+          "text": "いとう さくら",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "伊藤",
+        "firstName": "さくら",
+        "lastNameKana": "いとう",
+        "firstNameKana": "さくら"
+      }
+    },
+    {
+      "id": "nv2_three_char_surname",
+      "set": "val",
+      "note": "三字姓加两字名",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプル製作所株式会社",
+          "h": 30
+        },
+        {
+          "text": "小野寺優花",
+          "h": 44
+        },
+        {
+          "text": "おのでら ゆうか",
+          "h": 16
+        }
+      ],
+      "expected": {
+        "lastName": "小野寺",
+        "firstName": "優花",
+        "lastNameKana": "おのでら",
+        "firstNameKana": "ゆうか"
+      }
+    },
+    {
+      "id": "nv3_dictionary_only",
+      "set": "val",
+      "note": "没有读音、没有位置信息，只有姓氏词典可用",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプル商会株式会社",
+          "h": 30
+        },
+        {
+          "text": "山本健",
+          "h": 44
+        }
+      ],
+      "expected": {
+        "lastName": "山本",
+        "firstName": "健",
+        "lastNameKana": "",
+        "firstNameKana": ""
+      }
+    },
+    {
+      "id": "nv4_unresolved",
+      "set": "val",
+      "note": "没有任何依据：不猜测，整体放入姓栏，名栏留空，并标记低置信度，供 AI 补充",
+      "checkGroups": [
+        "name",
+        "reading"
+      ],
+      "lines": [
+        {
+          "text": "サンプル企画株式会社",
+          "h": 30
+        },
+        {
+          "text": "夕凪朔",
+          "h": 44
+        }
+      ],
+      "expected": {
+        "lastName": "夕凪朔",
+        "firstName": "",
+        "lastNameKana": "",
+        "firstNameKana": "",
+        "nameConfidence": "low"
+      }
+    }
+  ]
+}

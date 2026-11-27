@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+<string name="pref_export_csv_title">导出全部名片为 CSV</string>
+    <string name="pref_export_csv_summary">导出标准 CSV 文件（支持重新导入与 Excel 打开）</string>
+    <string name="toast_export_csv_success">名片已成功导出（共 %1$d 张）</string>
+    <string name="toast_export_csv_failed">导出 CSV 失败</string>
+    <string name="toast_export_csv_empty">暂无可导出的名片数据</string>
+    <string name="hint_name_split_guess">姓名的拆分是推测，请确认</string>
+    <string name="toast_ai_fallback">本地AI解析未返回有效结构，已保留规则解析结果。</string>
+    <string name="compare_src_rule">规则</string>
+    <string name="compare_src_ai">AI</string>
+    <string name="action_copy_image">复制图片</string>
+    <string name="action_save_image">保存至相册</string>
+    <string name="status_gemini_key_invalid">密钥不可用</string>
+    <string name="toast_fallback_invalid_key_both">%1$s 密钥无效，已改用本地AI和规则解析。</string>
+    <string name="toast_fallback_invalid_key_rules">%1$s 密钥无效，已改用规则解析。</string>
+    <string name="toast_fallback_quota_both">%1$s 额度耗尽，已改用本地AI和规则解析。</string>
+    <string name="toast_fallback_quota_rules">%1$s 额度耗尽，已改用规则解析。</string>
+    <string name="toast_fallback_network_both">%1$s 网络连接失败，已改用本地AI和规则解析。</string>
+    <string name="toast_fallback_network_rules">%1$s 网络连接失败，已改用规则解析。</string>
+    <string name="toast_fallback_timeout_both">%1$s 响应超时，已改用本地AI和规则解析。</string>
+    <string name="toast_fallback_timeout_rules">%1$s 响应超时，已改用规则解析。</string>
+    <string name="toast_fallback_error_both">%1$s 发生异常，已改用本地AI和规则解析。</string>
+    <string name="toast_fallback_error_rules">%1$s 发生异常，已改用规则解析。</string>
+    <string name="title_external_gemini">连接 Gemini API</string>
+    <string name="pref_ai_direct_image_title">本地AI直接读取图像</string>
+    <string name="pref_category_advanced">高级选项</string>
+    <string name="pref_category_language">语言</string>
+    <string name="pref_display_language_title">显示语言</string>
+    
+    <plurals name="toast_dev_mode_countdown">
+        <item quantity="other">还差 %d 次点击进入开发者模式</item>
+    </plurals>
+    <string name="toast_dev_mode_unlocked">已开启开发者模式</string>
+    <string name="toast_dev_mode_already">开发者模式已处于开启状态</string>
+    <string name="menu_disable_dev_mode">关闭开发者模式</string>
+    <string name="toast_dev_mode_disabled">已关闭开发者模式</string>
+    <string name="title_settings">设置</string>
+    <string name="prompt_eval_title">提示词评估与调优</string>
+    <string name="prompt_eval_header">Gemini Nano 提示词评估与调优</string>
+    <string name="prompt_eval_model_checking">模型信息: 检测中...</string>
+    <string name="prompt_eval_btn_run">运行全量多策略对比</string>
+    <string name="prompt_eval_btn_batch_ocr">批量OCR采集</string>
+    <string name="prompt_eval_btn_copy_report">复制报告</string>
+    <string name="prompt_eval_btn_copy_log">复制日志</string>
+    <string name="prompt_eval_status_idle">待机中</string>
+    <string name="prompt_eval_result_placeholder">点击【运行全量多策略对比】开始评估...</string>
+    <string name="prompt_eval_model_disconnected">未连接</string>
+    <string name="prompt_eval_toast_report_copied">报告已复制到剪贴板</string>
+    <string name="prompt_eval_toast_log_copied">日志已复制到剪贴板</string>
+    <string name="prompt_eval_toast_log_failed">复制日志失败</string>
+    <string name="prompt_eval_toast_log_empty">没有可复制的日志（无警告及以上记录）</string>
+    <string name="prompt_eval_copy_log_desc">将本应用的警告和错误日志复制到剪贴板，可能含名片内容。</string>
+    <string name="prompt_eval_simulate_no_scanner_title">模拟无扫描组件</string>
+    <string name="prompt_eval_simulate_no_scanner_desc">开启后，拍摄时改用系统相机，与没有 ML Kit 扫描组件的设备相同（仅调试版）</string>
+    <string name="prompt_eval_log_sensitive_warning">[敏感] 日志可能含名片内容与个人信息，分享前请检查</string>
+    <string name="prompt_eval_model_ready">模型就绪: %1$s</string>
+    <string name="prompt_eval_model_init_failed">初始化模型失败: %1$s</string>
+    <string name="prompt_eval_toast_model_not_ready">Gemini Nano 模型尚未就绪，无法开始评估</string>
+    <string name="prompt_eval_status_loading">正在载入测试集...</string>
+    <string name="prompt_eval_status_no_cases">未在 assets 中找到测试集文件！</string>
+    <string name="prompt_eval_status_running">评估中: [%1$s] (%2$s) - %3$d/%4$d</string>
+    <string name="prompt_eval_status_done">评估完成！</string>
+    <string name="prompt_eval_entry_title">实验室: Gemini Nano 提示词评估</string>
+    <string name="prompt_eval_entry_desc">运行多组测试用例，对比中英文提示词、Few-shot 及上下文范围准确率</string>
+</resources>

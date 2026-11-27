@@ -1,0 +1,627 @@
+package com.tzangzen.meishiire.parser
+
+data class DeptTitleParseResult(
+    val department: String = "",
+    val titles: List<String> = emptyList()
+)
+
+object DeptTitleExtractor {
+
+    private val EN_HEAD_NOUN_SET: Set<String> by lazy {
+        OrgDictionaries.EN_TITLE_HEAD_NOUNS.map { it.lowercase() }.toSet()
+    }
+
+    private val EN_MODIFIER_SET: Set<String> by lazy {
+        OrgDictionaries.EN_TITLE_MODIFIERS.map { it.lowercase() }.toSet()
+    }
+
+    private val EN_FUNCTION_WORD_SET: Set<String> by lazy {
+        OrgDictionaries.EN_TITLE_FUNCTION_WORDS.map { it.lowercase() }.toSet()
+    }
+
+    private val EN_HIGH_RANK_HEAD_NOUNS = setOf(
+        "director", "officer", "president", "chief", "head", "vp", "evp", "svp", "gm",
+        "chairman", "chairwoman", "chairperson", "partner", "founder", "co-founder",
+        "owner", "principal", "controller", "treasurer", "superintendent",
+        "ceo", "coo", "cfo", "cto", "cio", "cmo", "cso", "cpo", "cro", "clo",
+        "chro", "ciso", "cdo", "cco", "cao"
+    )
+
+    // 纯职级/资历修饰词，不可能是英文部门名的开头词（排除 general / regional / technical / corporate / group / national / area / strategic / enterprise）
+    private val EN_RANK_ONLY_MODIFIER_SET = setOf(
+        "senior", "principal", "lead", "chief", "associate", "assistant",
+        "managing", "executive", "deputy", "vice", "junior", "staff",
+        "interim", "acting", "founding", "honorary", "visiting", "distinguished",
+        "sr.", "jr.", "sr", "jr"
+    )
+
+    private val EN_C_SUITE_ABBRS = setOf(
+        "CPO", "CRO", "CLO", "CHRO", "CISO", "CDO", "CCO", "CAO"
+    )
+
+    private val EN_OF_FOR_PREFIXES = listOf(
+        listOf("vice", "president"),
+        listOf("general", "manager"),
+        listOf("head"),
+        listOf("director"),
+        listOf("vp"),
+        listOf("manager"),
+        listOf("chief")
+    )
+
+    private val CJK_DEPT_KEYWORDS: List<String> by lazy {
+        (OrgDictionaries.DEPARTMENT_KEYWORDS.filter { kw -> kw.any { it.code >= 128 } } +
+            OrgDictionaries.ZH_DEPT_KEYWORDS)
+            .distinct()
+            .sortedByDescending { it.length }
+    }
+
+    private fun isEnglishLang(preferredLang: String): Boolean = preferredLang == "en"
+
+    private fun isChineseLang(preferredLang: String): Boolean =
+        preferredLang == "zh-CN" || preferredLang == "zh-TW"
+
+    data class ExtractedDeptTitleItem(
+        val item: IndexedLine,
+        val deptPart: String,
+        val titleList: List<String>,
+        val isLatinOnly: Boolean
+    )
+
+    fun extract(context: ParsingContext): DeptTitleParseResult {
+        val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
+        val extractedList = mutableListOf<ExtractedDeptTitleItem>()
+
+        for (item in context.getUnconsumedLines()) {
+            val text = item.norm
+            if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight)) {
+                continue
+            }
+
+            val parsed = parseDepartmentAndTitlesFromLine(text, context.preferredLang)
+            if (parsed != null) {
+                if (isAddressInterferenceLine(text, context.preferredLang)) {
+                    context.markConsumed(item.index)
+                    continue
+                }
+                val (deptPart, titleList) = parsed
+                val isLatinOnly = text.all { it.code < 128 }
+                extractedList.add(ExtractedDeptTitleItem(item, deptPart, titleList, isLatinOnly))
+            }
+        }
+
+        if (extractedList.isEmpty()) return DeptTitleParseResult("", emptyList())
+
+        // 区分 CJK 组与拉丁（英文）组
+        val cjkItems = extractedList.filter { !it.isLatinOnly }
+        val latinItems = extractedList.filter { it.isLatinOnly }
+
+        // 双语取舍：名片上同时存在 CJK 和英文部门/头衔时，按优先语言选取；若只有一组则保留原样
+        val targetItems = when {
+            context.preferredLang == "en" && latinItems.isNotEmpty() -> latinItems
+            context.preferredLang != "en" && cjkItems.isNotEmpty() -> cjkItems
+            cjkItems.isNotEmpty() -> cjkItems
+            else -> latinItems
+        }
+
+        var department = ""
+        val titles = mutableListOf<String>()
+
+        for (tItem in targetItems) {
+            if (tItem.deptPart.isNotEmpty()) {
+                if (department.isEmpty()) {
+                    department = tItem.deptPart
+                    context.recordSource("department", tItem.item.index)
+                } else if (!department.contains(tItem.deptPart)) {
+                    department = "$department ${tItem.deptPart}"
+                    context.recordSource("department", tItem.item.index)
+                }
+            }
+            for (t in tItem.titleList) {
+                if (t.isNotEmpty() && !titles.contains(t)) {
+                    titles.add(t)
+                    context.recordSource("title", tItem.item.index)
+                }
+            }
+        }
+
+        // 所有命中部门/头衔的行均标记为已消费
+        for (e in extractedList) {
+            context.markConsumed(e.item.index)
+        }
+
+        // A3(ii)：英文模式下职衔单独占一行且无部门时，尝试从紧邻的上一行或下一行识别部门
+        if (isEnglishLang(context.preferredLang) && department.isEmpty() && titles.isNotEmpty()) {
+            val adjacentDept = findAdjacentEnglishDepartment(context, targetItems, maxHeight)
+            if (adjacentDept != null) {
+                department = adjacentDept.norm.trim()
+                context.recordSource("department", adjacentDept.index)
+                context.markConsumed(adjacentDept.index)
+            }
+        }
+
+        return DeptTitleParseResult(department, titles)
+    }
+
+    private fun findAdjacentEnglishDepartment(
+        context: ParsingContext,
+        targetItems: List<ExtractedDeptTitleItem>,
+        maxHeight: Int
+    ): IndexedLine? {
+        val titleOnlyItem = targetItems.firstOrNull { it.deptPart.isEmpty() && it.titleList.isNotEmpty() }?.item
+            ?: return null
+        if (titleOnlyItem.height <= 0) return null
+
+        val sortedByTop = context.allLines.sortedWith(compareBy<IndexedLine> { it.top }.thenBy { it.left })
+        val pos = sortedByTop.indexOfFirst { it.index == titleOnlyItem.index }
+        if (pos < 0) return null
+
+        val candidates = listOfNotNull(
+            if (pos > 0) sortedByTop[pos - 1] else null,
+            if (pos + 1 < sortedByTop.size) sortedByTop[pos + 1] else null
+        )
+
+        for (cand in candidates) {
+            if (context.isConsumed(cand.index)) continue
+            if (cand.height <= 0 || cand.height > titleOnlyItem.height * 1.3) continue
+            val verticalGap = if (cand.top <= titleOnlyItem.top) {
+                (titleOnlyItem.top - cand.bottom).coerceAtLeast(0)
+            } else {
+                (cand.top - titleOnlyItem.bottom).coerceAtLeast(0)
+            }
+            if (verticalGap >= titleOnlyItem.height * 1.5) continue
+            if (!isEnglishDepartmentCandidate(cand.norm)) continue
+            if (isSingleWholeTitle(cand.norm, "en")) continue
+            if (NameExtractor.isLikelyStandalonePersonName(cand.norm, cand.height, maxHeight)) continue
+            return cand
+        }
+        return null
+    }
+
+    private val ADDRESS_UNIT_REGEX = Regex("""(?i)#\d+-\d+""")
+    private val ADDRESS_ROOM_REGEX = Regex("""\d{3,}室""")
+    private val ADDRESS_FLOOR_REGEX = Regex("""\d{1,3}[楼樓]""")
+
+    private fun isAddressInterferenceLine(line: String, preferredLang: String = "ja"): Boolean {
+        val clean = line.trim()
+        val hasAddressFeature = ADDRESS_UNIT_REGEX.containsMatchIn(clean) ||
+                ADDRESS_ROOM_REGEX.containsMatchIn(clean) ||
+                ADDRESS_FLOOR_REGEX.containsMatchIn(clean)
+        if (!hasAddressFeature) return false
+
+        val tokens = clean.split(Regex("""[\s|｜/／,、]+""")).filter { it.isNotEmpty() }
+        val hasTitle = tokens.any { isTitleToken(it, preferredLang) }
+        return !hasTitle
+    }
+
+    private fun trimSegmentDelimiters(s: String): String =
+        s.trim()
+            .trimStart('、', ',', '|', '｜', '丨', '/', '／', ':', '：')
+            .trimEnd('、', ',', '|', '｜', '丨', '/', '／', ':', '：')
+            .trim()
+
+    internal fun parseDepartmentAndTitlesFromLine(
+        rawLine: String,
+        preferredLang: String = "ja"
+    ): Pair<String, List<String>>? {
+        val line = rawLine.trim()
+            .trimStart('|', '｜', '丨')
+            .trim()
+            .trimEnd('、', ',', '|', '｜', '丨', '/', '／', ':', '：')
+            .trim()
+        if (line.isEmpty()) return null
+
+        // 支持管道符、斜杠、顿号、逗号混合切分部门与职务
+        if (Regex("""[|｜／/、,]""").containsMatchIn(line)) {
+            val parts = line.split(Regex("""[|｜／/、,]"""))
+                .map { trimSegmentDelimiters(it) }
+                .filter { it.isNotEmpty() }
+            if (parts.size >= 2) {
+                val foundTitles = mutableListOf<String>()
+                val foundDepts = mutableListOf<String>()
+                val remainingParts = mutableListOf<String>()
+                for (part in parts) {
+                    val subParsed = parseSegmentWithoutPipeSlash(part, preferredLang)
+                    if (subParsed != null) {
+                        val (subDept, subTitles) = subParsed
+                        if (subDept.isNotEmpty()) foundDepts.add(subDept)
+                        foundTitles.addAll(subTitles)
+                    } else {
+                        val matchedTitle = matchExactOrCompoundTitle(part, preferredLang)
+                        if (matchedTitle != null || isTitleToken(part, preferredLang)) {
+                            foundTitles.add(matchedTitle ?: part)
+                        } else {
+                            remainingParts.add(part)
+                        }
+                    }
+                }
+                if (isEnglishLang(preferredLang) && foundTitles.isNotEmpty()) {
+                    for (part in remainingParts) {
+                        if (isEnglishDepartmentCandidate(part)) {
+                            foundDepts.add(part)
+                        }
+                    }
+                }
+                if (foundTitles.isNotEmpty() || foundDepts.isNotEmpty()) {
+                    return Pair(foundDepts.joinToString(" "), foundTitles)
+                }
+            }
+        }
+
+        return parseSegmentWithoutPipeSlash(line, preferredLang)
+    }
+
+    private fun parseSegmentWithoutPipeSlash(
+        segment: String,
+        preferredLang: String
+    ): Pair<String, List<String>>? {
+        if (Regex("""\s+兼\s+|[・·･]""").containsMatchIn(segment)) {
+            val subParts = segment.split(Regex("""\s+兼\s+|[・·･]"""))
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (subParts.size >= 2) {
+                val parsedSubs = subParts.map { sub ->
+                    parseUnseparatedSegment(sub, preferredLang)
+                        ?: if (isTitleToken(sub, preferredLang)) Pair("", listOf(sub)) else null
+                }
+                // 必须全部分段都被识别为职衔、部门或部门+职位组合才返回，防止误拆中点复合部门与含中点姓名
+                if (parsedSubs.all { it != null }) {
+                    val foundDepts = mutableListOf<String>()
+                    val foundTitles = mutableListOf<String>()
+                    for (parsed in parsedSubs) {
+                        val (d, ts) = parsed!!
+                        if (d.isNotEmpty()) foundDepts.add(d)
+                        foundTitles.addAll(ts)
+                    }
+                    if (foundDepts.isNotEmpty() || foundTitles.isNotEmpty()) {
+                        return Pair(foundDepts.joinToString(" "), foundTitles)
+                    }
+                }
+            }
+        }
+
+        return parseUnseparatedSegment(segment, preferredLang)
+    }
+
+    private fun parseUnseparatedSegment(
+        line: String,
+        preferredLang: String
+    ): Pair<String, List<String>>? {
+        if (isEnglishLang(preferredLang)) {
+            return parseEnglishUnseparatedLine(line)
+        }
+
+        if (isExactKeywordTitle(line)) {
+            return Pair("", listOf(line))
+        }
+
+        val tokens = line.split(Regex("""\s+""")).map { it.trim() }.filter { it.isNotEmpty() }
+        if (tokens.size >= 2) {
+            if (tokens.all { isTitleToken(it, preferredLang) }) {
+                return Pair("", tokens)
+            }
+
+            var splitPos = tokens.size
+            while (splitPos > 0 && isTitleToken(tokens[splitPos - 1], preferredLang)) {
+                splitPos--
+            }
+            if (splitPos in 1 until tokens.size) {
+                val deptCandidate = tokens.subList(0, splitPos).joinToString(" ")
+                val titleCandidates = tokens.subList(splitPos, tokens.size)
+                if (isDepartmentPhrase(deptCandidate, preferredLang)) {
+                    return Pair(deptCandidate, titleCandidates)
+                }
+            }
+        }
+
+        val cjkSplit = splitCjkDeptAndTitle(line, preferredLang)
+        if (cjkSplit != null) {
+            return cjkSplit
+        }
+
+        if (isSingleWholeTitle(line, preferredLang)) {
+            return Pair("", listOf(line))
+        }
+
+        if (isDepartmentPhrase(line, preferredLang) && !isTitleToken(line, preferredLang)) {
+            return Pair(line, emptyList())
+        }
+
+        return null
+    }
+
+    /**
+     * CJK 无分隔"部门词尾+职位"切分：按 CJK_DEPT_KEYWORDS 由长到短找切分点，
+     * 要求关键词起始位置 idx >= 1，跳过 "部" 后接 "门/門" 的情形，
+     * 且前半为部门短语、后半为职衔时才切分。
+     */
+    private fun splitCjkDeptAndTitle(
+        clean: String,
+        preferredLang: String
+    ): Pair<String, List<String>>? {
+        for (kw in CJK_DEPT_KEYWORDS) {
+            var searchFrom = 1
+            while (searchFrom < clean.length) {
+                val idx = clean.indexOf(kw, searchFrom)
+                if (idx < 0) break
+                val splitIdx = idx + kw.length
+                if (splitIdx < clean.length) {
+                    val isBuBeforeMen = kw == "部" &&
+                        (clean[splitIdx] == '门' || clean[splitIdx] == '門')
+                    if (!isBuBeforeMen) {
+                        val deptPart = clean.substring(0, splitIdx).trim()
+                        val rawTitlePart = clean.substring(splitIdx).trim()
+                        // ST57：OCR 常把分隔符 "|" 读成 '1'/'l'/'I'；只对中文，且紧接汉字时先剥离再判职衔
+                        val titlePart = if (
+                            isChineseLang(preferredLang) &&
+                            rawTitlePart.length >= 2 &&
+                            (rawTitlePart[0] == '1' || rawTitlePart[0] == 'l' || rawTitlePart[0] == 'I') &&
+                            TextNormalizer.isHan(rawTitlePart[1])
+                        ) {
+                            rawTitlePart.substring(1)
+                        } else {
+                            rawTitlePart
+                        }
+                        if (deptPart.isNotEmpty() && titlePart.isNotEmpty() &&
+                            isDepartmentPhrase(deptPart, preferredLang) &&
+                            isTitleToken(titlePart, preferredLang)
+                        ) {
+                            return Pair(deptPart, listOf(titlePart))
+                        }
+                    }
+                }
+                searchFrom = idx + 1
+            }
+        }
+        return null
+    }
+
+    private fun parseEnglishUnseparatedLine(line: String): Pair<String, List<String>>? {
+        if (isExactKeywordTitle(line) || isEnglishTitlePhrase(line, strictModifiers = true)) {
+            return Pair("", listOf(line))
+        }
+
+        val tokens = line.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        var skippedFunctionalLead = false
+        if (tokens.size >= 2) {
+            // A1：按词从长到短试行尾多词短语，严格匹配 TITLE_KEYWORDS 或 A2 规则
+            for (startIdx in 1 until tokens.size) {
+                val titleCandidate = tokens.subList(startIdx, tokens.size).joinToString(" ")
+                // ST57：纯职级词（Senior 等）起头的尾部短语宽松匹配，中间的非修饰词（如 Solutions）不再迫使前导整段被当部门
+                val isRankLeadLooseTitle =
+                    tokens[startIdx].lowercase() in EN_RANK_ONLY_MODIFIER_SET &&
+                        isEnglishTitlePhrase(titleCandidate, strictModifiers = false)
+                if (isExactKeywordTitle(titleCandidate) ||
+                    isEnglishTitlePhrase(titleCandidate, strictModifiers = true) ||
+                    isRankLeadLooseTitle
+                ) {
+                    val deptTokens = tokens.subList(0, startIdx)
+                    val isFunctionalLeadSingleTitle =
+                        startIdx == tokens.size - 1 &&
+                            deptTokens.size in 1..3 &&
+                            deptTokens.all { it.lowercase() in EN_FUNCTION_WORD_SET } &&
+                            tokens.last().lowercase() !in EN_HIGH_RANK_HEAD_NOUNS
+                    if (isFunctionalLeadSingleTitle) {
+                        skippedFunctionalLead = true
+                        continue
+                    }
+                    // P6w-4：紧挨中心词的是功能词、前面另有真部门（如 "Finance Design Engineer"）：拆成 部门＋功能词＋中心词
+                    if (startIdx == tokens.size - 1 &&
+                        deptTokens.size >= 2 &&
+                        tokens[0].lowercase() !in EN_RANK_ONLY_MODIFIER_SET &&
+                        deptTokens.last().lowercase() in EN_FUNCTION_WORD_SET &&
+                        tokens.last().lowercase() !in EN_HIGH_RANK_HEAD_NOUNS &&
+                        deptTokens.dropLast(1).none { it.lowercase() in EN_MODIFIER_SET }
+                    ) {
+                        val leadDept = deptTokens.dropLast(1).joinToString(" ")
+                        if (isDepartmentPhrase(leadDept, "en") || isEnglishDepartmentCandidate(leadDept)) {
+                            return Pair(leadDept, listOf(deptTokens.last() + " " + tokens.last()))
+                        }
+                    }
+                    val deptCandidate = deptTokens.joinToString(" ")
+                    // P54：词典不认的 1 词前导 + 裸非高位中心词（如 "Harbor Engineer"）整行当职位，不拆作部门
+                    val isUnknownSingleLeadNonHighRank =
+                        startIdx == tokens.size - 1 &&
+                            deptTokens.size == 1 &&
+                            !isDepartmentPhrase(deptCandidate, "en") &&
+                            tokens.last().lowercase() !in EN_HIGH_RANK_HEAD_NOUNS
+                    if (isUnknownSingleLeadNonHighRank) {
+                        skippedFunctionalLead = true
+                        continue
+                    }
+                    val startsWithRankModifier = tokens[0].lowercase() in EN_RANK_ONLY_MODIFIER_SET
+                    if (!startsWithRankModifier &&
+                        (isDepartmentPhrase(deptCandidate, "en") || isEnglishDepartmentCandidate(deptCandidate))
+                    ) {
+                        return Pair(deptCandidate, listOf(titleCandidate))
+                    }
+                }
+            }
+        }
+
+        // 单独成行的整段职衔（如无分隔符的 "Senior Solutions Architect"）
+        if (isEnglishTitlePhrase(line, strictModifiers = false) || skippedFunctionalLead) {
+            return Pair("", listOf(line))
+        }
+
+        if (isDepartmentPhrase(line, "en") && !isTitleToken(line, "en")) {
+            return Pair(line, emptyList())
+        }
+
+        return null
+    }
+
+    private fun isExactKeywordTitle(clean: String): Boolean {
+        return OrgDictionaries.TITLE_KEYWORDS.any { kw ->
+            if (kw.all { it.code < 128 }) {
+                clean.equals(kw, ignoreCase = true)
+            } else {
+                clean == kw
+            }
+        }
+    }
+
+    internal fun isEnglishTitlePhrase(phrase: String, strictModifiers: Boolean = false): Boolean {
+        val clean = phrase.trim()
+        if (clean.isEmpty()) return false
+        if (clean.any { it.isDigit() } || clean.contains('@') || clean.contains('＠')) return false
+        if (!clean.all { it.code < 128 } || clean.none { it in 'A'..'Z' || it in 'a'..'z' }) return false
+        if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
+        if (ContactExtractor.hasEmailOrWebsite(clean)) return false
+
+        val words = clean.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        if (words.isEmpty() || words.size > 6) return false
+        val lowerWords = words.map { it.lowercase() }
+
+        var modStart = 0
+        while (modStart < lowerWords.size && lowerWords[modStart] in EN_MODIFIER_SET) {
+            val remaining = lowerWords.subList(modStart, lowerWords.size)
+            if (EN_OF_FOR_PREFIXES.any { pref -> remaining.size > pref.size + 1 && remaining.subList(0, pref.size) == pref }) {
+                break
+            }
+            modStart++
+        }
+        val afterMod = lowerWords.subList(modStart, lowerWords.size)
+        for (pref in EN_OF_FOR_PREFIXES) {
+            if (afterMod.size > pref.size + 1 && afterMod.subList(0, pref.size) == pref) {
+                val prep = afterMod[pref.size]
+                if (prep == "of" || prep == "for") {
+                    val nounPart = afterMod.subList(pref.size + 1, afterMod.size)
+                    if (nounPart.isNotEmpty() &&
+                        nounPart.any { w -> w.any { it in 'a'..'z' } } &&
+                        nounPart.last().any { it in 'a'..'z' }
+                    ) {
+                        return true
+                    }
+                }
+            }
+        }
+
+        if (lowerWords.size in 3..6 &&
+            lowerWords.first() == "chief" &&
+            lowerWords.last() == "officer" &&
+            lowerWords.subList(1, lowerWords.size - 1).all { w -> w.all { it in 'a'..'z' } }
+        ) {
+            return true
+        }
+        if (words.size == 1 && words[0] in EN_C_SUITE_ABBRS) {
+            return true
+        }
+
+        if (lowerWords.last() !in EN_HEAD_NOUN_SET) return false
+        if (!strictModifiers) return true
+
+        val prefixWords = lowerWords.dropLast(1)
+        return prefixWords.all { it in EN_MODIFIER_SET }
+    }
+
+    private fun isEnglishDepartmentCandidate(phrase: String): Boolean {
+        val clean = phrase.trim()
+        if (clean.isEmpty() || clean.length > 60) return false
+        if (clean.any { it.isDigit() } || clean.contains('@') || clean.contains('＠')) return false
+        if (!clean.all { it.code < 128 } || clean.none { it in 'A'..'Z' || it in 'a'..'z' }) return false
+        if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
+        if (ContactExtractor.hasEmailOrWebsite(clean)) return false
+        if (clean.contains("www.", ignoreCase = true) ||
+            clean.contains("http://", ignoreCase = true) ||
+            clean.contains("https://", ignoreCase = true)
+        ) return false
+        val words = clean.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        return words.size in 1..5
+    }
+
+    private fun isChineseTitleWord(text: String): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty() || clean.length > 10) return false
+        if (clean.any { it.isWhitespace() }) return false
+        if (!clean.any { TextNormalizer.isHan(it) }) return false
+        if (!clean.all { it.isLetter() }) return false
+        // 最长匹配解决部门词尾与职衔词尾冲突（如 办 vs 协办）；平手归部门
+        val deptLen = CJK_DEPT_KEYWORDS.filter { clean.endsWith(it) }.maxOfOrNull { it.length }
+        if (deptLen != null) {
+            val titleLen = OrgDictionaries.ZH_TITLE_SUFFIXES.filter { clean.endsWith(it) }.maxOfOrNull { it.length }
+            if (titleLen == null || titleLen <= deptLen) return false
+        }
+        return OrgDictionaries.ZH_TITLE_SUFFIXES.any { clean.endsWith(it) }
+    }
+
+    private fun isJaCompoundTitle(clean: String): Boolean {
+        if (clean.length !in 3..16) return false
+        if (!clean.all { TextNormalizer.isCjkOrKana(it) || it == 'ー' || it == '々' }) return false
+        if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
+        if (CJK_DEPT_KEYWORDS.any { clean.endsWith(it) }) return false
+        return OrgDictionaries.JA_BASE_TITLE_SUFFIXES.any { suffix ->
+            clean.endsWith(suffix) && clean.length > suffix.length
+        }
+    }
+
+    fun isSingleWholeTitle(text: String, preferredLang: String = "ja"): Boolean {
+        val clean = text.trim()
+        if (isExactKeywordTitle(clean)) return true
+        if (preferredLang == "ja" && isJaCompoundTitle(clean)) return true
+        if (isEnglishLang(preferredLang) && isEnglishTitlePhrase(clean, strictModifiers = false)) {
+            return true
+        }
+        if (isChineseLang(preferredLang) && isChineseTitleWord(clean)) {
+            return true
+        }
+        return false
+    }
+
+    private fun matchExactOrCompoundTitle(text: String, preferredLang: String = "ja"): String? {
+        val clean = text.trim().trimEnd('、', ',', '|', '/', ':', '：')
+        if (isSingleWholeTitle(clean, preferredLang)) return clean
+        // 支持类似 "董事长兼总经理" 复合职务
+        if (clean.contains("兼")) {
+            val subTitles = clean.split("兼").map { it.trim() }.filter { it.isNotEmpty() }
+            if (subTitles.size >= 2 && subTitles.all { isTitleToken(it, preferredLang) }) {
+                return clean
+            }
+        }
+        // 针对尾随 OCR 噪字匹配（如 "代表取締役社長術" -> 提取 "代表取締役社長"）
+        val prefixMatched = OrgDictionaries.TITLE_KEYWORDS
+            .filter { it.length >= 3 && clean.startsWith(it) }
+            .maxByOrNull { it.length }
+        if (prefixMatched != null) {
+            return prefixMatched
+        }
+        return null
+    }
+
+    private fun isTitleToken(token: String, preferredLang: String = "ja"): Boolean {
+        val clean = token.trim()
+        if (isSingleWholeTitle(clean, preferredLang)) return true
+        if (clean.endsWith("センター長") || clean.endsWith("研究所長") || clean.endsWith("室長") ||
+            clean.endsWith("局長") || clean.endsWith("支店長") || clean.endsWith("支社長") ||
+            clean.endsWith("工場長") || clean.endsWith("所長") || clean.endsWith("学長")
+        ) {
+            return true
+        }
+        return false
+    }
+
+    private val ZH_DEPT_ALNUM_SUFFIX_REGEX = Regex("""^(.*\p{IsHan})[A-Za-z0-9]{1,2}$""")
+
+    fun isDepartmentPhrase(text: String, preferredLang: String = "ja"): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty() || clean.length > 35) return false
+        if (isSingleWholeTitle(clean, preferredLang)) return false
+        for (kw in OrgDictionaries.DEPARTMENT_KEYWORDS) {
+            if (kw.all { it.code < 128 }) {
+                if (Regex("""(?i)\b${Regex.escape(kw)}\b""").containsMatchIn(clean)) return true
+            } else {
+                if (clean.endsWith(kw) || clean.contains("${kw} ") || clean == kw) return true
+            }
+        }
+        if (isChineseLang(preferredLang)) {
+            for (kw in OrgDictionaries.ZH_DEPT_KEYWORDS) {
+                if (clean.endsWith(kw) || clean.contains("${kw} ") || clean == kw) return true
+            }
+            val alnumMatch = ZH_DEPT_ALNUM_SUFFIX_REGEX.matchEntire(clean)
+            if (alnumMatch != null) {
+                return isDepartmentPhrase(alnumMatch.groupValues[1], preferredLang)
+            }
+        }
+        return false
+    }
+}

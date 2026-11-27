@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_ocr_title">Batch Card OCR Tool (SAF)</string>
+    <string name="batch_ocr_desc">Scale to 1600px max side, run built-in ML Kit OCR, and export OcrLine JSON with absolute coordinates.</string>
+    <string name="batch_ocr_btn_select_input">1. Select Card Image Folder</string>
+    <string name="batch_ocr_btn_select_output">2. Select JSON Export Folder</string>
+    <string name="batch_ocr_not_selected">Not selected</string>
+    <string name="batch_ocr_btn_start">Start Batch OCR &amp; Export</string>
+    <string name="batch_ocr_log_dir_resolve_failed">Failed to resolve DocumentFile directory</string>
+    <string name="batch_ocr_log_manifest_loaded">Loaded manifest.json, mappings: %1$d</string>
+    <string name="batch_ocr_log_manifest_parse_failed">Failed to parse manifest.json: %1$s</string>
+    <string name="batch_ocr_log_images_found">Images found: %1$d</string>
+    <string name="batch_ocr_log_decode_failed">[%1$d] Decode failed: %2$s</string>
+    <string name="batch_ocr_log_item_success">[%1$d/%2$d] Done: %3$s -> %4$d lines</string>
+    <string name="batch_ocr_log_item_error">[%1$d] Error: %2$s -> %3$s</string>
+    <string name="batch_ocr_log_done">Completed! Exported: %1$d / %2$d</string>
+</resources>

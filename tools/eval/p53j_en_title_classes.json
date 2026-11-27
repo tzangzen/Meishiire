@@ -1,0 +1,70 @@
+{
+  "func": [
+    "Sales",
+    "Design",
+    "Account",
+    "Support",
+    "Training",
+    "Audit",
+    "Testing",
+    "Process",
+    "Finance",
+    "Planning",
+    "Project",
+    "Program",
+    "Client",
+    "Content",
+    "Brand",
+    "Payroll"
+  ],
+  "funcEight": [
+    "Sales",
+    "Design",
+    "Account",
+    "Support",
+    "Training",
+    "Audit",
+    "Testing",
+    "Process"
+  ],
+  "funcNew": [
+    "Finance",
+    "Planning",
+    "Project",
+    "Program",
+    "Client",
+    "Content",
+    "Brand",
+    "Payroll"
+  ],
+  "level": [
+    "Area",
+    "Divisional",
+    "Trainee",
+    "Master",
+    "Senior Associate",
+    "Junior Associate",
+    "Associate Principal",
+    "Assistant Deputy",
+    "Senior Principal",
+    "Interim",
+    "Resident",
+    "Visiting"
+  ],
+  "heads": [
+    "Designer",
+    "Researcher",
+    "Editor",
+    "Producer",
+    "President",
+    "Head",
+    "Facilitator",
+    "Curator",
+    "Liaison",
+    "Dispatcher",
+    "Estimator",
+    "Archivist",
+    "Registrar",
+    "Surveyor"
+  ]
+}

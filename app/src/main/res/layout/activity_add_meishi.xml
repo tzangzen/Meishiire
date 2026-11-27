@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView android:id="@+id/rootLayoutAddMeishi" android:background="@color/md_theme_background" android:layout_height="match_parent" android:layout_width="match_parent" xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout android:layout_height="wrap_content" android:layout_width="match_parent" android:orientation="vertical" android:padding="16dp">
+
+        <TextView android:id="@+id/tvFormTitle" android:layout_height="wrap_content" android:layout_width="match_parent" android:paddingBottom="12dp" android:text="@string/title_add_card" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold"/>
+
+        <!-- 正反双面扫描与导入区域 -->
+        <LinearLayout android:baselineAligned="false" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:layout_width="match_parent" android:orientation="horizontal">
+
+            <!-- 正面控制卡 -->
+            <LinearLayout android:background="@color/card_bg" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:layout_width="0dp" android:orientation="vertical" android:padding="10dp">
+
+                <TextView android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:layout_width="match_parent" android:text="@string/section_front_side" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold"/>
+
+                <ImageView android:background="@color/image_placeholder_bg" android:id="@+id/ivFrontPreview" android:layout_height="110dp" android:layout_marginBottom="8dp" android:layout_width="match_parent" android:scaleType="fitCenter" android:visibility="gone"/>
+
+                <Button android:backgroundTint="@color/scan_button_bg" android:id="@+id/btnScanFront" android:layout_height="wrap_content" android:layout_width="match_parent" android:text="@string/btn_scan_side" android:textColor="@color/md_theme_onPrimary"/>
+
+                <Button android:id="@+id/btnImportFront" android:layout_height="wrap_content" android:layout_width="match_parent" android:text="@string/btn_import_side" android:textColor="@color/action_link" style="?attr/materialButtonOutlinedStyle"/>
+            </LinearLayout>
+
+            <!-- 背面控制卡 -->
+            <LinearLayout android:background="@color/card_bg" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:layout_width="0dp" android:orientation="vertical" android:padding="10dp">
+
+                <TextView android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:layout_width="match_parent" android:text="@string/section_back_side" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold"/>
+
+                <ImageView android:background="@color/image_placeholder_bg" android:id="@+id/ivBackPreview" android:layout_height="110dp" android:layout_marginBottom="8dp" android:layout_width="match_parent" android:scaleType="fitCenter" android:visibility="gone"/>
+
+                <Button android:backgroundTint="@color/scan_button_bg" android:id="@+id/btnScanBack" android:layout_height="wrap_content" android:layout_width="match_parent" android:text="@string/btn_scan_side" android:textColor="@color/md_theme_onPrimary"/>
+
+                <Button android:id="@+id/btnImportBack" android:layout_height="wrap_content" android:layout_width="match_parent" android:text="@string/btn_import_side" android:textColor="@color/action_link" style="?attr/materialButtonOutlinedStyle"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 解析引擎状态与对比栏 -->
+        <LinearLayout android:background="@color/card_bg" android:gravity="center_vertical" android:id="@+id/layoutParserBar" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:layout_width="match_parent" android:orientation="horizontal" android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:visibility="gone">
+
+            <TextView android:id="@+id/tvParserStatus" android:layout_height="wrap_content" android:layout_weight="1" android:layout_width="0dp" android:textColor="@color/text_secondary" android:textSize="13sp"/>
+
+            <Button android:id="@+id/btnCompareParsers" android:layout_height="wrap_content" android:layout_width="wrap_content" android:text="@string/btn_compare_parsers" android:textColor="@color/action_link" android:textSize="12sp" android:visibility="gone" style="?attr/materialButtonOutlinedStyle"/>
+        </LinearLayout>
+
+        <LinearLayout android:layout_height="wrap_content" android:layout_width="match_parent" android:orientation="horizontal">
+
+            <EditText android:hint="@string/hint_last_name" android:id="@+id/etLastName" android:inputType="textPersonName" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:layout_weight="1" android:layout_width="0dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+            <EditText android:hint="@string/hint_first_name" android:id="@+id/etFirstName" android:inputType="textPersonName" android:layout_height="wrap_content" android:layout_weight="1" android:layout_width="0dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvNameSplitHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:text="@string/hint_name_split_guess"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:orientation="horizontal">
+
+            <EditText android:hint="@string/hint_last_name_kana" android:id="@+id/etLastNameKana" android:inputType="textPersonName" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:layout_weight="1" android:layout_width="0dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+            <EditText android:hint="@string/hint_first_name_kana" android:id="@+id/etFirstNameKana" android:inputType="textPersonName" android:layout_height="wrap_content" android:layout_weight="1" android:layout_width="0dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+        </LinearLayout>
+
+        <EditText android:hint="@string/hint_company" android:id="@+id/etCompany" android:inputType="text" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_department" android:id="@+id/etDepartment" android:inputType="text" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:gravity="top|start" android:hint="@string/hint_title" android:id="@+id/etTitle" android:inputType="textMultiLine" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:minLines="2" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_phone_main" android:id="@+id/etPhoneMain" android:inputType="phone" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_phone_direct" android:id="@+id/etPhoneDirect" android:inputType="phone" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_phone_mobile" android:id="@+id/etPhoneMobile" android:inputType="phone" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_fax" android:id="@+id/etFax" android:inputType="phone" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_email" android:id="@+id/etEmail" android:inputType="textEmailAddress" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:hint="@string/hint_website" android:id="@+id/etWebsite" android:inputType="textUri" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:gravity="top|start" android:hint="@string/hint_address" android:id="@+id/etAddress" android:inputType="textMultiLine" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:minLines="2" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <EditText android:gravity="top|start" android:hint="@string/hint_notes" android:id="@+id/etNotes" android:inputType="textMultiLine" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:minLines="3" android:textColor="@color/text_primary" android:textColorHint="@color/text_hint"/>
+
+        <Button android:id="@+id/btnSave" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_width="match_parent" android:text="@string/btn_save_card"/>
+
+    
+</LinearLayout>
+</ScrollView>

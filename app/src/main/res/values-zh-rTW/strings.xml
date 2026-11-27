@@ -1,0 +1,690 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meishiire</string>
+    <string name="title_card_list">名片清單</string>
+    <string name="search_hint">搜尋姓名、假名、公司、職位或備註…</string>
+    <string name="empty_card_list">未找到符合的名片</string>
+    <string name="btn_add_card">新增名片</string>
+
+    <string name="title_add_card">新增名片</string>
+    <string name="title_edit_card">編輯名片</string>
+    <string name="section_front_side">正面</string>
+    <string name="section_back_side">背面</string>
+    <string name="btn_scan_side">拍攝</string>
+    <string name="btn_import_side">選擇圖片</string>
+    <string name="btn_view_front">正面</string>
+    <string name="btn_view_back">背面</string>
+
+    <string name="hint_last_name">姓（必填）</string>
+    <string name="hint_first_name">名</string>
+    <string name="hint_last_name_kana">姓（假名/讀音）</string>
+    <string name="hint_first_name_kana">名（假名/讀音）</string>
+    <string name="hint_company">公司名稱</string>
+    <string name="hint_department">所屬部門</string>
+    <string name="hint_title">職位 / 頭銜（支援換行輸入多個頭銜）</string>
+    <string name="hint_phone_main">電話（總機 / 代表）</string>
+    <string name="hint_phone_direct">電話（直通）</string>
+    <string name="hint_phone_mobile">電話（手機 / 携帯）</string>
+    <string name="hint_fax">傳真號碼 (FAX)</string>
+    <string name="hint_email">電子郵件</string>
+    <string name="hint_website">公司主頁 (URL)</string>
+    <string name="hint_address">公司地址（含郵遞區號）</string>
+    <string name="hint_notes">會面備註 / 備忘（其他辨識文字將自動歸入此處）</string>
+    <string name="btn_save_card">儲存名片</string>
+    <string name="btn_save_changes">儲存變更</string>
+
+    <string name="label_phone_main">電話（總機 / 代表）</string>
+    <string name="label_phone_direct">電話（直通）</string>
+    <string name="label_phone_mobile">電話（手機 / 携帯）</string>
+    <string name="label_fax">傳真號碼 (FAX)</string>
+    <string name="label_email">電子郵件</string>
+    <string name="label_website">公司主頁</string>
+    <string name="label_address">公司地址（含郵遞區號）</string>
+    <string name="label_notes">會面備註</string>
+    <string name="label_created_at">建立日期</string>
+
+    <string name="placeholder_not_filled">未填寫</string>
+    <string name="placeholder_no_notes">無備註</string>
+    <string name="placeholder_not_recorded">未記錄</string>
+    <string name="placeholder_no_company">未填寫公司</string>
+    <string name="placeholder_no_role">未填寫部門/職位</string>
+
+    <string name="btn_edit">編輯名片</string>
+    <string name="btn_delete">刪除名片</string>
+    <string name="dialog_delete_title">確認刪除</string>
+    <string name="dialog_delete_message">確定要刪除這張名片嗎？刪除後無法復原。</string>
+    <string name="dialog_btn_delete">刪除</string>
+    <string name="dialog_btn_cancel">取消</string>
+
+    <string name="toast_input_last_name">請輸入姓氏</string>
+    <string name="toast_card_saved">名片已儲存</string>
+    <string name="toast_card_updated">名片已更新</string>
+    <string name="toast_card_deleted">名片已刪除</string>
+    <string name="toast_camera_error">無法啟動相機: %s</string>
+    <string name="toast_scanner_fallback">文件掃描器暫不可用，已切換為一般拍照</string>
+    <string name="toast_ocr_running">正在辨識名片文字…</string>
+    <string name="toast_ocr_empty">未辨識到清晰文字，請手動輸入或重新拍攝。</string>
+    <string name="toast_ocr_done">規則解析已完成。</string>
+    <string name="toast_ocr_failed">文字辨識失敗: %s</string>
+    <string name="toast_image_read_failed">讀取圖片失敗: %s</string>
+    <string name="toast_cannot_open_url">無法打開該網址</string>
+    <string name="chooser_send_email">選擇郵件應用程式</string>
+
+    <string name="title_settings">設定</string>
+    <string name="settings_section_theme">外觀主題</string>
+    <string name="settings_theme_system">依照系統設定</string>
+    <string name="settings_theme_light">淺色模式</string>
+    <string name="settings_theme_dark">深色模式</string>
+
+    <string name="settings_section_language">顯示語言</string>
+    <string name="settings_lang_system">依照系統設定</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ja">日本語</string>
+    <string name="settings_lang_zh_hans">简体中文</string>
+    <string name="settings_lang_zh_hant">繁體中文</string>
+
+    <string name="settings_section_parser">預設名片解析引擎</string>
+    <string name="settings_parser_ai">優先使用本機AI (AICore / Gemini Nano)</string>
+    <string name="settings_parser_rule">僅使用規則解析</string>
+
+    <string name="status_parser_rule">目前：使用規則解析結果</string>
+    <string name="status_parser_ai_running">目前：已填入規則結果，本機AI正在解析…</string>
+    <string name="status_parser_ai_applied">目前：已套用本機AI解析結果</string>
+    <string name="status_parser_ai_ready_manual">本機AI已就緒（因您已手動修改表單，未自動覆蓋）</string>
+    <string name="btn_compare_parsers">對比 規則 vs AI</string>
+
+    <string name="toast_ai_unavailable">目前裝置不支援本機AI，已自動降級為規則解析。</string>
+    <string name="toast_ai_downloading">本機AI模型尚未下載完成，本次已降級為規則解析（背景準備模型中）。</string>
+    <string name="toast_ai_fallback">本機AI解析未傳回有效結構，已保留規則解析結果。</string>
+    <string name="toast_ai_done_applied">已更新為本機AI解析結果。</string>
+    <string name="toast_ai_done_manual_protect">本機AI解析完成。偵測到您已手動修改表單，請點擊「對比 規則 vs AI」檢視或選擇套用。</string>
+
+    <string name="dialog_compare_title">規則解析 vs 本機AI對比</string>
+    <string name="dialog_compare_btn_use_rule">採用規則結果</string>
+    <string name="dialog_compare_btn_use_ai">採用 AI 結果</string>
+    <string name="compare_col_field">欄位</string>
+    <string name="compare_col_rule">規則解析</string>
+    <string name="compare_col_ai">本機AI</string>
+<string name="menu_sort">排序方式</string>
+    <string name="sort_by_created_at">建立時間（最新優先）</string>
+    <string name="sort_by_company">公司名稱</string>
+    <string name="sort_by_name_reading">姓名讀音（五十音/拼音）</string>
+<string name="dialog_duplicate_title">發現疑似重複名片</string>
+        <string name="dialog_duplicate_message">偵測到系統中已有高度相似的名片。
+
+符合項目:
+%1$s
+
+現有名片資訊:
+• 姓名: %2$s
+• 公司: %3$s
+• 職位: %4$s
+• 電子郵件: %5$s
+• 電話: %6$s
+
+請選擇處理方式:</string>
+    <string name="dialog_btn_merge">合併並更新</string>
+    <string name="dialog_btn_keep_both">作為獨立名片保留</string>
+    <string name="dialog_btn_discard">放棄</string>
+    <string name="toast_card_merged">名片已合併並更新</string>
+    <string name="dup_reason_email">電子郵件一致</string>
+    <string name="dup_reason_personal_phone">手機/直通電話一致</string>
+    <string name="dup_reason_name">姓名一致</string>
+    <string name="dup_reason_company">公司名稱一致</string>
+    <string name="dup_reason_main_phone">總機電話一致</string>
+    <string name="merge_history_tag">[%1$s 合併更新] 原資訊變更前為: %2$s</string>
+<string name="btn_import_csv">匯入 CSV</string>
+    <string name="title_csv_mapping">CSV 欄位對應設定</string>
+    <string name="subtitle_csv_mapping">請核對 CSV 欄位名稱與名片項目的對應關係</string>
+    <string name="csv_col_none">-- 不匯入此欄位 --</string>
+    <string name="csv_target_full_name">姓名</string>
+    <string name="csv_toast_name_required">請先將某一欄對應到「姓」或「姓名」再匯入</string>
+    <string name="csv_col_preview">資料範例: %1$s</string>
+    <string name="btn_start_import">開始匯入</string>
+    <string name="csv_mapping_guide">請確認 CSV 檔案的各欄位應儲存至名片的哪個具體項目</string>
+    <string name="csv_col_arrow">存入：</string>
+    <string name="dialog_btn_done">完成</string>
+    <string name="csv_progress_title">正在匯入 CSV</string>
+    <string name="csv_progress_message">正在處理第 %1$d 列...</string>
+    <string name="csv_batch_dup_title">後續重複名片處理策略</string>
+    <string name="csv_batch_dup_message">偵測到 "%1$s" 可能重複。後續遇到重複項目時，您希望如何處理？</string>
+    <string name="csv_batch_opt_ask">逐筆確認（每次詢問）</string>
+    <string name="csv_batch_opt_merge_all">全部合併並更新</string>
+    <string name="csv_batch_opt_keep_all">全部保留為獨立新名片</string>
+    <string name="csv_batch_opt_skip_all">全部略過（放棄）</string>
+    <string name="csv_result_title">匯入完成</string>
+    <string name="csv_result_message">匯入結果統計：
+• 成功新增: %1$d 筆
+• 合併更新: %2$d 筆
+• 重複略過: %3$d 筆
+• 無效格式略過: %4$d 筆</string>
+    <string name="toast_csv_read_failed">讀取 CSV 檔案失敗: %1$s</string>
+    <string name="toast_csv_empty">CSV 檔案中沒有可讀取的有效資料</string>
+    <string name="pref_category_data">資料管理</string>
+    <string name="pref_import_csv_summary">從外部 CSV 檔案批次匯入名片</string>
+    <string name="pref_theme_title">外觀與主題</string>
+    <string name="pref_language_title">顯示語言</string>
+    <string name="pref_category_language">語言</string>
+    <string name="pref_display_language_title">顯示語言</string>
+    <string name="pref_parser_strategy_title">AI 解析引擎</string>
+    <string name="theme_mode_system">跟隨系統</string>
+    <string name="theme_mode_light">淺色模式</string>
+    <string name="theme_mode_dark">深色模式</string>
+    <string name="lang_system">跟隨系統</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_zh_hans">簡體中文</string>
+    <string name="lang_zh_hant">繁體中文</string>
+    <string name="pref_btn_create_backup">建立完整備份</string>
+    <string name="pref_create_backup_summary">將名片資料與原圖照片整體打包為 ZIP 檔案儲存或分享</string>
+    <string name="pref_btn_restore_backup">從備份還原</string>
+    <string name="pref_restore_backup_summary">從 ZIP 備份包中還原名片記錄與相片</string>
+    <string name="backup_share_title">儲存或分享名片備份</string>
+    <string name="backup_success_toast">備份建立成功（共 %1$d 張名片）</string>
+    <string name="backup_fail_toast">建立備份失敗: %1$s</string>
+    <string name="restore_version_too_new">此備份來自更高版本的應用程式（資料庫版本: %1$d，備份格式版本: %2$d）。
+目前版本（資料庫版本: %3$d，備份格式版本: %4$d）無法向下相容還原，請先更新應用程式。</string>
+    <string name="restore_dialog_title">從備份檔案還原</string>
+    <string name="restore_dialog_message">備份檔案資訊:
+• 建立時間: %1$s
+• 名片數量: %2$d 張
+
+請選擇還原模式:
+• 覆蓋還原: 清空目前所有名片與相片，完整還原為備份狀態。
+• 合併還原: 保留現有資料，將備份資料合併（遇到重複項目時進行判定）。</string>
+    <string name="restore_btn_overwrite">覆蓋現有資料</string>
+    <string name="restore_btn_merge">合併至現有資料</string>
+    <string name="restore_overwrite_confirm_title">確認覆蓋現有資料</string>
+    <string name="restore_overwrite_confirm_message">系統將清空目前所有名片和相片。系統已在快取中建立暫時快照以供還原。確認繼續覆蓋嗎？</string>
+    <string name="restore_success_title">還原完成</string>
+    <string name="restore_success_message">還原結果統計:
+• 成功新增: %1$d 筆
+• 合併更新: %2$d 筆
+• 略過筆數: %3$d 筆
+• 相片還原: %4$d 張</string>
+    <string name="restore_failed_rollback">還原過程發生異常，已安全復原交易並維持原狀。您的現有資料未受影響。
+錯誤詳細資訊: %1$s</string>
+    <string name="label_tags">標籤</string>
+    <string name="hint_tags">新增標籤（按 Enter 確認）</string>
+    <string name="filter_all">全部</string>
+    <string name="tag_already_exists">標籤已存在</string>
+    <string name="title_meeting_memos">會面記錄</string>
+    <string name="btn_add_memo">+ 新增記錄</string>
+    <string name="hint_meeting_date">會面日期</string>
+    <string name="hint_meeting_location">會面地點（如：辦公室、Zoom）</string>
+    <string name="hint_meeting_notes">會談紀要 / 討論重點</string>
+    <string name="hint_meeting_follow_up">後續待辦事項</string>
+    <string name="dialog_add_memo_title">新增會面記錄</string>
+    <string name="dialog_edit_memo_title">編輯會面記錄</string>
+    <string name="toast_memo_saved">會面記錄已儲存</string>
+    <string name="toast_memo_deleted">記錄已刪除</string>
+    <string name="placeholder_no_memos">暫無會面記錄</string>
+    <string name="dialog_delete_memo_title">刪除會面記錄</string>
+    <string name="dialog_delete_memo_msg">確定要刪除此筆會面記錄嗎？</string>
+    <string name="label_follow_up">待辦：</string>
+    <string name="title_related_meishi">關聯人脈</string>
+    <string name="btn_add_relation">+ 新增關聯</string>
+    <string name="placeholder_no_relations">暫無關聯人脈</string>
+    <string name="dialog_add_relation_title">新增人脈關聯</string>
+    <string name="hint_select_target_meishi">選擇目標名片</string>
+    <string name="hint_relation_type">關係類型（如：介紹人、同事、業務合作）</string>
+    <string name="dialog_delete_relation_title">解除關聯</string>
+    <string name="dialog_delete_relation_msg">確定要解除與此名片的關聯嗎？</string>
+    <string name="toast_relation_saved">已建立關聯</string>
+    <string name="toast_relation_deleted">關聯已解除</string>
+    <string name="toast_select_target_required">請選擇要關聯的名片</string>
+    <string name="btn_save_to_contacts">存入系統通訊錄</string>
+    <string name="toast_no_map_app">找不到可用的地圖應用程式</string>
+    <string name="toast_no_contacts_app">找不到可用的通訊錄應用程式</string>
+    <string name="pref_biometric_lock_title">應用程式鎖</string>
+    <string name="pref_biometric_lock_summary">開啟時需透過指紋、面容或螢幕鎖定（PIN、圖形、密碼）驗證</string>
+    <string name="biometric_prompt_title">身份驗證</string>
+    <string name="biometric_prompt_subtitle">請驗證生物特徵或裝置密碼以繼續</string>
+    <string name="biometric_error_no_hardware">目前裝置不支援生物辨識硬體</string>
+    <string name="biometric_error_hw_unavailable">生物辨識硬體目前無法使用</string>
+    <string name="biometric_error_none_enrolled">裝置尚未設定螢幕鎖定或錄入生物辨識，請先在系統設定中設定螢幕鎖定或生物辨識</string>
+    <string name="biometric_auth_failed">驗證未通過，請重試</string>
+    <string name="biometric_cancel_app_exit">未通過身份驗證，已結束應用程式</string>
+    <string name="action_share_vcard">分享 vCard (.vcf)</string>
+    <string name="action_show_qrcode">名片 QR Code</string>
+    <string name="dialog_qrcode_title">名片 QR Code</string>
+    <string name="dialog_qrcode_hint">其他手機使用相機或通訊錄應用程式掃描即可存入聯絡人</string>
+    <string name="toast_vcard_share_error">產生 vCard 失敗</string>
+    <string name="pref_export_csv_title">匯出全部名片為 CSV</string>
+    <string name="pref_export_csv_summary">匯出標準 CSV 檔案（支援重新匯入與 Excel 開啟）</string>
+    <string name="toast_export_csv_success">名片已成功匯出（共 %1$d 張）</string>
+    <string name="toast_export_csv_failed">匯出 CSV 失敗</string>
+    <string name="toast_export_csv_empty">暫無可匯出的名片資料</string>
+    <string name="hint_name_split_guess">姓名的拆分是推測，請確認</string>
+    <string name="compare_src_rule">規則</string>
+    <string name="compare_src_ai">AI</string>
+    <string name="action_search">搜尋</string>
+    <string name="action_clear_search">清除搜尋</string>
+
+    
+    <string name="batch_selected_count">已選取 %1$d 項</string>
+    <string name="batch_select_all">全選</string>
+    <string name="batch_deselect_all">取消全選</string>
+    <string name="batch_close">結束選取</string>
+    <string name="batch_export_csv">匯出為 CSV</string>
+    <string name="batch_export_zip">匯出為 ZIP</string>
+    <string name="batch_delete">批次刪除</string>
+    <string name="batch_delete_dialog_title">刪除所選名片</string>
+    <string name="batch_delete_dialog_message">確定要刪除所選的 %1$d 張名片嗎？此操作無法撤銷。建議在此之前先匯出備份。</string>
+    <string name="batch_delete_dialog_confirm">刪除</string>
+    <string name="batch_delete_success">已刪除 %1$d 張名片</string>
+    <string name="batch_delete_failed">刪除失敗，已全部回復</string>
+    <string name="batch_exporting_title">正在匯出...</string>
+    <string name="batch_export_csv_success">已成功匯出 %1$d 張名片至 CSV</string>
+    <string name="batch_export_zip_success">已成功匯出 %1$d 張名片至 ZIP</string>
+
+    <string name="common_menu">選單</string>
+    <string name="batch_export_failed">匯出失敗: %s</string>
+    <string name="menu_export">匯出</string>
+    
+    <string name="menu_save_to_photos">儲存至相簿</string>
+    <string name="menu_copy_image">複製圖片</string>
+    <string name="menu_re_recognize">重新辨識</string>
+    <string name="toast_save_photo_success">已儲存至相簿</string>
+    <string name="toast_save_photo_failed">儲存圖片失敗</string>
+    <string name="toast_copy_image_success">已複製到剪貼簿</string>
+    <string name="toast_re_recognize_no_diff">重新辨識完畢：內容與現有資料一致，無變更</string>
+    <string name="toast_re_recognize_failed">重新辨識失敗</string>
+    <string name="dialog_re_recognize_title">重新辨識結果對比</string>
+    <string name="dialog_re_recognize_msg">請勾選欲套用的欄位，未勾選之項目將維持原樣不變。</string>
+    <string name="dialog_re_recognize_apply">套用選取項目</string>
+    <string name="label_current_value">現有: %1$s</string>
+    <string name="label_new_value">新值: %1$s</string>
+    <string name="field_name">姓名</string>
+    <string name="field_company">公司名稱</string>
+    <string name="field_role">職稱/部門</string>
+    <string name="field_phone_main">代表電話</string>
+    <string name="field_phone_direct">直通電話</string>
+    <string name="field_phone_mobile">手機號碼</string>
+    <string name="field_fax">傳真</string>
+    <string name="field_email">電子郵件</string>
+    <string name="field_website">網址</string>
+    <string name="field_address">地址</string>
+    <string name="title_card_detail">名片詳情</string>
+    <string name="title_section_tags">標籤</string>
+    <string name="placeholder_no_tags">暫無標籤</string>
+    <string name="dialog_add_tag_title">新增標籤</string>
+    <string name="dialog_add_tag_hint">輸入標籤名稱</string>
+    <string name="toast_tag_added">標籤已新增</string>
+    <string name="toast_tag_deleted">標籤已移除</string>
+    <string name="toast_tag_empty">標籤不能為空</string>
+
+    <string name="pref_external_ai_summary">接入雲端大模型進行進階名片解析</string>
+    <string name="badge_coming_soon">即將推出</string>
+
+    
+    <string name="pref_biometric_timeout_title">重新驗證時間</string>
+    <string name="pref_biometric_timeout_summary">離開應用程式後的重新鎖定時間</string>
+    <string name="biometric_timeout_immediately">立即</string>
+    <string name="biometric_timeout_1m">1分鐘後</string>
+    <string name="biometric_timeout_5m">5分鐘後</string>
+    <string name="biometric_timeout_15m">15分鐘後</string>
+    <string name="biometric_timeout_1h">1小時後</string>
+
+    
+    <string name="pref_category_about">關於</string>
+    <string name="pref_about_app_id">應用程式 ID</string>
+    <string name="pref_about_version">版本</string>
+    <string name="action_copy_image">複製圖片</string>
+    <string name="action_save_image">儲存至相簿</string>
+
+    <string name="dup_title_suspected">疑似重複</string>
+    <string name="dup_progress_format">%1$d / %2$d</string>
+    <string name="dup_reasons_header">判定為重複的理由</string>
+    <string name="dup_reason_phone_val">電話號碼相同：%1$s</string>
+    <string name="dup_reason_email_val">電子郵件相同：%1$s</string>
+    <string name="dup_reason_name_val">姓名相同：%1$s</string>
+    <string name="dup_warn_name_only">只有姓名相同。公司、電話、電子郵件皆不同，較可能是不同的人，因此不會自動合併。</string>
+    <string name="dup_tag_existing">已有名片</string>
+    <string name="dup_tag_incoming">正在匯入</string>
+    <string name="dup_tag_backup">備份中的名片</string>
+    <string name="dup_tag_new_card">新增儲存的名片</string>
+    <string name="dup_entry_date_format">%1$s 建立</string>
+    <string name="dup_csv_row_format">CSV 第 %1$d 列</string>
+    <string name="dup_csv_row_no_scan">CSV 第 %1$d 列（無掃描圖）</string>
+
+    <string name="dup_pick_existing">用已有</string>
+    <string name="dup_pick_incoming">用匯入</string>
+    <string name="dup_hint_incoming_empty">匯入的名片中沒有此項目，保留已有的</string>
+    <string name="dup_hint_existing_empty">已有的名片中此項目為空，將補上</string>
+    <string name="dup_hint_existing_more_complete">已有的更完整</string>
+    <string name="dup_hint_incoming_more_complete">匯入的更完整</string>
+    <string name="dup_hint_different_default_incoming">寫法不同，預設使用匯入的</string>
+
+    <string name="dup_same_fields_summary">相同的 %1$d 項</string>
+    <string name="dup_same_fields_expand">展開</string>
+    <string name="dup_same_fields_collapse">收起</string>
+
+    <string name="dup_apply_to_rest">對剩餘的 %1$d 筆疑似重複也這樣處理</string>
+    <string name="dup_apply_to_rest_sub">只有姓名相同的不包含在內，仍會逐筆詢問</string>
+
+    <string name="dup_btn_merge_with_count">合併（更新 %1$d 項）</string>
+    <string name="dup_btn_merge_no_update">合併（沒有需要更新的項）</string>
+    <string name="dup_btn_merge_ask">合併…</string>
+    <string name="dup_btn_keep_both">保留兩張</string>
+    <string name="dup_btn_skip">略過這張</string>
+    <string name="dup_name_only_merge_hint">點擊「合併…」後才會出現逐項選擇</string>
+
+    <string name="dup_abort_title">中止匯入？</string>
+    <string name="dup_abort_message">已處理 %1$d 筆，未處理的 %2$d 筆名片將不會匯入。已處理的內容將被保留，此操作無法復原。</string>
+    <string name="dup_abort_btn_continue">繼續匯入</string>
+    <string name="dup_abort_btn_abort">中止</string>
+
+    
+    <string name="dup_summary_title">匯入完成</string>
+    <string name="dup_summary_total_sub">共 %1$d 筆</string>
+    <string name="dup_summary_processed_header">已處理 %1$d 筆</string>
+    <string name="dup_summary_item_added">新增</string>
+    <string name="dup_summary_item_added_sub">未發現重複</string>
+    <string name="dup_summary_item_merged">合併</string>
+    <string name="dup_summary_item_kept_both">保留兩張</string>
+    <string name="dup_summary_item_skipped">略過</string>
+    <string name="dup_summary_merged_details">%1$s：更新了 %2$s</string>
+    <string name="dup_summary_overflow_format">等 %1$d 筆</string>
+    <string name="dup_summary_btn_done">完成</string>
+    <string name="dup_summary_btn_view_new">查看新增的 %1$d 張名片</string>
+
+    <string name="field_full_name">姓名</string>
+    <string name="field_kana">讀音</string>
+    <string name="field_department">部門</string>
+    <string name="field_title">頭銜</string>
+
+    <string name="pref_about_privacy_policy">隱私權政策</string>
+    <string name="pref_about_licenses">開放原始碼授權</string>
+    <string name="pref_about_feedback">意見回饋</string>
+    <string name="feedback_email_subject">Meishiire 回饋 (版本 %1$s)</string>
+    <string name="feedback_email_body_template">應用程式版本: %1$s
+系統版本: %2$s
+裝置型號: %3$s
+介面語言: %4$s
+
+
+[如果是當機問題，請在此處貼上當機記錄]</string>
+    <string name="feedback_no_client_title">未偵測到郵件應用程式</string>
+    <string name="feedback_no_client_message">無法在裝置上找到可用的郵件客戶端。請將意見傳送至：
+%1$s</string>
+    <string name="action_copy_email">複製電子郵件地址</string>
+    <string name="toast_email_copied">電子郵件地址已複製到剪貼簿</string>
+    <string name="licenses_title">開放原始碼授權</string>
+
+    
+    <string name="pref_ai_direct_image_title">本機AI直接讀取圖像</string>
+    <string name="pref_ai_direct_image_summary">跳過本機 OCR，由本機AI直接看圖填表；速度較慢，僅部分機型可用；結果會與 OCR 對照校驗。詳情請參照<annotation link="on_device">此處</annotation>。</string>
+    <string name="pref_ai_direct_image_unavailable_reason">目前裝置不支援影像多模態輸入或模型尚未就緒</string>
+    <string name="progress_ai_direct_reading">正在由本機AI分析名片圖像…</string>
+    <string name="toast_ai_direct_fallback">AI 影像分析失敗或不可用，已回退至本機 OCR 與規則解析</string>
+    <string name="btn_cancel">取消</string>
+    
+    <string name="pref_card_language_title">優先識別語言</string>
+    <string name="pref_card_language_summary">用於名片文字識別習慣及字形展示</string>
+    <string name="card_lang_ja">日文</string>
+    <string name="card_lang_zh_cn">簡體中文</string>
+    <string name="card_lang_zh_tw">繁體中文</string>
+    <string name="card_lang_en">英文</string>
+    <string name="menu_change_lang_re_recognize">更換該名片語言後重新辨識</string>
+    <string name="dialog_select_card_lang_title">選擇辨識語言</string>
+    <string name="dialog_re_recognizing_title">正在重新辨識…</string>
+    <string name="btn_re_recognize_confirm">重新辨識</string>
+    <string name="title_external_gemini">連接 Gemini API</string>
+    <string name="external_gemini_info">辨識順序為：Gemini API、本機AI、規則解析，取已開啟的前兩個做對比。
+API 連動的規格與詳細設定說明請參照
+<annotation link="gemini_api">此處 ↗</annotation></string>
+    <string name="pref_use_external_gemini_title">使用 Gemini API</string>
+    <string name="pref_use_external_gemini_summary_disabled">需先儲存有效的 API 金鑰方可開啟</string>
+    <string name="pref_use_external_gemini_summary_enabled">已啟用 Gemini API 輔助解析</string>
+    <string name="gemini_api_key_card_title">Gemini API 金鑰</string>
+    <string name="gemini_api_key_hint">在此貼上 API 金鑰</string>
+    <string name="gemini_api_key_security_notice">金鑰透過系統硬體 Keystore 加密儲存，不備份、不上報。</string>
+    <string name="btn_save_key">儲存金鑰</string>
+    <string name="btn_replace_key">替換金鑰</string>
+    <string name="btn_delete_key">刪除</string>
+    <string name="key_status_saved">已儲存</string>
+    <string name="toast_key_saved">API 金鑰已加密儲存</string>
+    <string name="toast_key_empty">API 金鑰不能為空</string>
+    <string name="toast_key_deleted">API 金鑰已刪除</string>
+    <string name="dialog_delete_key_title">刪除 API 金鑰</string>
+    <string name="dialog_delete_key_msg">確定要刪除該 API 金鑰嗎？外接 Gemini 功能將同步關閉。</string>
+    <string name="dialog_enable_gemini_title">使用 Gemini API 金鑰前，請先瞭解</string>
+    <string name="dialog_enable_gemini_msg">開啟後，名片的影像及辨識出的文字，會發送到 Google 的伺服器進行辨識。\n\n若你使用的是免費額度的金鑰，依 Google 目前公布的條款，發送的內容可能會被用於改進 Google 的產品，並可能由人工審核人員閱讀。名片上有他人的姓名、電話、電子郵件等個人資訊，請審慎使用。\n\n建議使用已開通付費的金鑰。依 Google 目前公布的條款，付費服務發送的內容不會被用於改進其產品。不同地區適用的條款可能有所不同，請以 Google 的最新條款為準。\n\n請遵守 Google 的條款：Gemini API 適用於業務用途；如在歐洲經濟區、瑞士或英國使用，請使用已開通付費的金鑰。\n\n關閉此功能後，app 不會再向外發送任何內容。</string>
+    <string name="btn_enable_gemini_confirm">我已瞭解，開啟</string>
+    <string name="pref_external_ai_status_on">已啟用</string>
+    <string name="pref_external_ai_status_saved">已儲存金鑰（未啟用）</string>
+    <string name="pref_external_ai_status_unset">未設定</string>
+    <string name="pref_gemini_model_title">模型選擇</string>
+    <string name="pref_gemini_model_custom_hint">例如: gemini-2.5-flash-lite</string>
+    <string name="btn_test_connection">測試連線</string>
+    <string name="gemini_model_2_5_lite">Gemini 2.5 Flash Lite（推薦）</string>
+    <string name="gemini_model_3_1_lite">Gemini 3.1 Flash Lite</string>
+    <string name="gemini_model_3_5_lite">Gemini 3.5 Flash Lite</string>
+    <string name="gemini_model_custom">自訂模型…</string>
+    <string name="toast_key_missing_cannot_enable">啟用外部 Gemini 前請先儲存有效的 API 金鑰。</string>
+    <string name="toast_test_connection_success">連線測試成功！</string>
+    <string name="toast_test_connection_failed">連線測試失敗: %1$s</string>
+    <string name="gemini_err_invalid_key">API 金鑰無效或已過期。</string>
+    <string name="gemini_err_quota">調用配額已用罄或請求過於頻繁。</string>
+    <string name="gemini_err_network">網路不可用，請檢查網路連線。</string>
+    <string name="gemini_err_timeout">請求逾時，請稍後重試。</string>
+    <string name="gemini_err_safety">內容被 Gemini 安全政策攔截。</string>
+    <string name="gemini_err_secure_connection">無法建立安全連線，請檢查網路、系統時間或代理設定。</string>
+    <string name="gemini_err_server">Gemini 伺服器錯誤，請稍後重試。</string>
+    <string name="gemini_err_parse">伺服器回應無法解析。</string>
+    <string name="gemini_err_unknown">發生未知的網路錯誤。</string>
+    <string name="pref_recognition_methods_title">辨識方式</string>
+    <string name="recognition_methods_info">辨識順序為外接 AI、本機AI、規則，取已開啟的前兩個做對比。</string>
+    <string name="gemini_api_key_unavailable">金鑰不可用</string>
+    <string name="pref_rule_parser_title">規則解析</string>
+    <string name="pref_rule_parser_summary">離線規則與詞典拆分</string>
+    <string name="pref_rule_parser_always_on">始終開啟</string>
+    <string name="method_external_gemini">外接 %1$s</string>
+    <string name="method_local_ai">本機AI</string>
+    <string name="method_rules">規則</string>
+    <string name="status_parser_applied_format">目前套用：%s</string>
+    <string name="btn_compare_available">有新結果，可對比</string>
+    <string name="dialog_compare_multi_title">對比辨識結果</string>
+    <string name="dialog_compare_apply_selection">套用所選</string>
+    <string name="progress_recognizing">正在辨識名片...</string>
+    <string name="toast_recognition_cancelled">已取消辨識</string>
+    <string name="status_gemini_key_invalid">金鑰無法使用</string>
+    <string name="toast_fallback_invalid_key_both">%1$s 金鑰無效，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_invalid_key_rules">%1$s 金鑰無效，已改用規則解析。</string>
+    <string name="toast_fallback_quota_both">%1$s 配額已用盡，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_quota_rules">%1$s 配額已用盡，已改用規則解析。</string>
+    <string name="toast_fallback_network_both">%1$s 連線失敗，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_network_rules">%1$s 連線失敗，已改用規則解析。</string>
+    <string name="toast_fallback_timeout_both">%1$s 回應逾時，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_timeout_rules">%1$s 回應逾時，已改用規則解析。</string>
+    <string name="toast_fallback_error_both">%1$s 發生錯誤，已改用本機AI與規則解析。</string>
+    <string name="toast_fallback_error_rules">%1$s 發生錯誤，已改用規則解析。</string>
+    <string name="pref_category_advanced">進階選項</string>
+    <string name="method_local_direct">本機AI（直接辨識）</string>
+    <string name="pref_create_backup_transfer_notice">本應用不使用系統的雲端備份與裝置間資料轉移。換手機前，請先在此處建立一次 ZIP 完整備份，並於新手機上還原。</string>
+    <string name="biometric_lock_disabled_notice">偵測到系統螢幕鎖定已關閉，應用程式鎖已自動停用</string>
+    <string name="pref_app_pin_title">PIN 碼鎖定</string>
+    <string name="pref_app_pin_summary">裝置解鎖後，需再輸入 4 位數 PIN 碼</string>
+    <string name="pref_app_pin_change">修改 PIN 碼</string>
+    <string name="pin_dialog_warn_title">設定第二鎖定 PIN</string>
+    <string name="pin_dialog_warn_message">PIN 忘記後無法重設，也無法找回。唯一的辦法是清除應用程式資料（所有名片都會遺失），再用 ZIP 完整備份還原。請先做一次 ZIP 完整備份。</string>
+    <string name="pin_dialog_warn_positive">我已了解，繼續</string>
+    <string name="pin_auth_title">輸入第二鎖定 PIN</string>
+    <string name="pin_auth_subtitle">螢幕鎖定已通過，請輸入應用程式 4 位數 PIN 碼</string>
+    <string name="pin_setup_enter_new">設定 4 位數 PIN 碼</string>
+    <string name="pin_setup_enter_confirm">請再次輸入以核對</string>
+    <string name="pin_setup_mismatch">兩次輸入的 PIN 碼不一致，請重試</string>
+    <string name="pin_verify_current_title">驗證目前 PIN 碼</string>
+    <string name="pin_verify_current_desc">請輸入目前使用的 4 位數 PIN 碼以繼續</string>
+    <string name="pin_incorrect_attempts_left">PIN 碼錯誤，還可嘗試 %d 次</string>
+    <string name="pin_locked_out_countdown">錯誤次數過多，請在 %d 秒後重試</string>
+    <string name="pin_forgot_entry">忘記 PIN 碼？</string>
+    <string name="pin_forgot_dialog_title">忘記 PIN 碼？</string>
+    <string name="pin_forgot_dialog_desc">PIN 無法重設或找回。若已遺忘，必須清除應用程式全部資料後重新開始（名片將清空，需用 ZIP 備份還原）。</string>
+    <string name="pin_forgot_action_clear">清除應用程式資料</string>
+    <string name="pin_clear_confirm_title">永久清除全部資料？</string>
+    <string name="pin_clear_confirm_desc">此操作無法復原。所有名片與紀錄將被徹底清除。請輸入「確認清除」以繼續：</string>
+    <string name="pin_clear_keyword">確認清除</string>
+    <string name="pin_clear_keyword_error">確認文字不符，已取消清除</string>
+    <string name="pin_disable_cascade_title">關閉應用程式鎖？</string>
+    <string name="pin_disable_cascade_message">關閉應用程式鎖將同時停用並清除已設定的 4 位數安全 PIN 碼。此操作無法復原，確定要關閉嗎？</string>
+    
+    <string name="dup_btn_merge_update">合併並更新</string>
+    <string name="dup_btn_save_as_new">另存為新名片</string>
+    <string name="dup_btn_discard">捨棄</string>
+    <string name="dup_card_has_scan">有圖片</string>
+    <string name="dup_card_no_scan">無圖片</string>
+    <string name="dup_btn_merge_backup_with_count">合併 (更新 %1$d 項)</string>
+    <string name="dup_btn_merge_backup_no_update">合併 (無更新項)</string>
+    <string name="dup_backup_date_format">備份 %1$s</string>
+    <string name="dup_backup_item">備份的名片</string>
+    <string name="restore_aborted_message">已中止還原，未對現有資料做出任何變更。</string>
+    <string name="dup_val_empty">(未填寫)</string>
+    
+    <string name="dup_pick_incoming_new">使用新建</string>
+    <string name="dup_pick_incoming_backup">使用備份</string>
+    <string name="dup_hint_incoming_more_complete_new">新建側內容更詳細</string>
+    <string name="dup_hint_different_default_incoming_new">寫法不一致，預設採用新建側</string>
+    <string name="dup_hint_incoming_more_complete_backup">備份側內容更詳細</string>
+    <string name="dup_hint_different_default_incoming_backup">寫法不一致，預設採用備份側</string>
+    <string name="dup_tag_existing_current">目前名片</string>
+    <string name="dup_btn_skip_keep_existing">略過 (保留現有)</string>
+    <string name="dup_backup_sub_format">備份 %1$s (%2$s)</string>
+
+    <string name="restore_badge_recommend">推薦</string>
+
+    <string name="restore_desc_merge">保留目前所有名片資料，僅將備份中的名片追加匯入。若遇重複名片，將逐張比對確認並合併。</string>
+    <string name="restore_desc_overwrite">清空目前裝置上的所有名片與相片，完全還原為備份時的狀態。（執行前會有最終確認）</string>
+
+    <string name="restore_info_header">備份檔案資訊</string>
+    <string name="restore_info_created_at">建立時間</string>
+    <string name="restore_info_cards_count">名片筆數</string>
+    <string name="restore_info_card_images">名片圖片</string>
+    <string name="restore_info_has_images">包含</string>
+    <string name="restore_info_no_images">無</string>
+    <string name="restore_badge_caution">注意</string>
+    <string name="restore_btn_do_merge">合併並還原</string>
+    <string name="restore_btn_do_overwrite">覆蓋並還原</string>
+    <string name="restore_confirm_title">確定要覆蓋全部資料嗎？</string>
+    <string name="restore_confirm_msg_cards">目前名片 %1$d 筆及照片將全部被清除。</string>
+    <string name="restore_confirm_msg_warn">資料將完整取代為備份時的狀態。此操作無法復原。</string>
+    <string name="restore_confirm_checkbox">我已了解此操作的影響</string>
+    <string name="restore_confirm_btn_back">返回</string>
+    <string name="cards_count_suffix">筆</string>
+    <string name="dup_reason_title_format">%1$s相同</string>
+    
+    <string name="dialog_recognition_title">辨識名片</string>
+    <string name="dialog_re_recognition_title">重新辨識名片</string>
+    <string name="recognition_method_gemini">外部服務 · %1$s</string>
+    <string name="recognition_method_local_ai">本機AI直接讀取</string>
+    <string name="recognition_method_rules">離線規則解析</string>
+    <string name="recognition_stage_ocr_title">正在擷取文字…</string>
+    <string name="recognition_stage_ocr_desc">正在從名片影像中偵測文字資訊。</string>
+    <string name="recognition_stage_local_ai_title">正在透過本機AI分析…</string>
+    <string name="recognition_stage_local_ai_desc">本機AI正在對照影像與文字並整理各項內容。</string>
+    <string name="recognition_stage_gemini_title">正在透過雲端 AI 分析…</string>
+    <string name="recognition_stage_gemini_desc">正在將名片資料傳送至 %1$s API 進行高精度解析。</string>
+    <string name="recognition_stage_rules_title">正在整理文字分類…</string>
+    <string name="recognition_stage_rules_desc">正在依據規則對文字排版進行欄位比對與歸類。</string>
+    <string name="recognition_stage_cancelling">正在取消…</string>
+    
+    <plurals name="toast_dev_mode_countdown">
+        <item quantity="other">還差 %d 次點擊進入開發者模式</item>
+    </plurals>
+    <string name="toast_dev_mode_unlocked">已開啟開發者模式</string>
+    <string name="toast_dev_mode_already">開發者模式已處於開啟狀態</string>
+    <string name="menu_disable_dev_mode">關閉開發者模式</string>
+    <string name="toast_dev_mode_disabled">已關閉開發者模式</string>
+    <string name="action_rotate_clockwise">向右旋轉 90°</string>
+    <string name="action_rotate_counterclockwise">向左旋轉 90°</string>
+    <string name="dialog_export_pwd_title">設定匯出密碼</string>
+    <string name="dialog_export_pwd_desc_backup">設定密碼將加密保護 ZIP 備份檔案。如無須加密，請直接留空繼續。</string>
+    <string name="dialog_export_pwd_desc_csv">設定密碼後，將儲存為加密的 ZIP 檔案（以 Excel 開啟前需先解壓縮）。留空則儲存為一般 CSV。</string>
+    <string name="dialog_export_pwd_caution">忘記密碼後，將無法開啟此檔案。本應用程式不會儲存密碼，也無法為您重設或找回。</string>
+    <string name="dialog_export_pwd_hint">密碼（選填）</string>
+    <string name="dialog_export_pwd_hint_confirm">確認密碼</string>
+    <string name="dialog_export_pwd_mismatch">兩次輸入的密碼不一致</string>
+    <string name="dialog_export_pwd_aborted">操作已中止，請重新操作。</string>
+    <string name="dialog_import_pwd_title">檔案已受保護</string>
+    <string name="dialog_import_pwd_desc">該檔案已加密。請輸入密碼以讀取內容。</string>
+    <string name="dialog_import_pwd_hint">密碼</string>
+    <string name="dialog_import_pwd_incorrect">密碼不正確</string>
+    <string name="dialog_import_pwd_invalid">此檔案的格式不受支援。</string>
+    <string name="dialog_export_pwd_cleanup_failed">儲存位置可能殘留了一個空檔案，請在檔案管理員中手動刪除。</string>
+    <string name="prompt_eval_title">提示詞評估與調校</string>
+    <string name="prompt_eval_header">Gemini Nano 提示詞評估與調校</string>
+    <string name="prompt_eval_model_checking">模型資訊: 偵測中...</string>
+    <string name="prompt_eval_btn_run">執行全量多策略對比</string>
+    <string name="prompt_eval_btn_batch_ocr">批次OCR採集</string>
+    <string name="prompt_eval_btn_copy_report">複製報告</string>
+    <string name="prompt_eval_btn_copy_log">複製日誌</string>
+    <string name="prompt_eval_status_idle">待機中</string>
+    <string name="prompt_eval_result_placeholder">點擊「執行全量多策略對比」開始評估...</string>
+    <string name="prompt_eval_model_disconnected">未連線</string>
+    <string name="prompt_eval_toast_report_copied">報告已複製到剪貼簿</string>
+    <string name="prompt_eval_toast_log_copied">日誌已複製到剪貼簿</string>
+    <string name="prompt_eval_toast_log_failed">複製日誌失敗</string>
+    <string name="prompt_eval_toast_log_empty">沒有可複製的日誌（無警告以上的記錄）</string>
+    <string name="prompt_eval_copy_log_desc">將本 App 的警告與錯誤日誌複製到剪貼簿，可能含名片內容。</string>
+    <string name="prompt_eval_simulate_no_scanner_title">模擬無掃描元件</string>
+    <string name="prompt_eval_simulate_no_scanner_desc">開啟後，拍攝時改用系統相機，與沒有 ML Kit 掃描元件的裝置相同（僅限偵錯版）</string>
+    <string name="prompt_eval_reclog_title">辨識記錄</string>
+    <string name="prompt_eval_reclog_desc">在記憶體中記錄每次辨識的耗時與結果（最近 50 筆），不記名片內容、圖像和金鑰；程序結束即清空。僅限偵錯版。</string>
+    <string name="prompt_eval_reclog_btn_copy">複製</string>
+    <string name="prompt_eval_reclog_btn_clear">清空</string>
+    <string name="prompt_eval_reclog_empty">暫無記錄</string>
+    <string name="prompt_eval_reclog_toast_copied">辨識記錄已複製</string>
+    <string name="prompt_eval_reclog_toast_empty">沒有可複製的記錄</string>
+    <string name="prompt_eval_log_sensitive_warning">[敏感] 日誌可能含名片內容與個人資訊，分享前請檢查</string>
+    <string name="prompt_eval_model_ready">模型就緒: %1$s</string>
+    <string name="prompt_eval_model_init_failed">初始化模型失敗: %1$s</string>
+    <string name="prompt_eval_toast_model_not_ready">Gemini Nano 模型尚未就緒，無法開始評估</string>
+    <string name="prompt_eval_status_loading">正在載入測試集...</string>
+    <string name="prompt_eval_status_no_cases">未在 assets 中找到測試集檔案！</string>
+    <string name="prompt_eval_status_running">評估中: [%1$s] (%2$s) - %3$d/%4$d</string>
+    <string name="prompt_eval_status_done">評估完成！</string>
+    <string name="prompt_eval_entry_title">實驗室: Gemini Nano 提示詞評估</string>
+    <string name="prompt_eval_entry_desc">執行多組測試案例，比較中英文提示詞、Few-shot 及上下文範圍準確率</string>
+    <string name="crop_title">對齊四角</string>
+    <string name="crop_hint">將四個角拖到名片的四角</string>
+    <string name="crop_invalid">四角交叉、凹陷或過小</string>
+    <string name="crop_retake">重拍</string>
+    <string name="crop_confirm">確定</string>
+    <string name="crop_failed">裁剪失敗：%1$s</string>
+    <string name="crop_rotate_cw">向右旋轉</string>
+    <string name="title_external_ai">外接 AI</string>
+    <string name="external_ai_summary_none">未啟用外接 AI</string>
+    <string name="provider_openai_compat">OpenAI 相容</string>
+    <string name="external_ai_info">識別順序為：外接 AI、本地AI、規則解析，取已開啟的前兩個做對比。外接 AI 同一時間只能啟用一家服務商。</string>
+    <string name="external_ai_compat_body">相容 OpenAI 標準（chat/completions）且支援圖片輸入的服務均可使用。選擇「其他」，填寫 Base URL 與模型名。不支援圖片輸入的服務無法辨識，會自動改用其他方式。</string>
+    <string name="external_ai_compat_note">%1$s：%2$s</string>
+    <string name="external_ai_summary_fmt">%1$s · %2$s</string>
+    <string name="ext_use_provider">使用 %1$s</string>
+    <string name="ext_key_title">%1$s API 金鑰</string>
+    <string name="ext_key_hint">在此貼上 API 金鑰</string>
+    <string name="ext_key_security">金鑰透過系統硬體 Keystore 加密儲存，不備份、不回報。</string>
+    <string name="ext_key_saved_pill">已儲存</string>
+    <string name="ext_btn_save">儲存</string>
+    <string name="ext_btn_delete_key">刪除金鑰</string>
+    <string name="ext_btn_replace_key">替換金鑰</string>
+    <string name="ext_model_title">模型選擇</string>
+    <string name="ext_model_recommended_fmt">%1$s（推薦）</string>
+    <string name="ext_model_custom">自訂模型…</string>
+    <string name="ext_model_custom_hint">填寫模型名</string>
+    <string name="ext_toast_switched">已關閉 %1$s，改用 %2$s</string>
+    <string name="ext_toast_save_key_first">請先儲存金鑰</string>
+    <string name="ext_err_server">%1$s 伺服器錯誤，請稍後重試。</string>
+    <string name="ext_toast_save_failed">金鑰儲存失敗</string>
+    <string name="ext_dialog_title">使用 %1$s 前，請先了解</string>
+    <string name="ext_dialog_confirm">我已了解，開啟</string>
+    <string name="ext_dialog_delete_msg">確定要刪除已儲存的 %1$s API 金鑰嗎？若它正在啟用，將同步關閉。</string>
+    <string name="ext_dialog_anthropic_msg">開啟後，名片的圖像和識別出的文字，會傳送到 Anthropic 的伺服器進行識別。\n\n依 Anthropic 目前公布的條款，透過 API 傳送的內容預設不會用於訓練其模型，原則上收到後 30 天內刪除；被其判定違反使用政策的內容可能保留更久。請以其最新條款為準。名片上有他人的姓名、電話、電子郵件等個人資訊，請謹慎使用。\n\n請遵守 Anthropic 的使用條款和服務地區限制。\n\n關閉此功能後，app 不會再向外傳送任何內容。</string>
+    <string name="ext_preset_title">預設</string>
+    <string name="ext_preset_other">其他</string>
+    <string name="ext_base_url_label">Base URL（僅限 https）</string>
+    <string name="ext_base_url_error">請填寫以 https:// 開頭的有效網址</string>
+    <string name="ext_toast_complete_settings">請先填寫 Base URL 和模型名</string>
+    <string name="ext_dialog_openai_msg">開啟後，名片的圖像和識別出的文字，會傳送到 OpenAI 的伺服器進行識別。\n\n依 OpenAI 目前公布的條款，透過 API 傳送的資料預設不會用於訓練其模型；為監控濫用，日誌可能保留一段時間（最長約 30 天）。請以其最新條款為準。名片上有他人的姓名、電話、電子郵件等個人資訊，請謹慎使用。\n\n請遵守 OpenAI 的使用條款和服務地區限制。\n\n關閉此功能後，app 不會再向外傳送任何內容。</string>
+    <string name="ext_dialog_other_msg">開啟後，名片的圖像和識別出的文字，會傳送到你填寫的伺服器（Base URL）。\n\n本 app 無法確認該伺服器如何儲存和使用這些內容。名片上有他人的姓名、電話、電子郵件等個人資訊，請只使用你信任的服務。\n\n關閉此功能後，app 不會再向外傳送任何內容。</string>
+</resources>

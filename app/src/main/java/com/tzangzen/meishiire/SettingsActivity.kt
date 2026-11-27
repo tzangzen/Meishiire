@@ -1,0 +1,1249 @@
+package com.tzangzen.meishiire
+
+import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+
+import androidx.activity.result.contract.ActivityResultContracts
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+import androidx.appcompat.widget.SwitchCompat
+import com.tzangzen.meishiire.util.KeystoreManager
+import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.common.FeatureStatus
+
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+
+import android.app.ProgressDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.Annotation
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import com.tzangzen.meishiire.util.CardLanguageHelper
+import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+import com.tzangzen.meishiire.ui.ExportPasswordDialog
+import com.tzangzen.meishiire.ui.PasswordResult
+import com.tzangzen.meishiire.util.ExportSecurityUtil
+import com.tzangzen.meishiire.ui.ImportPasswordDialog
+import com.tzangzen.meishiire.ui.ImportPasswordResult
+import com.tzangzen.meishiire.util.FileCleanupUtil
+import com.tzangzen.meishiire.util.ZipEncryptionUtil
+import com.tzangzen.meishiire.util.ZipImportRoutingUtil
+import com.tzangzen.meishiire.util.ZipProbeResult
+import java.io.FileOutputStream
+import java.io.IOException
+import com.tzangzen.meishiire.util.SecurityCheckResult
+import java.util.Arrays
+import kotlinx.coroutines.CancellationException
+
+class SettingsActivity : AppCompatActivity() {
+
+    private var appIdClickCount = 0
+    private var currentToast: Toast? = null
+
+    private fun showSingleToast(message: CharSequence) {
+        currentToast?.cancel()
+        currentToast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
+        currentToast?.show()
+    }
+
+    private fun updateDebugEvaluationCardVisibility() {
+        val cardDebugEval = findViewById<android.view.View>(R.id.cardDebugEvaluation) ?: return
+        if (BuildConfig.DEBUG && AppPreferences.isDeveloperModeUnlocked(this)) {
+            cardDebugEval.visibility = android.view.View.VISIBLE
+            cardDebugEval.setOnClickListener {
+                startActivity(android.content.Intent(this, PromptEvaluationActivity::class.java))
+            }
+        } else {
+            cardDebugEval.visibility = android.view.View.GONE
+            cardDebugEval.setOnClickListener(null)
+        }
+    }
+
+    private var pendingCsvEncrypt: Boolean = false
+    private var pendingCsvPassword: CharArray? = null
+    private var pendingCsvEntryName: String? = null
+    private var exportPwdDialog: ExportPasswordDialog? = null
+    private var importPwdDialog: ImportPasswordDialog? = null
+    private var pendingBackupPassword: CharArray? = null
+
+    private fun clearPendingBackupPassword() {
+        pendingBackupPassword?.let { Arrays.fill(it, '\u0000') }
+        pendingBackupPassword = null
+    }
+
+    private fun clearPendingCsvPassword() {
+        pendingCsvPassword?.let { Arrays.fill(it, '\u0000') }
+        pendingCsvPassword = null
+        pendingCsvEncrypt = false
+        pendingCsvEntryName = null
+    }
+
+    private val exportEncryptedCsvLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri == null) {
+            clearPendingCsvPassword()
+            return@registerForActivityResult
+        }
+        val sec = ExportSecurityUtil.evaluateExportSecurity(pendingCsvEncrypt, pendingCsvPassword)
+        when (sec) {
+            is SecurityCheckResult.ProceedEncrypted -> {
+                val pwd = sec.password.copyOf()
+                lifecycleScope.launch {
+                    try {
+                        val dbHelper = MeishiDatabaseHelper(this@SettingsActivity)
+                        val allCards = dbHelper.getAllMeishi()
+                        if (allCards.isEmpty()) {
+                            val ok = ExportSecurityUtil.safeDeleteDocument(this@SettingsActivity, uri)
+                            if (!ok) {
+                                Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_cleanup_failed, Toast.LENGTH_LONG).show()
+                            }
+                            Toast.makeText(this@SettingsActivity, getString(R.string.toast_export_csv_empty), Toast.LENGTH_SHORT).show()
+                            clearPendingCsvPassword()
+                            return@launch
+                        }
+                        withContext(Dispatchers.IO) {
+                            try {
+                                val os = contentResolver.openOutputStream(uri) ?: throw IOException("openOutputStream returned null")
+                                val entryName = pendingCsvEntryName ?: "Meishiire_Export.csv"
+                                ZipEncryptionUtil.writeSingleEncryptedEntry(os, entryName, pwd) { entryStream ->
+                                    CsvExportHelper.writeMeishiCsv(allCards, entryStream)
+                                }
+                            } finally {
+                                clearPendingCsvPassword()
+                                Arrays.fill(pwd, '\u0000')
+                            }
+                        }
+                        val msg = getString(R.string.toast_export_csv_success, allCards.size)
+                        Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_SHORT).show()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val ok = ExportSecurityUtil.safeDeleteDocument(this@SettingsActivity, uri)
+                        if (!ok) {
+                            Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_cleanup_failed, Toast.LENGTH_LONG).show()
+                        }
+                        Toast.makeText(this@SettingsActivity, getString(R.string.toast_export_csv_failed) + ": " + (e.message ?: ""), Toast.LENGTH_LONG).show()
+                        clearPendingCsvPassword()
+                    } finally {
+                        Arrays.fill(pwd, '\u0000')
+                    }
+                }
+            }
+            else -> {
+                lifecycleScope.launch {
+                    val ok = ExportSecurityUtil.safeDeleteDocument(this@SettingsActivity, uri)
+                    if (!ok) {
+                        Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_cleanup_failed, Toast.LENGTH_LONG).show()
+                    }
+                    Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_SHORT).show()
+                }
+                clearPendingCsvPassword()
+                return@registerForActivityResult
+            }
+        }
+    }
+
+    private val exportCsvLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val dbHelper = MeishiDatabaseHelper(this)
+            val allCards = dbHelper.getAllMeishi()
+            if (allCards.isEmpty()) {
+                android.widget.Toast.makeText(this, getString(R.string.toast_export_csv_empty), android.widget.Toast.LENGTH_SHORT).show()
+                return@registerForActivityResult
+            }
+            contentResolver.openOutputStream(uri)?.use { os ->
+                CsvExportHelper.writeMeishiCsv(allCards, os)
+            }
+            val msg = getString(R.string.toast_export_csv_success, allCards.size)
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, getString(R.string.toast_export_csv_failed) + ": " + (e.message ?: ""), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+
+    private lateinit var tvCurrentThemeSummary: TextView
+    private lateinit var tvCurrentLanguageSummary: TextView
+    private lateinit var tvCurrentCardLanguageSummary: TextView
+    private lateinit var switchAiDirectImage: SwitchCompat
+    private lateinit var tvAiDirectImageSummary: TextView
+
+    private val selectCsvLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val probe = try {
+                contentResolver.openInputStream(uri)?.use { raw ->
+                    ZipEncryptionUtil.probeFormat(raw)
+                } ?: ZipProbeResult.PLAIN
+            } catch (_: Exception) {
+                ZipProbeResult.PLAIN
+            }
+
+            if (probe == ZipProbeResult.PLAIN || probe == ZipProbeResult.ZIP_PLAIN) {
+                val intent = Intent(this, CsvMappingActivity::class.java).apply {
+                    putExtra("extra_csv_uri", uri.toString())
+                }
+                startActivity(intent)
+            } else if (probe == ZipProbeResult.ZIP_ENCRYPTED) {
+                importPwdDialog = ImportPasswordDialog(
+                    context = this,
+                    coroutineScope = lifecycleScope,
+                    onValidate = { pwd ->
+                        contentResolver.openInputStream(uri)?.use { raw ->
+                            ZipEncryptionUtil.validatePassword(raw, pwd)
+                        } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
+                            com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
+                        )
+                    },
+                    onResult = { result ->
+                        if (result is ImportPasswordResult.Confirmed) {
+                            lifecycleScope.launch {
+                                val tempDir = java.io.File(cacheDir, "temp_csv")
+                                if (!tempDir.exists()) tempDir.mkdirs()
+                                val tempCsvFile = java.io.File(tempDir, "temp_import_${System.currentTimeMillis()}.csv")
+                                var success = false
+                                try {
+                                    val entryNames = mutableListOf<String>()
+                                    withContext(Dispatchers.IO) {
+                                        contentResolver.openInputStream(uri)?.use { raw ->
+                                            ZipEncryptionUtil.forEachZipEntry(raw, result.password) { entryName, isDirectory, entryStream ->
+                                                entryNames.add(entryName)
+                                                if (!isDirectory && entryName.endsWith(".csv", ignoreCase = true)) {
+                                                    FileOutputStream(tempCsvFile).use { fos ->
+                                                        entryStream.copyTo(fos)
+                                                    }
+                                                }
+                                                true
+                                            }
+                                        }
+                                    }
+
+                                    if (ZipImportRoutingUtil.isExactlyOneCsvEntry(entryNames) && tempCsvFile.exists()) {
+                                        success = true
+                                        val intent = Intent(this@SettingsActivity, CsvMappingActivity::class.java).apply {
+                                            putExtra("extra_csv_uri", android.net.Uri.fromFile(tempCsvFile).toString())
+                                            putExtra("extra_is_temp_file", true)
+                                        }
+                                        startActivity(intent)
+                                    } else {
+                                        tempCsvFile.delete()
+                                        Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                                    }
+                                } catch (e: CancellationException) {
+                                    tempCsvFile.delete()
+                                    throw e
+                                } catch (_: Exception) {
+                                    tempCsvFile.delete()
+                                    Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                                } finally {
+                                    Arrays.fill(result.password, '\u0000')
+                                }
+                            }
+                        }
+                    }
+                ).also { it.show() }
+            }
+        }
+    }
+
+    private val selectBackupZipLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val probe = try {
+                contentResolver.openInputStream(uri)?.use { raw ->
+                    ZipEncryptionUtil.probeFormat(raw)
+                } ?: ZipProbeResult.PLAIN
+            } catch (_: Exception) {
+                ZipProbeResult.PLAIN
+            }
+
+            if (probe == ZipProbeResult.ZIP_ENCRYPTED) {
+                importPwdDialog = ImportPasswordDialog(
+                    context = this,
+                    coroutineScope = lifecycleScope,
+                    onValidate = { pwd ->
+                        contentResolver.openInputStream(uri)?.use { raw ->
+                            ZipEncryptionUtil.validatePassword(raw, pwd)
+                        } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
+                            com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
+                        )
+                    },
+                    onResult = { result ->
+                        if (result is ImportPasswordResult.Confirmed) {
+                            clearPendingBackupPassword()
+                            pendingBackupPassword = result.password
+                            val pwdCopy = result.password.copyOf()
+                            onBackupZipSelected(uri, pwdCopy)
+                        }
+                    }
+                ).also { it.show() }
+            } else {
+                clearPendingBackupPassword()
+                onBackupZipSelected(uri, null)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContentView(R.layout.activity_settings)
+        val tempCsvDir = java.io.File(cacheDir, "temp_csv")
+        FileCleanupUtil.deleteOlderThan(tempCsvDir, 24 * 60 * 60 * 1000L, System.currentTimeMillis())
+
+        updateDebugEvaluationCardVisibility()
+
+        val rootLayout = findViewById<android.view.View>(R.id.rootLayoutSettings) ?: findViewById(android.R.id.content)
+        EdgeToEdgeHelper.applyEdgeToEdge(this, rootLayout, applyTopPadding = true, applyBottomPadding = true)
+
+        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbarSettings)
+        if (toolbar != null) {
+            setSupportActionBar(toolbar)
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            toolbar.setNavigationOnClickListener { finish() }
+        }
+
+        val rowTheme = findViewById<View>(R.id.rowThemeSetting)
+        val rowLanguage = findViewById<View>(R.id.rowLanguageSetting)
+        val rowCardLanguage = findViewById<View>(R.id.rowCardLanguageSetting)
+        val rowExternalGemini = findViewById<View>(R.id.rowExternalGemini)
+
+        rowExternalGemini?.setOnClickListener {
+            startActivity(Intent(this, ExternalAiListActivity::class.java))
+        }
+        val rowImportCsv = findViewById<View>(R.id.rowImportCsv)
+        val rowCreateBackup = findViewById<View>(R.id.rowCreateBackup)
+        val rowRestoreBackup = findViewById<View>(R.id.rowRestoreBackup)
+
+        // 生物识别开关初始化
+        val switchBiometric = findViewById<SwitchCompat?>(R.id.switchBiometricLock)
+        if (switchBiometric != null) {
+            val isCurrentlyEnabled = BiometricLockManager.isBiometricLockEnabled(this)
+            switchBiometric.isChecked = isCurrentlyEnabled
+
+            switchBiometric.setOnClickListener {
+                val targetState = switchBiometric.isChecked
+                if (targetState) {
+                    if (!BiometricLockManager.isDeviceProtected(this)) {
+                        android.widget.Toast.makeText(this, getString(R.string.biometric_error_none_enrolled), android.widget.Toast.LENGTH_LONG).show()
+                        switchBiometric.isChecked = false
+                        return@setOnClickListener
+                    }
+                    // 用户试图开启：检查硬件支持情况
+                    when (BiometricLockManager.canAuthenticate(this)) {
+                        BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
+                            Toast.makeText(this, getString(R.string.biometric_error_no_hardware), Toast.LENGTH_SHORT).show()
+                            switchBiometric.isChecked = false
+                        }
+                        BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
+                            Toast.makeText(this, getString(R.string.biometric_error_hw_unavailable), Toast.LENGTH_SHORT).show()
+                            switchBiometric.isChecked = false
+                        }
+                        BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                            Toast.makeText(this, getString(R.string.biometric_error_none_enrolled), Toast.LENGTH_LONG).show()
+                            switchBiometric.isChecked = false
+                        }
+                        BiometricManager.BIOMETRIC_SUCCESS -> {
+                            // 弹出验证窗，验证成功后保存
+                            promptBiometricEnrollmentVerification(switchBiometric)
+                            updateBiometricTimeoutVisibility(true)
+                            updatePinRowsVisibility()
+                        }
+                        else -> {
+                            Toast.makeText(this, getString(R.string.biometric_error_hw_unavailable), Toast.LENGTH_SHORT).show()
+                            switchBiometric.isChecked = false
+                        }
+                    }
+                } else {
+                    // 用户关闭应用锁
+                    val pinManager = AppPinManager.getInstance(this)
+                    if (pinManager.isPinEnabled()) {
+                        androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle(R.string.pin_disable_cascade_title)
+                            .setMessage(R.string.pin_disable_cascade_message)
+                            .setNegativeButton(android.R.string.cancel) { _, _ ->
+                                switchBiometric.isChecked = true
+                            }
+                            .setPositiveButton(android.R.string.ok) { _, _ ->
+                                BiometricLockManager.setBiometricLockEnabled(this, false)
+                                updateBiometricTimeoutVisibility(false)
+                                pinManager.onBiometricLockDisabled()
+                                updatePinRowsVisibility()
+                            }
+                            .show()
+                    } else {
+                        BiometricLockManager.setBiometricLockEnabled(this, false)
+                        updateBiometricTimeoutVisibility(false)
+                        updatePinRowsVisibility()
+                    }
+                }
+            }
+        }
+
+
+                // 第二锁屏（PIN）开关与修改初始化
+        updatePinRowsVisibility()
+
+        findViewById<View>(R.id.rowAppPin)?.setOnClickListener {
+            if (!BiometricLockManager.isBiometricLockEnabled(this)) return@setOnClickListener
+            val pinManager = AppPinManager.getInstance(this)
+            if (!pinManager.isPinEnabled()) {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.pin_dialog_warn_title)
+                    .setMessage(R.string.pin_dialog_warn_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.pin_dialog_warn_positive) { _, _ ->
+                        val intent = Intent(this, PinAuthActivity::class.java).apply {
+                            putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_SETUP)
+                        }
+                        startActivityForResult(intent, 3001)
+                    }
+                    .show()
+            } else {
+                val intent = Intent(this, PinAuthActivity::class.java).apply {
+                    putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_VERIFY_OLD)
+                }
+                startActivityForResult(intent, 3002)
+            }
+        }
+
+        findViewById<View>(R.id.rowChangePin)?.setOnClickListener {
+            if (!BiometricLockManager.isBiometricLockEnabled(this)) return@setOnClickListener
+            val intent = Intent(this, PinAuthActivity::class.java).apply {
+                putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_VERIFY_OLD)
+            }
+            startActivityForResult(intent, 3003)
+        }
+
+        tvCurrentThemeSummary = findViewById(R.id.tvCurrentThemeSummary)
+        tvCurrentLanguageSummary = findViewById(R.id.tvCurrentLanguageSummary)
+        tvCurrentCardLanguageSummary = findViewById(R.id.tvCurrentCardLanguageSummary)
+
+        updateThemeSummary()
+        updateLanguageSummary()
+        updateCardLanguageSummary()
+
+        rowTheme.setOnClickListener { showThemeDialog() }
+        rowLanguage.setOnClickListener { showLanguageDialog() }
+        rowCardLanguage.setOnClickListener { showCardLanguageDialog() }
+
+
+        switchAiDirectImage = findViewById(R.id.switchAiDirectImage)
+        tvAiDirectImageSummary = findViewById(R.id.tvAiDirectImageSummary)
+        val rowAiDirectImage = findViewById<View>(R.id.rowAiDirectImage)
+
+        switchAiDirectImage.isChecked = AppPreferences.isAiDirectImageRead(this)
+        switchAiDirectImage.setOnCheckedChangeListener { _, isChecked ->
+            AppPreferences.setAiDirectImageRead(this, isChecked)
+        }
+        rowAiDirectImage?.setOnClickListener {
+            if (switchAiDirectImage.isEnabled) {
+                switchAiDirectImage.isChecked = !switchAiDirectImage.isChecked
+            }
+        }
+        checkAiDirectImageAvailability()
+
+        rowImportCsv.setOnClickListener {
+            selectCsvLauncher.launch(arrayOf("text/comma-separated-values", "text/csv", "application/csv", "*/*"))
+        }
+
+        findViewById<android.view.View>(R.id.rowExportCsv)?.setOnClickListener {
+            val dbHelper = MeishiDatabaseHelper(this)
+            val allCards = dbHelper.getAllMeishi()
+            if (allCards.isEmpty()) {
+                Toast.makeText(this, getString(R.string.toast_export_csv_empty), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val dateStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val stem = "Meishiire_Export_${dateStr}"
+
+            exportPwdDialog?.dismissAndClear()
+            exportPwdDialog = ExportPasswordDialog(this, isCsvMode = true) { result ->
+                when (result) {
+                    is PasswordResult.NoEncryption -> {
+                        pendingCsvEncrypt = false
+                        clearPendingCsvPassword()
+                        exportCsvLauncher.launch("${stem}.csv")
+                    }
+                    is PasswordResult.Encrypted -> {
+                        pendingCsvEncrypt = true
+                        pendingCsvPassword = result.password
+                        pendingCsvEntryName = "${stem}.csv"
+                        exportEncryptedCsvLauncher.launch("${stem}.zip")
+                    }
+                    is PasswordResult.Cancelled -> {
+                        clearPendingCsvPassword()
+                    }
+                }
+            }
+            exportPwdDialog?.show()
+        }
+
+
+        rowCreateBackup.setOnClickListener {
+            performCreateBackup()
+        }
+
+        rowRestoreBackup.setOnClickListener {
+            selectBackupZipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*"))
+        }
+            setupBiometricTimeoutUI()
+        setupAboutSection()
+        pendingCsvEncrypt = savedInstanceState?.getBoolean(KEY_PENDING_CSV_ENCRYPT, false) ?: false
+        cleanOldBackupCache()
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
+    private fun cleanOldBackupCache() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val bDir = File(cacheDir, "backups")
+                com.tzangzen.meishiire.util.FileCleanupUtil.deleteOlderThan(
+                    dir = bDir,
+                    maxAgeMillis = 24 * 60 * 60 * 1000L,
+                    nowMillis = System.currentTimeMillis()
+                )
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun performCreateBackup() {
+        cleanOldBackupCache()
+        exportPwdDialog?.dismissAndClear()
+        exportPwdDialog = ExportPasswordDialog(this, isCsvMode = false) { result ->
+            when (result) {
+                is PasswordResult.NoEncryption -> doExecuteBackup(null)
+                is PasswordResult.Encrypted -> doExecuteBackup(result.password)
+                is PasswordResult.Cancelled -> {}
+            }
+        }
+        exportPwdDialog?.show()
+    }
+
+    private fun doExecuteBackup(password: CharArray?) {
+        val progressDialog = AlertDialog.Builder(this)
+            .setMessage(getString(R.string.csv_progress_title))
+            .setCancelable(false)
+            .show()
+
+        lifecycleScope.launch {
+            try {
+                val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+                val backupFileName = "Meishiire_Backup_$timestamp.zip"
+                val bDir = File(cacheDir, "backups").apply { if (!exists()) mkdirs() }
+                val destFile = File(bDir, backupFileName)
+
+                val manifest = withContext(Dispatchers.IO) {
+                    try {
+                        BackupRestoreManager.createBackupZip(this@SettingsActivity, destFile, password = password)
+                    } finally {
+                        password?.let { Arrays.fill(it, '\u0000') }
+                    }
+                }
+
+                progressDialog.dismiss()
+                Toast.makeText(
+                    this@SettingsActivity,
+                    getString(R.string.backup_success_toast, manifest.cardCount),
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                val shareUri = FileProvider.getUriForFile(
+                    this@SettingsActivity,
+                    "${applicationContext.packageName}.fileprovider",
+                    destFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, shareUri)
+                    putExtra(Intent.EXTRA_SUBJECT, backupFileName)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(shareIntent, getString(R.string.backup_share_title)))
+
+            } catch (e: Exception) {
+                progressDialog.dismiss()
+                Toast.makeText(
+                    this@SettingsActivity,
+                    getString(R.string.backup_fail_toast, e.message ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                password?.let { Arrays.fill(it, '\u0000') }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_PENDING_CSV_ENCRYPT, pendingCsvEncrypt)
+    }
+
+    override fun onDestroy() {
+        exportPwdDialog?.dismissAndClear()
+        exportPwdDialog = null
+        importPwdDialog?.dismissAndClear()
+        importPwdDialog = null
+        clearPendingCsvPassword()
+        clearPendingBackupPassword()
+        super.onDestroy()
+    }
+
+    private fun onBackupZipSelected(zipUri: Uri, passwordCopy: CharArray?) {
+        val job = lifecycleScope.launch {
+            try {
+                val manifest = withContext(Dispatchers.IO) {
+                    BackupRestoreManager.validateAndReadManifest(this@SettingsActivity, zipUri, passwordCopy)
+                }
+                showRestoreModeDialog(zipUri, manifest)
+            } catch (e: VersionIncompatibleException) {
+                clearPendingBackupPassword()
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setMessage(getString(
+                        R.string.restore_version_too_new,
+                        e.dbVersion,
+                        e.backupFormatVersion,
+                        MeishiDatabaseHelper.DATABASE_VERSION,
+                        BackupRestoreManager.CURRENT_BACKUP_FORMAT_VERSION
+                    ))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
+                clearPendingBackupPassword()
+                Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                clearPendingBackupPassword()
+                if (passwordCopy != null) {
+                    throw e
+                } else {
+                    Toast.makeText(this@SettingsActivity, e.message ?: "Invalid backup file", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                clearPendingBackupPassword()
+                if (passwordCopy != null && (e is IOException || e is IllegalArgumentException)) {
+                    Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this@SettingsActivity, e.message ?: "Invalid backup file", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                passwordCopy?.let { Arrays.fill(it, '\u0000') }
+            }
+        }
+        job.invokeOnCompletion {
+            passwordCopy?.let { Arrays.fill(it, '\u0000') }
+        }
+    }
+
+    private fun showRestoreModeDialog(zipUri: Uri, manifest: BackupManifest) {
+        val scanPwdCopy = pendingBackupPassword?.copyOf()
+        val job = lifecycleScope.launch {
+            var scanFailed = false
+            val pair = withContext(Dispatchers.IO) {
+                var count = 0
+                var hasImg = false
+                try {
+                    val dbHelper = MeishiDatabaseHelper(this@SettingsActivity)
+                    val db = dbHelper.readableDatabase
+                    db.rawQuery("SELECT COUNT(*) FROM meishi", null).use { cursor ->
+                        if (cursor.moveToFirst()) count = cursor.getInt(0)
+                    }
+                } catch (_: Exception) {}
+
+                try {
+                    contentResolver.openInputStream(zipUri)?.use { inputStream ->
+                        ZipEncryptionUtil.forEachZipEntry(inputStream, scanPwdCopy) { entryName, isDirectory, _ ->
+                            if (entryName.startsWith("images/") && !isDirectory) {
+                                hasImg = true
+                                false
+                            } else {
+                                true
+                            }
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (scanPwdCopy != null) {
+                        scanFailed = true
+                    }
+                }
+                Pair(count, hasImg)
+            }
+
+            if (scanFailed) {
+                clearPendingBackupPassword()
+                Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+
+            val localCount = pair.first
+            val hasImages = pair.second
+
+            if (!isFinishing && !isDestroyed) {
+                RestoreModeSelectDialog(
+                    context = this@SettingsActivity,
+                    manifest = manifest,
+                    localCardCount = localCount,
+                    hasImagesInBackup = hasImages,
+                    onSelectMerge = {
+                        val restorePwd = pendingBackupPassword?.copyOf()
+                        clearPendingBackupPassword()
+                        executeRestoreWorkflow(zipUri, isOverwrite = false, password = restorePwd)
+                    },
+                    onSelectOverwrite = {
+                        val restorePwd = pendingBackupPassword?.copyOf()
+                        clearPendingBackupPassword()
+                        executeRestoreWorkflow(zipUri, isOverwrite = true, password = restorePwd)
+                    },
+                    onDismissWithoutAction = {
+                        clearPendingBackupPassword()
+                    }
+                ).show()
+            }
+        }
+        job.invokeOnCompletion {
+            scanPwdCopy?.let { Arrays.fill(it, '\u0000') }
+        }
+    }
+
+    private fun confirmOverwrite(zipUri: Uri) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.restore_overwrite_confirm_title))
+            .setMessage(getString(R.string.restore_overwrite_confirm_message))
+            .setPositiveButton(getString(R.string.restore_btn_overwrite)) { _, _ ->
+                val restorePwd = pendingBackupPassword?.copyOf()
+                clearPendingBackupPassword()
+                executeRestoreWorkflow(zipUri, isOverwrite = true, password = restorePwd)
+            }
+            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
+            .show()
+    }
+
+    private fun executeRestoreWorkflow(zipUri: Uri, isOverwrite: Boolean, password: CharArray? = null) {
+        val progressDialog = if (isOverwrite) {
+            AlertDialog.Builder(this)
+                .setMessage(getString(R.string.csv_progress_title))
+                .setCancelable(false)
+                .show()
+        } else null
+
+        val job = lifecycleScope.launch {
+            try {
+                val result = BackupRestoreManager.executeRestore(this@SettingsActivity, zipUri, isOverwrite, password = password)
+
+                progressDialog?.dismiss()
+
+                if (result.isAborted) {
+                    AlertDialog.Builder(this@SettingsActivity)
+                        .setTitle(getString(R.string.dialog_duplicate_title))
+                        .setMessage(getString(R.string.restore_aborted_message))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                    return@launch
+                }
+
+                val summary = getString(
+                    R.string.restore_success_message,
+                    result.addedCount,
+                    result.mergedCount,
+                    result.skippedCount,
+                    result.restoredPhotosCount
+                )
+
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(getString(R.string.restore_success_title))
+                    .setMessage(summary)
+                    .setPositiveButton(getString(R.string.dialog_btn_done), null)
+                    .show()
+
+            } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
+                progressDialog?.dismiss()
+                Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                progressDialog?.dismiss()
+                val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setMessage(errNotice)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } finally {
+                password?.let { Arrays.fill(it, '\u0000') }
+            }
+        }
+        job.invokeOnCompletion {
+            password?.let { Arrays.fill(it, '\u0000') }
+        }
+    }
+
+    private fun updateThemeSummary() {
+        val currentMode = AppPreferences.getThemeMode(this)
+        val summary = when (currentMode) {
+            AppPreferences.THEME_LIGHT -> getString(R.string.theme_mode_light)
+            AppPreferences.THEME_DARK -> getString(R.string.theme_mode_dark)
+            else -> getString(R.string.theme_mode_system)
+        }
+        tvCurrentThemeSummary.text = summary
+    }
+
+    private fun updateLanguageSummary() {
+        val currentTag = AppPreferences.getLanguageTag(this)
+        val summary = when (currentTag) {
+            AppPreferences.LANG_EN -> getString(R.string.lang_en)
+            AppPreferences.LANG_JA -> getString(R.string.lang_ja)
+            AppPreferences.LANG_ZH_HANS -> getString(R.string.lang_zh_hans)
+            AppPreferences.LANG_ZH_HANT -> getString(R.string.lang_zh_hant)
+            else -> getString(R.string.lang_system)
+        }
+        tvCurrentLanguageSummary.text = summary
+    }
+
+    private fun showThemeDialog() {
+        val options = arrayOf(
+            getString(R.string.theme_mode_system),
+            getString(R.string.theme_mode_light),
+            getString(R.string.theme_mode_dark)
+        )
+        val current = when (AppPreferences.getThemeMode(this)) {
+            AppPreferences.THEME_LIGHT -> 1
+            AppPreferences.THEME_DARK -> 2
+            else -> 0
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pref_theme_title))
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                val chosenMode = when (which) {
+                    1 -> AppPreferences.THEME_LIGHT
+                    2 -> AppPreferences.THEME_DARK
+                    else -> AppPreferences.THEME_SYSTEM
+                }
+                AppPreferences.setThemeMode(this, chosenMode)
+                updateThemeSummary()
+                dialog.dismiss()
+            }
+            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
+            .show()
+    }
+
+    private fun updateCardLanguageSummary() {
+        val currentCode = CardLanguageHelper.getPreferredLanguage(this)
+        tvCurrentCardLanguageSummary.text = CardLanguageHelper.getLanguageLabel(this, currentCode)
+    }
+
+    private fun showCardLanguageDialog() {
+        val langs = CardLanguageHelper.SUPPORTED_LANGS
+        val labels = langs.map { CardLanguageHelper.getLanguageLabel(this, it) }.toTypedArray()
+        val currentCode = CardLanguageHelper.getPreferredLanguage(this)
+        val selectedIdx = langs.indexOf(currentCode).let { if (it >= 0) it else 0 }
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pref_card_language_title)
+            .setSingleChoiceItems(labels, selectedIdx) { dialog, which ->
+                val chosen = langs[which]
+                CardLanguageHelper.setPreferredLanguage(this, chosen)
+                updateCardLanguageSummary()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showLanguageDialog() {
+        val options = arrayOf(
+            getString(R.string.lang_system),
+            getString(R.string.lang_en),
+            getString(R.string.lang_ja),
+            getString(R.string.lang_zh_hans),
+            getString(R.string.lang_zh_hant)
+        )
+        val current = when (AppPreferences.getLanguageTag(this)) {
+            AppPreferences.LANG_EN -> 1
+            AppPreferences.LANG_JA -> 2
+            AppPreferences.LANG_ZH_HANS -> 3
+            AppPreferences.LANG_ZH_HANT -> 4
+            else -> 0
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pref_display_language_title))
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                val chosenTag = when (which) {
+                    1 -> AppPreferences.LANG_EN
+                    2 -> AppPreferences.LANG_JA
+                    3 -> AppPreferences.LANG_ZH_HANS
+                    4 -> AppPreferences.LANG_ZH_HANT
+                    else -> AppPreferences.LANG_SYSTEM
+                }
+                AppPreferences.setLanguageTag(this, chosenTag)
+                updateLanguageSummary()
+                dialog.dismiss()
+            }
+            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
+            .show()
+    }
+
+
+    private fun promptBiometricEnrollmentVerification(switchView: SwitchCompat) {
+        val executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                super.onAuthenticationSucceeded(result)
+                BiometricLockManager.setBiometricLockEnabled(this@SettingsActivity, true)
+                updatePinRowsVisibility()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                super.onAuthenticationError(errorCode, errString)
+                switchView.isChecked = false
+                BiometricLockManager.setBiometricLockEnabled(this@SettingsActivity, false)
+                updatePinRowsVisibility()
+            }
+
+            override fun onAuthenticationFailed() {
+                super.onAuthenticationFailed()
+            }
+        })
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.biometric_prompt_title))
+            .setSubtitle(getString(R.string.biometric_prompt_subtitle))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .build()
+
+        prompt.authenticate(promptInfo)
+    }
+
+
+    private fun updateBiometricTimeoutVisibility(enabled: Boolean) {
+        val rowTimeout = findViewById<android.view.View?>(R.id.rowBiometricTimeout)
+        val divider = findViewById<android.view.View?>(R.id.dividerBiometricTimeout)
+        val tvValue = findViewById<android.widget.TextView?>(R.id.tvBiometricTimeoutValue)
+        rowTimeout?.isEnabled = enabled
+        rowTimeout?.alpha = if (enabled) 1.0f else 0.4f
+        divider?.alpha = if (enabled) 1.0f else 0.4f
+        if (enabled && tvValue != null) {
+            val seconds = BiometricLockManager.getBiometricTimeoutSeconds(this)
+            tvValue.text = BiometricLockManager.getTimeoutLabel(this, seconds)
+        }
+    }
+
+    private fun setupBiometricTimeoutUI() {
+        val isEnabled = BiometricLockManager.isBiometricLockEnabled(this)
+        updateBiometricTimeoutVisibility(isEnabled)
+
+        val rowTimeout = findViewById<android.view.View?>(R.id.rowBiometricTimeout)
+        val tvValue = findViewById<android.widget.TextView?>(R.id.tvBiometricTimeoutValue)
+
+        rowTimeout?.setOnClickListener {
+            if (!BiometricLockManager.isBiometricLockEnabled(this)) return@setOnClickListener
+
+            val currentSeconds = BiometricLockManager.getBiometricTimeoutSeconds(this)
+            val options = BiometricLockManager.TIMEOUT_OPTIONS
+            val items = options.map { BiometricLockManager.getTimeoutLabel(this, it) }.toTypedArray()
+            val selectedIndex = options.indexOf(currentSeconds).coerceAtLeast(0)
+
+            AlertDialog.Builder(this)
+                .setTitle(R.string.pref_biometric_timeout_title)
+                .setSingleChoiceItems(items, selectedIndex) { dialog, which ->
+                    val chosenSeconds = options[which]
+                    BiometricLockManager.setBiometricTimeoutSeconds(this, chosenSeconds)
+                    tvValue?.text = BiometricLockManager.getTimeoutLabel(this, chosenSeconds)
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    companion object {
+        private const val KEY_PENDING_CSV_ENCRYPT = "key_pending_csv_encrypt"
+        private const val PRIVACY_POLICY_URL = "https://meishiire.app/privacy.html"
+        private const val WEBSITE_HOME_URL = "https://meishiire.app/"
+        private const val ON_DEVICE_AI_URL = "https://meishiire.app/on-device-ai.html"
+        private const val FEEDBACK_EMAIL = "info@meishiire.app"
+    }
+
+    private fun setupAboutSection() {
+        val tvCategoryAbout = findViewById<android.widget.TextView?>(R.id.tvCategoryAbout)
+        tvCategoryAbout?.setOnClickListener {
+            openWebUrl(WEBSITE_HOME_URL)
+        }
+
+        val tvAppId = findViewById<android.widget.TextView?>(R.id.tvAboutAppId)
+        val tvVersion = findViewById<android.widget.TextView?>(R.id.tvAboutVersion)
+        tvAppId?.text = BuildConfig.APPLICATION_ID
+        tvVersion?.text = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+
+        val rowAboutAppId = findViewById<View?>(R.id.rowAboutAppId)
+        rowAboutAppId?.setOnClickListener {
+            if (!BuildConfig.DEBUG) {
+                return@setOnClickListener
+            }
+            if (AppPreferences.isDeveloperModeUnlocked(this)) {
+                showSingleToast(getString(R.string.toast_dev_mode_already))
+                return@setOnClickListener
+            }
+            if (appIdClickCount >= 10) {
+                appIdClickCount = 0
+            }
+            appIdClickCount++
+            if (appIdClickCount in 5..9) {
+                val remaining = 10 - appIdClickCount
+                val msg = resources.getQuantityString(R.plurals.toast_dev_mode_countdown, remaining, remaining)
+                showSingleToast(msg)
+            } else if (appIdClickCount >= 10) {
+                AppPreferences.setDeveloperModeUnlocked(this, true)
+                updateDebugEvaluationCardVisibility()
+                showSingleToast(getString(R.string.toast_dev_mode_unlocked))
+            }
+        }
+
+        // 1. 隐私政策
+        val rowPrivacy = findViewById<View?>(R.id.rowAboutPrivacyPolicy)
+        val tvPrivacyStatus = findViewById<android.widget.TextView?>(R.id.tvPrivacyPolicyStatus)
+        if (PRIVACY_POLICY_URL.isBlank()) {
+            tvPrivacyStatus?.visibility = View.VISIBLE
+            rowPrivacy?.setOnClickListener(null)
+            rowPrivacy?.isClickable = false
+        } else {
+            tvPrivacyStatus?.visibility = View.GONE
+            rowPrivacy?.isClickable = true
+            rowPrivacy?.setOnClickListener {
+                try {
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                    startActivity(browserIntent)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Unable to open browser", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        // 2. 开源许可
+        val rowLicenses = findViewById<View?>(R.id.rowAboutLicenses)
+        rowLicenses?.setOnClickListener {
+            startActivity(Intent(this, OssLicensesActivity::class.java))
+        }
+
+        // 3. 意见反馈
+        val rowFeedback = findViewById<View?>(R.id.rowAboutFeedback)
+        rowFeedback?.setOnClickListener {
+            handleFeedback()
+        }
+    }
+
+    private fun openWebUrl(url: String) {
+        try {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(browserIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Unable to open browser", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun buildAnnotatedLink(textResId: Int, annotationKey: String, url: String, extraSuffix: String? = null): CharSequence {
+        val raw = getText(textResId)
+        val fullText = if (extraSuffix != null) "$raw $extraSuffix" else raw
+        val spannable = SpannableString(fullText)
+        if (raw is Spanned) {
+            val annotations = raw.getSpans(0, raw.length, Annotation::class.java)
+            for (annotation in annotations) {
+                if (annotation.value == annotationKey) {
+                    val start = raw.getSpanStart(annotation)
+                    val end = raw.getSpanEnd(annotation)
+                    spannable.setSpan(object : ClickableSpan() {
+                        override fun onClick(widget: View) {
+                            openWebUrl(url)
+                        }
+                        override fun updateDrawState(ds: TextPaint) {
+                            super.updateDrawState(ds)
+                            ds.isUnderlineText = true
+                        }
+                    }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
+        return spannable
+    }
+
+    private fun handleFeedback() {
+        val appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        val androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
+        val currentLocale = Locale.getDefault().toLanguageTag()
+
+        val subject = getString(R.string.feedback_email_subject, BuildConfig.VERSION_NAME)
+        val body = getString(
+            R.string.feedback_email_body_template,
+            appVersion,
+            androidVersion,
+            deviceModel,
+            currentLocale
+        )
+
+        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+
+        if (emailIntent.resolveActivity(packageManager) != null) {
+            startActivity(Intent.createChooser(emailIntent, getString(R.string.pref_about_feedback)))
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.feedback_no_client_title)
+                .setMessage(getString(R.string.feedback_no_client_message, FEEDBACK_EMAIL))
+                .setPositiveButton(R.string.action_copy_email) { _, _ ->
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("email", FEEDBACK_EMAIL))
+                    Toast.makeText(this, R.string.toast_email_copied, Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun checkAiDirectImageAvailability() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val isAvailable = try {
+                val model = Generation.getClient()
+                val status = model.checkStatus()
+                status == FeatureStatus.AVAILABLE
+            } catch (_: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main) {
+                if (!isFinishing && !isDestroyed) {
+                    if (!isAvailable) {
+
+                        switchAiDirectImage.isEnabled = false
+                        switchAiDirectImage.isChecked = false
+                        AppPreferences.setAiDirectImageRead(this@SettingsActivity, false)
+                        val reason = getString(R.string.pref_ai_direct_image_unavailable_reason)
+                        tvAiDirectImageSummary.movementMethod = LinkMovementMethod.getInstance()
+                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_summary, "on_device", ON_DEVICE_AI_URL, "($reason)")
+                        tvAiDirectImageSummary.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary))
+                    } else {
+
+                        switchAiDirectImage.isEnabled = true
+                        tvAiDirectImageSummary.movementMethod = LinkMovementMethod.getInstance()
+                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_summary, "on_device", ON_DEVICE_AI_URL)
+                    }
+                }
+            }
+        }
+    }
+
+
+    override fun onResume() {
+        super.onResume()
+        updateExternalAiSummary()
+        updateDebugEvaluationCardVisibility()
+    }
+
+    private fun updateExternalAiSummary() {
+        val tvSummary = findViewById<TextView>(R.id.tvExternalAiSummary) ?: return
+        val provider = AppPreferences.getExternalProvider(this)
+        if (provider == null) {
+            tvSummary.text = getString(R.string.external_ai_summary_none)
+            tvSummary.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            return
+        }
+        val providerName = when (provider) {
+            ExternalProviders.GEMINI -> getString(R.string.provider_gemini)
+            ExternalProviders.ANTHROPIC -> getString(R.string.provider_anthropic)
+            ExternalProviders.OPENAI_COMPAT -> getString(R.string.provider_openai_compat)
+            else -> provider
+        }
+        tvSummary.text = getString(
+            R.string.external_ai_summary_fmt,
+            providerName,
+            externalAiStateText(this, provider)
+        )
+        tvSummary.setTextColor(ContextCompat.getColor(this, externalAiStateColorRes(this, provider)))
+    }
+
+    private fun updatePinRowsVisibility() {
+        val biometricEnabled = BiometricLockManager.isBiometricLockEnabled(this)
+        val pinManager = AppPinManager.getInstance(this)
+        val pinEnabled = pinManager.isPinEnabled()
+
+        val divider = findViewById<View>(R.id.dividerPinLock)
+        val rowPin = findViewById<View>(R.id.rowAppPin)
+        val switchPin = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchAppPin)
+        val rowChange = findViewById<View>(R.id.rowChangePin)
+
+        divider?.visibility = View.VISIBLE
+        rowPin?.visibility = View.VISIBLE
+        switchPin?.isChecked = pinEnabled
+        rowChange?.visibility = if (pinEnabled) View.VISIBLE else View.GONE
+
+        val alpha = if (biometricEnabled) 1.0f else 0.4f
+        divider?.alpha = alpha
+        rowPin?.isEnabled = biometricEnabled
+        rowPin?.alpha = alpha
+        rowChange?.isEnabled = biometricEnabled
+        rowChange?.alpha = alpha
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            3001 -> updatePinRowsVisibility()
+            3002 -> {
+                if (resultCode == PinAuthActivity.RESULT_VERIFIED) {
+                    AppPinManager.getInstance(this).onBiometricLockDisabled()
+                    updatePinRowsVisibility()
+                }
+            }
+            3003 -> {
+                if (resultCode == PinAuthActivity.RESULT_VERIFIED) {
+                    val intent = Intent(this, PinAuthActivity::class.java).apply {
+                        putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_SETUP)
+                    }
+                    startActivityForResult(intent, 3001)
+                }
+            }
+        }
+    }
+
+}

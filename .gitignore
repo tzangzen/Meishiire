@@ -1,0 +1,35 @@
+
+# Android / Gradle local files & caches
+.android-sdk/
+.gradle/
+build/
+app/build/
+local.properties
+.DS_Store
+
+# Keystore & Signing Secrets
+*.jks
+*.keystore
+!app/debug.keystore
+*.p12
+*.pepk
+keystore_base64.txt
+signing.properties
+.kotlin/
+
+# Evaluation samples and reports
+meishiire-samples/
+tools/eval/output/
+build/reports/eval/
+
+# S15-C 评测与真机采集忽略项
+app/src/test/resources/eval/ocr_inputs/
+app/build/reports/eval/
+tools/eval/ground_truth.json
+tools/eval/output/
+*:Zone.Identifier
+tools/eval/test/
+
+# Local-only files
+CLAUDE.md
+website/

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="md_theme_primary">#9ECAFF</color>
+    <color name="md_theme_onPrimary">#003258</color>
+    <color name="md_theme_surface">#181B20</color>
+    <color name="md_theme_onSurface">#FFFFFF</color>
+    <color name="md_theme_surfaceVariant">#16202C</color>
+    <color name="md_theme_onSurfaceVariant">#D1D5DB</color>
+    <color name="md_theme_background">#0F1216</color>
+    <color name="md_theme_onBackground">#FFFFFF</color>
+    <color name="md_theme_outline">#6B7280</color>
+    <color name="md_theme_outlineVariant">#2A3A4E</color>
+    <color name="md_theme_error">#E25C5C</color>
+    <color name="md_theme_onError">#410002</color>
+
+    <color name="card_bg">#1E232B</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#D1D5DB</color>
+    <color name="text_hint">#9CA3AF</color>
+    <color name="action_link">#38BDF8</color>
+    <color name="divider_color">#374151</color>
+    <color name="image_placeholder_bg">#262C36</color>
+    <color name="scan_button_bg">#0284C7</color>
+    <color name="search_bar_bg">#1E232B</color>
+<color name="digital_card_bg">#182330</color>
+    <color name="digital_card_border">#334155</color>
+    <color name="digital_card_company">#93C5FD</color>
+    <color name="caution_badge_bg">#361416</color>
+    <color name="caution_badge_border">#7F1D1D</color>
+    <color name="caution_badge_text">#F87171</color>
+    <color name="diff_cell_selected_bg">#1E3A5F</color>
+    <color name="md_theme_secondary">#AFC9E7</color>
+    <color name="md_theme_onSecondary">#15324E</color>
+    <color name="md_theme_secondaryContainer">#1E2B3C</color>
+    <color name="md_theme_onSecondaryContainer">#D2E4FF</color>
+    <color name="md_theme_errorContainer">#441A1A</color>
+    <color name="md_theme_onErrorContainer">#FFDAD6</color>
+    <color name="btn_danger_text">#E25C5C</color>
+    <color name="gemini_banner_bg">#15202D</color>
+    <color name="gemini_banner_stroke">#28394F</color>
+    <color name="gemini_pill_bg">#1E3550</color>
+    <color name="gemini_pill_stroke">#35577D</color>
+    <color name="gemini_pill_text">#9ECAFF</color>
+    <color name="btn_danger_color">#E55353</color>
+    <color name="badge_recommend_bg">#269ECAFF</color>
+    <color name="status_success">#4CC38A</color>
+    <color name="status_warning">#E0A94A</color>
+</resources>

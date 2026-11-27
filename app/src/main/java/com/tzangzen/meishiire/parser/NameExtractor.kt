@@ -1,0 +1,525 @@
+package com.tzangzen.meishiire.parser
+
+data class NameParseResult(
+    val lastName: String = "",
+    val firstName: String = "",
+    val lastNameKana: String = "",
+    val firstNameKana: String = "",
+    val nameConfidence: String = "low"
+)
+
+object NameExtractor {
+
+    private val COMPOUND_SURNAMES = listOf(
+        "欧阳", "歐陽", "司马", "司馬", "上官", "诸葛", "諸葛", "夏侯",
+        "东方", "東方", "皇甫", "尉迟", "尉遲", "慕容", "令狐", "公孙", "公孫",
+        "长孙", "長孫", "宇文", "独孤", "獨孤", "司徒", "司空", "端木",
+        "南宫", "南宮", "万俟", "萬俟", "闻人", "聞人", "夏候"
+    )
+
+    internal val JA_SURNAMES: Set<String> by lazy {
+        try {
+            val stream = NameExtractor::class.java.classLoader?.getResourceAsStream("surnames_ja.txt")
+            if (stream != null) {
+                stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                }
+            } else {
+                emptySet()
+            }
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    private var spaceSpacingConflictCount = 0
+
+    fun getSpaceSpacingConflictCount(): Int = spaceSpacingConflictCount
+    fun resetSpaceSpacingConflictCount() { spaceSpacingConflictCount = 0 }
+
+    data class NameSplitOutcome(
+        val lastName: String,
+        val firstName: String,
+        val confidence: String
+    )
+
+    fun extract(context: ParsingContext, company: String = ""): NameParseResult {
+        val unconsumed = context.getUnconsumedLines()
+        if (unconsumed.isEmpty()) return NameParseResult()
+
+        val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
+
+        val candidates = unconsumed.filter { isEligibleNameCandidate(it.norm, company, context) }
+        if (candidates.isEmpty()) return NameParseResult()
+
+        val nameItem = candidates.maxByOrNull { scoreNameCandidate(it, maxHeight, context) }
+            ?: return NameParseResult()
+
+        context.recordSource("name", nameItem.index)
+        context.markConsumed(nameItem.index)
+
+        var rawKana = ""
+        var nameText = nameItem.norm
+
+        // 处理大字间距导致的同行单字拆分合并（如 "朱" 与 "瑛"）
+        // 严格限制垂直对齐与字高相近度，水平间距不得超过 2.5 倍字高，防止版面散落单字被误合并
+        val cleanFirst = nameText.trim()
+        if (cleanFirst.length == 1 && (TextNormalizer.isHan(cleanFirst[0]) || cleanFirst[0].code in 0x4E00..0x9FFF)) {
+            val partnerCandidate = unconsumed.filter { it.index != nameItem.index }.firstOrNull { other ->
+                val otherText = other.norm.trim()
+                if (otherText.length == 1 && (TextNormalizer.isHan(otherText[0]) || otherText[0].code in 0x4E00..0x9FFF)) {
+                    val heightRatio = if (nameItem.height > 0) Math.abs(other.height - nameItem.height).toDouble() / nameItem.height else 1.0
+                    val vCenterDiff = Math.abs((other.top + other.bottom) / 2 - (nameItem.top + nameItem.bottom) / 2)
+                    val maxAllowedVCenterDiff = (nameItem.height * 0.4).toInt()
+                    val isHorizontalAligned = vCenterDiff <= maxAllowedVCenterDiff && heightRatio <= 0.25
+                    val isNearRight = other.left >= nameItem.left && (other.left - nameItem.right) <= (nameItem.height * 2.5)
+                    val isNearLeft = other.left < nameItem.left && (nameItem.left - other.right) <= (nameItem.height * 2.5)
+                    isHorizontalAligned && (isNearRight || isNearLeft)
+                } else {
+                    false
+                }
+            }
+            if (partnerCandidate != null) {
+                if (partnerCandidate.left > nameItem.left) {
+                    nameText = "$cleanFirst ${partnerCandidate.norm.trim()}"
+                } else {
+                    nameText = "${partnerCandidate.norm.trim()} $cleanFirst"
+                }
+                context.recordSource("name", partnerCandidate.index)
+                context.markConsumed(partnerCandidate.index)
+            }
+        }
+
+        // 读音提取（仅在日文优先时提取）
+
+        if (context.preferredLang == "ja") {
+            val inlineParenMatch = Regex("""[(（]([\u3040-\u309F\u30A0-\u30FF\s]+)[)）]""").find(nameText)
+            if (inlineParenMatch != null) {
+                rawKana = inlineParenMatch.groupValues[1].trim()
+                nameText = nameText.replace(inlineParenMatch.value, "").trim()
+            }
+
+            if (rawKana.isEmpty()) {
+                val readingCandidate = findReadingLine(nameItem, context)
+                if (readingCandidate != null) {
+                    rawKana = readingCandidate.norm.replace(Regex("""^(?:ふりがな|フリガナ)\s*[:：]?\s*"""), "").trim()
+                    context.recordSource("reading", readingCandidate.index)
+                    context.markConsumed(readingCandidate.index)
+                }
+            }
+        } else {
+            // 非日文优先时，消耗假名行以免落入备注，但不提取进字段
+            val readingCandidate = findReadingLine(nameItem, context)
+            if (readingCandidate != null) {
+                context.markConsumed(readingCandidate.index)
+            }
+        }
+
+        // 消耗名片上配属的罗马字/英文名行或 CJK 姓名备选项，避免双语名片另一方落入备注
+        if (nameItem.norm.any { it.code >= 128 }) {
+            val romajiCandidate = findRomajiNameLine(nameItem, context)
+            if (romajiCandidate != null) {
+                context.markConsumed(romajiCandidate.index)
+            }
+        }
+        if (company.isNotEmpty()) {
+            for (c in candidates) {
+                if (c.index != nameItem.index && (isRomajiName(c.norm) || isLikelyStandalonePersonName(c.norm, c.height, maxHeight))) {
+                    context.markConsumed(c.index)
+                }
+            }
+        }
+
+        val (lastNameKana, firstNameKana) = if (context.preferredLang == "ja") {
+            splitReadingKana(rawKana)
+        } else {
+            Pair("", "")
+        }
+
+        val splitOutcome = splitPersonNameWithAllEvidence(
+            nameItem = nameItem,
+            text = nameText,
+            lastNameKana = lastNameKana,
+            firstNameKana = firstNameKana,
+            context = context
+        )
+
+        return NameParseResult(
+            lastName = splitOutcome.lastName,
+            firstName = splitOutcome.firstName,
+            lastNameKana = lastNameKana,
+            firstNameKana = firstNameKana,
+            nameConfidence = splitOutcome.confidence
+        )
+    }
+
+    fun isLikelyStandalonePersonName(text: String, height: Int, maxHeight: Int): Boolean {
+        val clean = text.trim()
+        if (clean.length > 25 || clean.isEmpty()) return false
+        if (clean.any { it.isDigit() }) return false
+        if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
+        if (DeptTitleExtractor.isSingleWholeTitle(clean) || DeptTitleExtractor.isDepartmentPhrase(clean)) return false
+        if (AddressExtractor.isAddressStartLine(clean)) return false
+        if (isPureKana(clean)) return false
+        if (maxHeight > 0 && height >= maxHeight * 0.70 && clean.length in 2..20) return true
+        return false
+    }
+
+    private fun isEligibleNameCandidate(text: String, company: String, context: ParsingContext): Boolean {
+        val clean = text.trim()
+        if (clean.isEmpty() || clean.length > 35) return false
+        if (company.isNotEmpty() && clean == company) return false
+        if (clean.any { it.isDigit() }) return false
+        if (isPureKana(clean)) return false
+        if (clean.startsWith("〒") || clean.startsWith("http") || clean.startsWith("www")) return false
+        if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
+        if (DeptTitleExtractor.isSingleWholeTitle(clean)) return false
+        return true
+    }
+
+    private fun scoreNameCandidate(item: IndexedLine, maxHeight: Int, context: ParsingContext): Double {
+        var score = 0.0
+        val text = item.norm.trim()
+        val isLatin = text.all { it.code < 128 && (it.isLetter() || it == ' ' || it == ',' || it == '.') }
+
+        if (maxHeight > 0) {
+            score += (item.height.toDouble() / maxHeight.toDouble()) * 50.0
+        }
+
+        val lenWithoutSpaces = text.replace(" ", "").length
+        if (lenWithoutSpaces in 2..4) {
+            score += 30.0
+        } else if (lenWithoutSpaces in 5..12) {
+            score += 15.0
+        }
+
+        if (context.preferredLang == "en") {
+            if (isLatin) score += 45.0
+        } else {
+            if (!isLatin) score += 45.0
+            if (text.all { TextNormalizer.isHan(it) || it == ' ' || it == '々' }) {
+                score += 20.0
+            }
+        }
+
+        val totalLines = context.allLines.size
+        if (totalLines > 0) {
+            val relPos = item.index.toDouble() / totalLines.toDouble()
+            if (relPos in 0.15..0.85) {
+                score += 10.0
+            }
+        }
+
+        return score
+    }
+
+    private fun findReadingLine(nameItem: IndexedLine, context: ParsingContext): IndexedLine? {
+        val unconsumed = context.getUnconsumedLines()
+        val adjacent = unconsumed.filter {
+            Math.abs(it.index - nameItem.index) <= 2 && isPureKana(it.norm)
+        }
+        if (adjacent.isNotEmpty()) {
+            return adjacent.minByOrNull { Math.abs(it.index - nameItem.index) }
+        }
+        return unconsumed.firstOrNull {
+            it.norm.startsWith("ふりがな") || it.norm.startsWith("フリガナ")
+        }
+    }
+
+    private fun findRomajiNameLine(nameItem: IndexedLine, context: ParsingContext): IndexedLine? {
+        val unconsumed = context.getUnconsumedLines()
+        return unconsumed.firstOrNull {
+            Math.abs(it.index - nameItem.index) <= 2 && isRomajiName(it.norm)
+        }
+    }
+
+    private fun isPureKana(text: String): Boolean {
+        val clean = text.replace(Regex("""^(?:ふりがな|フリガナ)\s*[:：]?\s*"""), "").replace(" ", "").trim()
+        if (clean.isEmpty()) return false
+        return clean.all { TextNormalizer.isHiragana(it) || TextNormalizer.isKatakana(it) }
+    }
+
+    private fun isRomajiName(text: String): Boolean {
+        val clean = text.trim()
+        val tokens = clean.split(" ").filter { it.isNotEmpty() }
+        if (tokens.size in 2..4 && clean.all { it.isLetter() || it == ' ' || it == ',' || it == '.' }) {
+            return true
+        }
+        return false
+    }
+
+    private fun splitPersonNameWithAllEvidence(
+        nameItem: IndexedLine,
+        text: String,
+        lastNameKana: String,
+        firstNameKana: String,
+        context: ParsingContext
+    ): NameSplitOutcome {
+        val clean = text.trim()
+        val isEnglishOnly = clean.all { it.code < 128 && (it.isLetter() || it == ' ' || it == ',' || it == '.') }
+
+        // 1. 优先语言为英文或纯英文文本
+        if (isEnglishOnly || context.preferredLang == "en") {
+            val (last, first) = splitEnglishName(clean)
+            val conf = if (first.isNotEmpty()) "high" else "low"
+            return NameSplitOutcome(last, first, conf)
+        }
+
+        // 2. 中文环境处理
+        if (context.isChineseContext) {
+            val (last, first) = splitChineseName(clean)
+            val conf = if (first.isNotEmpty()) "high" else "low"
+            return NameSplitOutcome(last, first, conf)
+        }
+
+        // 3. 日文：字符物理间隙检查（优先级最高）
+        val charBoxes = nameItem.charBoxes?.filter { !it.char.isWhitespace() }
+        var spacingSplitIndex: Int? = null
+
+        if (charBoxes != null && charBoxes.size >= 2) {
+            val charWidths = charBoxes.map { (it.right - it.left).coerceAtLeast(1) }.sorted()
+            val medianWidth = charWidths[charWidths.size / 2].toDouble()
+
+            val gaps = mutableListOf<Pair<Int, Double>>()
+            for (i in 0 until charBoxes.size - 1) {
+                val gap = (charBoxes[i + 1].left - charBoxes[i].right).coerceAtLeast(0).toDouble()
+                gaps.add(Pair(i, gap))
+            }
+
+            val maxGapEntry = gaps.maxByOrNull { it.second }
+            if (maxGapEntry != null) {
+                val otherGaps = gaps.filter { it.first != maxGapEntry.first }.map { it.second }
+                val medianOtherGap = if (otherGaps.isNotEmpty()) {
+                    val sorted = otherGaps.sorted()
+                    sorted[sorted.size / 2]
+                } else {
+                    0.0
+                }
+
+                val meetsWidthThreshold = maxGapEntry.second >= (0.6 * medianWidth)
+                val meetsRatioThreshold = if (medianOtherGap > 0.0) {
+                    maxGapEntry.second >= (2.0 * medianOtherGap)
+                } else {
+                    maxGapEntry.second >= (0.6 * medianWidth)
+                }
+
+                if (meetsWidthThreshold && meetsRatioThreshold) {
+                    spacingSplitIndex = maxGapEntry.first
+                }
+            }
+        }
+
+        val charsWithoutSpace = clean.replace(" ", "")
+
+        if (spacingSplitIndex != null) {
+            val splitIdx = spacingSplitIndex + 1
+            if (splitIdx in 1 until charsWithoutSpace.length) {
+                val lastNameFromSpacing = charsWithoutSpace.substring(0, splitIdx)
+                val firstNameFromSpacing = charsWithoutSpace.substring(splitIdx)
+
+                if (clean.contains(" ")) {
+                    val parts = clean.split(" ").filter { it.isNotEmpty() }
+                    val lastNameFromSpace = parts.getOrNull(0) ?: ""
+                    if (lastNameFromSpace != lastNameFromSpacing) {
+                        spaceSpacingConflictCount++
+                    }
+                }
+                return NameSplitOutcome(lastNameFromSpacing, firstNameFromSpacing, "high")
+            }
+        }
+
+        // 4. 若文本自身带空格，直接按空格拆分（姓在前、名在后）
+        if (clean.contains(" ")) {
+            val parts = clean.split(" ").filter { it.isNotEmpty() }
+            if (parts.size >= 2) {
+                return NameSplitOutcome(parts[0], parts.subList(1, parts.size).joinToString(" "), "high")
+            }
+        }
+
+        // 5. 日文无空格且无物理坐标，基于候选点、词典与读音印证
+        val nameClean = charsWithoutSpace
+        val len = nameClean.length
+        if (len <= 1) {
+            return NameSplitOutcome(nameClean, "", "low")
+        }
+
+        data class CandidateSplit(
+            val splitIdx: Int,
+            val inDictionary: Boolean,
+            val isScriptBoundary: Boolean,
+            val isRepeatBoundary: Boolean
+        )
+
+        val candidateMap = mutableMapOf<Int, CandidateSplit>()
+
+        for (i in 1 until len) {
+            val prefix = nameClean.substring(0, i)
+            if (JA_SURNAMES.contains(prefix)) {
+                candidateMap[i] = CandidateSplit(i, inDictionary = true, isScriptBoundary = false, isRepeatBoundary = false)
+            }
+        }
+
+        for (i in 1 until len) {
+            val prevIsHan = TextNormalizer.isHan(nameClean[i - 1])
+            val currIsKana = TextNormalizer.isHiragana(nameClean[i]) || TextNormalizer.isKatakana(nameClean[i])
+            if (prevIsHan && currIsKana) {
+                val existing = candidateMap[i]
+                candidateMap[i] = CandidateSplit(
+                    splitIdx = i,
+                    inDictionary = existing?.inDictionary ?: false,
+                    isScriptBoundary = true,
+                    isRepeatBoundary = existing?.isRepeatBoundary ?: false
+                )
+            }
+        }
+
+        val repeatIdx = nameClean.indexOf('々')
+        if (repeatIdx != -1 && repeatIdx + 2 <= len) {
+            val afterRepeat = repeatIdx + 2
+            if (afterRepeat < len) {
+                val existing = candidateMap[afterRepeat]
+                candidateMap[afterRepeat] = CandidateSplit(
+                    splitIdx = afterRepeat,
+                    inDictionary = existing?.inDictionary ?: false,
+                    isScriptBoundary = existing?.isScriptBoundary ?: false,
+                    isRepeatBoundary = true
+                )
+            }
+        }
+
+        val hasReadingSplit = lastNameKana.isNotEmpty() && firstNameKana.isNotEmpty()
+        if (hasReadingSplit) {
+            val lkLen = lastNameKana.length.toDouble()
+            val fkLen = firstNameKana.length.toDouble()
+
+            val scoredCandidates = candidateMap.values.mapNotNull { cand ->
+                val lastKanjiCount = cand.splitIdx.toDouble()
+                val firstKanjiCount = (len - cand.splitIdx).toDouble()
+
+                val lastRatio = lkLen / lastKanjiCount
+                val firstRatio = fkLen / firstKanjiCount
+
+                if (lastRatio in 1.0..3.5 && firstRatio in 1.0..3.5) {
+                    val diff = Math.abs(lastRatio - firstRatio)
+                    val score = diff - (if (cand.inDictionary) 1.0 else 0.0) - (if (cand.isRepeatBoundary) 0.5 else 0.0)
+                    Pair(cand, score)
+                } else null
+            }
+
+            if (scoredCandidates.isNotEmpty()) {
+                val best = scoredCandidates.minByOrNull { it.second }!!.first
+                val last = nameClean.substring(0, best.splitIdx)
+                val first = nameClean.substring(best.splitIdx)
+                return NameSplitOutcome(last, first, "high")
+            }
+        }
+
+        if (candidateMap.isNotEmpty()) {
+            val candidates = candidateMap.values.toList()
+            if (candidates.size == 1) {
+                val best = candidates.first()
+                val last = nameClean.substring(0, best.splitIdx)
+                val first = nameClean.substring(best.splitIdx)
+                return NameSplitOutcome(last, first, "high")
+            }
+
+            val dictCandidates = candidates.filter { it.inDictionary }
+            if (dictCandidates.isNotEmpty()) {
+                val best = if (len == 4 && dictCandidates.any { it.splitIdx == 2 }) {
+                    dictCandidates.first { it.splitIdx == 2 }
+                } else {
+                    dictCandidates.maxByOrNull { it.splitIdx }!!
+                }
+                val last = nameClean.substring(0, best.splitIdx)
+                val first = nameClean.substring(best.splitIdx)
+                return NameSplitOutcome(last, first, "high")
+            }
+
+            val best = candidates.first()
+            val last = nameClean.substring(0, best.splitIdx)
+            val first = nameClean.substring(best.splitIdx)
+            return NameSplitOutcome(last, first, "high")
+        }
+
+        if (nameClean.all { TextNormalizer.isHan(it) }) {
+            when (len) {
+                2 -> return NameSplitOutcome(nameClean.substring(0, 1), nameClean.substring(1, 2), "low")
+                3 -> return NameSplitOutcome(nameClean.substring(0, 1), nameClean.substring(1, 3), "low")
+                4 -> return NameSplitOutcome(nameClean.substring(0, 2), nameClean.substring(2, 4), "low")
+            }
+        }
+
+        return NameSplitOutcome(nameClean, "", "low")
+    }
+
+    private fun splitEnglishName(text: String): Pair<String, String> {
+        if (text.contains(",")) {
+            val parts = text.split(",").map { capitalizeWord(it.trim()) }.filter { it.isNotEmpty() }
+            return if (parts.size >= 2) {
+                Pair(parts[0], parts.subList(1, parts.size).joinToString(" "))
+            } else {
+                Pair(parts[0], "")
+            }
+        }
+
+        val rawTokens = text.split(" ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (rawTokens.size >= 2) {
+            // 支持常见名片全大写姓识别（例如 YAMADA Taro -> last=Yamada, first=Taro）
+            val upperIndices = rawTokens.indices.filter { rawTokens[it].all { c -> c.isUpperCase() || c == '.' } }
+            if (upperIndices.size == 1 && upperIndices.first() == 0 && rawTokens.size == 2) {
+                val last = capitalizeWord(rawTokens[0])
+                val first = capitalizeWord(rawTokens[1])
+                return Pair(last, first)
+            }
+            // 标准英文名：名在前、姓在后
+            val first = rawTokens.subList(0, rawTokens.size - 1).joinToString(" ") { capitalizeWord(it) }
+            val last = capitalizeWord(rawTokens.last())
+            return Pair(last, first)
+        } else {
+            return Pair(capitalizeWord(rawTokens.firstOrNull() ?: ""), "")
+        }
+    }
+
+    private fun capitalizeWord(word: String): String {
+        val tokens = word.split(" ").filter { it.isNotEmpty() }
+        return tokens.joinToString(" ") { t ->
+            if (t.all { it.isUpperCase() }) {
+                t.lowercase().replaceFirstChar { it.uppercase() }
+            } else {
+                t
+            }
+        }
+    }
+
+    private fun splitChineseName(text: String): Pair<String, String> {
+        val clean = text.replace(" ", "").trim()
+        val len = clean.length
+
+        when {
+            len <= 1 -> return Pair(clean, "")
+            len == 2 -> return Pair(clean.substring(0, 1), clean.substring(1, 2))
+            len == 3 -> return Pair(clean.substring(0, 1), clean.substring(1, 3))
+            len == 4 -> {
+                val matchedCompound = COMPOUND_SURNAMES.firstOrNull { clean.startsWith(it) }
+                return if (matchedCompound != null) {
+                    Pair(clean.substring(0, 2), clean.substring(2, 4))
+                } else {
+                    // 4 字姓名中文常见为双姓或复姓，兜底统一为 2+2
+                    Pair(clean.substring(0, 2), clean.substring(2, 4))
+                }
+            }
+            else -> return Pair(clean, "")
+        }
+    }
+
+    private fun splitReadingKana(rawKana: String): Pair<String, String> {
+        val clean = rawKana.trim()
+        if (clean.isEmpty()) return Pair("", "")
+        val parts = clean.split(" ").filter { it.isNotEmpty() }
+        return if (parts.size >= 2) {
+            Pair(parts[0], parts.subList(1, parts.size).joinToString(" "))
+        } else {
+            Pair(clean, "")
+        }
+    }
+}

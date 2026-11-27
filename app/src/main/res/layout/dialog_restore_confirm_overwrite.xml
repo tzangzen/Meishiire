@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@drawable/bg_dialog_surface">
+
+    <TextView
+        android:id="@+id/tvConfirmTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/restore_confirm_title"
+        android:textSize="16.5sp"
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/tvCardsWillBeDeleted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:lineSpacingMultiplier="1.3"
+        android:textColor="?android:attr/textColorSecondary"
+        android:layout_marginBottom="10dp" />
+
+    <!-- 警示横幅 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/shape_badge_caution"
+        android:padding="10dp"
+        android:layout_marginBottom="14dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/restore_confirm_msg_warn"
+            android:textSize="12sp"
+            android:lineSpacingMultiplier="1.25"
+            android:textColor="@color/caution_badge_text" />
+    </LinearLayout>
+
+    <!-- 复选框 -->
+    <CheckBox
+        android:id="@+id/cbUnderstand"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/restore_confirm_checkbox"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary"
+        android:layout_marginBottom="16dp" />
+
+    <!-- 按钮 -->
+    <Button
+        android:id="@+id/btnConfirmOverwrite"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:text="@string/restore_btn_do_overwrite"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:backgroundTint="@color/md_theme_error"
+        android:textColor="@color/md_theme_onError"
+        android:enabled="false" />
+
+    <Button
+        android:id="@+id/btnBack"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="6dp"
+        android:text="@string/restore_confirm_btn_back"
+        android:textSize="13.5sp" />
+</LinearLayout>
