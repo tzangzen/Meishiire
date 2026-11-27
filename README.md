@@ -163,7 +163,11 @@ scripts/                                    辅助脚本（版本号设置与校
 
 ## 许可证
 
-尚未确定。
+本项目以 GNU General Public License v3.0（GPL-3.0）发布，全文见仓库根目录的 [LICENSE](LICENSE)。
+
+应用使用的第三方库各自遵循其许可证（主要是 Apache License 2.0；Google ML Kit 等 Google 组件适用其各自条款），清单见应用内“设置 → 关于 → 开源许可”。
+
+“Meishiire”“名刺入れ”这一名称和应用图标不随 GPL-3.0 授权；基于本项目发布修改版时，请使用不同的名称和图标。
 
 ## 状态说明
 
