@@ -2,7 +2,7 @@
 
 Meishiire（名刺入れ，名片夹）是一款 Android 名片管理应用。用手机扫描纸质名片，识别在手机上完成，结果填入表单，再保存到手机本地的数据库中。
 
-> 项目处于开发阶段，正在 Google Play 进行封闭测试，尚未公开发布。功能以下方“当前功能”为准，“开发计划”里的内容尚未完成。
+> 已在 Google Play 上架：[Meishiire](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire)。功能以下方“当前功能”为准，“开发计划”里的内容尚未完成。
 
 ## 背景
 
@@ -83,9 +83,7 @@ Meishiire（名刺入れ，名片夹）是一款 Android 名片管理应用。�
 
 | 方向 | 内容 |
 |---|---|
-| 发布准备 | 封闭测试结束后申请正式公开；商店文案（英、繁、简） |
 | 识别 | 提高规则解析（没有 Gemini Nano 的手机上的唯一识别方式）的识别率；用真实名片建立识别基线，每次改动都能对比；统一让规则解析的输出也经过同一套整理 |
-| 变现 | 广告（名片列表页底部横幅，正式公开之后再做） |
 | 界面 | 四种语言的文案和界面设计统一 |
 | 发布之后 | 应用内评价、应用内更新（可选）；WebDAV 备份、Google Drive 同步（视需要） |
 
@@ -134,7 +132,7 @@ Meishiire（名刺入れ，名片夹）是一款 Android 名片管理应用。�
 
 ## 发布
 
-推送版本标签会触发 GitHub Actions 自动编译。发布版使用发布签名密钥，密钥通过仓库的 Secrets 提供，不在代码仓库中。工作流定义在 `.github/workflows/` 下。计划通过 Google Play 发布，目前还在准备阶段。
+推送版本标签会触发 GitHub Actions 自动编译。发布版使用发布签名密钥，密钥通过仓库的 Secrets 提供，不在代码仓库中。工作流定义在 `.github/workflows/` 下。正式版通过 Google Play 发布。
 
 ## 隐私
 
@@ -142,10 +140,10 @@ Meishiire（名刺入れ，名片夹）是一款 Android 名片管理应用。�
 - 扫描（Google Play 服务提供的 ML Kit Document Scanner）、文字识别（应用内置的 ML Kit 模型）和“本地AI直接读取图像”（端侧 Gemini Nano）都在本机完成，名片内容不会上传
 - Google Play 服务和 ML Kit 可能按照 Google 的隐私政策收集诊断、性能等技术信息
 - 只有在你自己开启“连接 Gemini API Key”之后，名片图像和识别出的文字才会通过你自己的密钥发给 Google；默认关闭，开启前会说明风险；密钥加密保存，不进入系统备份
-- 网络权限只用于你自己开启的“连接 Gemini API Key”；将来加入广告时，也用于广告投放
+- 网络权限只用于你自己开启的“连接 Gemini API Key”
 - 应用本身不使用统计工具，不会自动发送崩溃报告；崩溃信息只留在本机
 - 应用不参与 Android 系统的云备份和设备间迁移；换机只能用应用内的本地 ZIP 备份
-- 当前版本不显示广告。今后可能加入 Google AdMob 横幅广告，加入前会更新隐私政策；名片内容不会提供给广告服务
+- 应用不显示广告，也不包含广告服务
 - 隐私政策（日、英、简中、繁中）：https://meishiire.app/privacy.html ，应用“关于”页里有链接
 
 ## 目录结构
@@ -171,4 +169,4 @@ scripts/                                    辅助脚本（版本号设置与校
 
 ## 状态说明
 
-这是个人开发的项目，功能和界面仍在变动。
+这是个人开发的项目，已在 [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) 上架，功能和界面仍在变动。
