@@ -71,7 +71,16 @@ class OssLicensesActivity : AppCompatActivity() {
                 "Source code: https://github.com/tzangzen/Meishiire\n" +
                 "License text: https://www.gnu.org/licenses/gpl-3.0.html"
         )
-        return listOf(selfItem, apacheFullItem) + loadThirdPartyLicenses()
+        val zxingItem = LicenseItem(
+            name = "ZXing (com.google.zxing:core 3.5.3)",
+            licenseType = "Apache License 2.0",
+            licenseText = "Copyright ZXing authors\n\n" +
+                "Licensed under the Apache License, Version 2.0. The full license text is in " +
+                "the \"Apache License 2.0\" entry on this page.\n\n" +
+                "https://github.com/zxing/zxing\n" +
+                "https://www.apache.org/licenses/LICENSE-2.0"
+        )
+        return listOf(selfItem, zxingItem, apacheFullItem) + loadThirdPartyLicenses()
     }
 
     private fun readApacheFullText(): String {
