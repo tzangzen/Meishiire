@@ -40,7 +40,7 @@ An Android app for managing business cards. Photograph a paper card with your ph
 
 There are three recognition methods. They are used in the order below, and the first one that succeeds fills in the form.
 
-1. **Connect Gemini API Key** (optional, off by default): uses Google's Gemini API with your own API key. An explanation is shown before you can turn it on
+1. **Connect Gemini API** (optional, off by default): uses Google's Gemini API with your own API key. An explanation is shown before you can turn it on
 2. **On-device AI direct image reading** (turn on in Settings): on-device AI (Gemini Nano) reads the image directly. Only some devices support it, and it uses no network
 3. **Rule-based parsing** (always on): on-device text recognition (ML Kit) plus rules. It works on every device
 
@@ -48,14 +48,14 @@ There are three recognition methods. They are used in the order below, and the f
 
 - Android 8.0 (API 26) or later
 - Scanning uses Google Play services; on first use the system may download the components it needs
-- "Connect Gemini API Key" needs an internet connection and your own API key
+- "Connect Gemini API" needs an internet connection and your own API key
 
 ## Privacy
 
 - Card data and card images are stored only on your phone. The developer has no server and the app has no accounts, so your card data never reaches the developer
 - Scanning, text recognition and "On-device AI direct image reading" run on the phone, and card content is not sent anywhere
 - Google Play services and ML Kit may collect technical information such as diagnostics and performance, under Google's privacy policy
-- Only after you turn on "Connect Gemini API Key" yourself are the card image and recognized text sent to Google with your own key. The key is stored encrypted and excluded from system backups
+- Only after you turn on "Connect Gemini API" yourself are the card image and recognized text sent to Google with your own key. The key is stored encrypted and excluded from system backups
 - The app itself uses no analytics and sends no crash reports automatically
 - The app does not take part in Android cloud backup or device-to-device transfer; use the app's ZIP backup when you change phones
 - Privacy policy (Japanese, English, Simplified Chinese, Traditional Chinese): https://meishiire.app/privacy.html , also linked from the app's About page
