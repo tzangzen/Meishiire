@@ -99,6 +99,8 @@ Released under the GNU General Public License v3.0 (GPL-3.0); see [LICENSE](LICE
 
 Third-party libraries used by the app follow their own licenses (mostly Apache License 2.0; Google components such as ML Kit are covered by their own terms). The list is in the app under "Settings → About → Open source licenses".
 
+As an additional permission under section 7 of GPL-3.0, you may link this program with, and convey it together with, the Google ML Kit and Google Play services libraries, which are non-free software provided under their own terms and are not covered by GPL-3.0.
+
 The name "Meishiire" / "名刺入れ" and the app icon are not licensed under GPL-3.0. If you publish a modified version based on this project, please use a different name and icon.
 
 ## Status

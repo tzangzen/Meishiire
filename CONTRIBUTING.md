@@ -1,6 +1,6 @@
 # Contributing / Maintainer notes
 
-This file collects the maintainer-side procedures that do not belong in the README. Issues and pull requests are welcome; by contributing you agree that your contribution is released under GPL-3.0 (see [LICENSE](LICENSE)). The name "Meishiire" / 名刺入れ and the app icon are not covered by that license.
+This file collects the maintainer-side procedures that do not belong in the README. Issues and pull requests are welcome; by contributing you agree that your contribution is released under GPL-3.0 (see [LICENSE](LICENSE)). The name "Meishiire" / 名刺入れ and the app icon are not covered by that license. By contributing you also agree that the additional permission stated in the README's License section (GPL-3.0 section 7, for Google ML Kit and Google Play services) applies to your contribution.
 
 ## Build and test
 
