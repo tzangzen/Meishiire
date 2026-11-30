@@ -14,6 +14,12 @@
 - **以日本名片为主，也支持中文、英文**：正反面语言不同的双语名片也能处理
 - **数据由你自己掌握**：可导出 ZIP 和 CSV，换手机时从备份恢复
 
+<p align="center">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="名片列表（深色）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名片详情"> <img src="docs/screenshots/03-settings.png" width="190" alt="设置"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名片列表（浅色）">
+</p>
+
+<p align="center"><sub>画面为日语界面。名片均为合成的示例数据。</sub></p>
+
 ## 可以做什么
 
 **添加名片**

@@ -14,6 +14,12 @@ An Android app for managing business cards. Photograph a paper card with your ph
 - **Built around Japanese business cards, with Chinese and English too**: bilingual cards with different languages on the front and back are supported
 - **Your data stays yours**: export to ZIP and CSV, and restore from a backup when you change phones
 
+<p align="center">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="Card list (dark)"> <img src="docs/screenshots/02-detail.png" width="190" alt="Card detail"> <img src="docs/screenshots/03-settings.png" width="190" alt="Settings"> <img src="docs/screenshots/04-list-light.png" width="190" alt="Card list (light)">
+</p>
+
+<p align="center"><sub>Screenshots show the Japanese UI. All cards are synthetic sample data.</sub></p>
+
 ## What you can do
 
 **Add cards**

@@ -14,6 +14,12 @@
 - **日本の名刺を中心に、中国語・英語にも対応**：表と裏で言語が違うバイリンガル名刺も扱えます
 - **自分のデータは自分で管理**：ZIP と CSV で書き出せ、機種変更もバックアップから復元できます
 
+<p align="center">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="名刺一覧（ダーク）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名刺詳細"> <img src="docs/screenshots/03-settings.png" width="190" alt="設定"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名刺一覧（ライト）">
+</p>
+
+<p align="center"><sub>画面は日本語表示です。名刺はすべて合成データです。</sub></p>
+
 ## できること
 
 **取り込む**
