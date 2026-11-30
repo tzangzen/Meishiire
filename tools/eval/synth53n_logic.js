@@ -1570,8 +1570,8 @@ const S53_VOCAB = /*P61_VOCAB_BEGIN*/ {
       {
         "base": "北辰施工队",
         "suffix": "有限公司",
-        "en": "Beichen Construction Crew Co., Ltd.",
-        "domain": "beichencrew.cn"
+        "en": "Example Construction Crew Co., Ltd.",
+        "domain": "examplecrew.cn"
       },
       {
         "base": "海风气象站",
@@ -1747,7 +1747,7 @@ const S53_VOCAB = /*P61_VOCAB_BEGIN*/ {
         "mobPre": "+86 158-"
       },
       {
-        "line1": "北京市顺义区空港融慧园6号",
+        "line1": "北京市顺义区空港泰安园6号",
         "line2": "航空产业大厦 5层",
         "telPre": "010-",
         "mobPre": "+86 188-"
