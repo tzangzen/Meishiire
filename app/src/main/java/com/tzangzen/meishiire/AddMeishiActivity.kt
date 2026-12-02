@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+import com.tzangzen.meishiire.ui.FullscreenImageViewer
 import com.tzangzen.meishiire.recognition.ExternalGeminiRecognizer
 import com.tzangzen.meishiire.recognition.LocalDirectAiRecognizer
 import com.tzangzen.meishiire.recognition.RecognitionCoordinator
@@ -241,11 +242,17 @@ class AddMeishiActivity : AppCompatActivity() {
         etAddress = findViewById(R.id.etAddress)
         etNotes = findViewById(R.id.etNotes)
         btnSave = findViewById(R.id.btnSave)
+        ivFrontPreview.setOnClickListener {
+            showPreviewFullscreen(isBack = false)
+        }
         ivFrontPreview.setOnLongClickListener {
             if (currentFrontImagePath.isNotEmpty()) {
                 showPreviewBottomSheet(isBack = false)
                 true
             } else false
+        }
+        ivBackPreview.setOnClickListener {
+            showPreviewFullscreen(isBack = true)
         }
         ivBackPreview.setOnLongClickListener {
             if (currentBackImagePath.isNotEmpty()) {
@@ -591,7 +598,21 @@ class AddMeishiActivity : AppCompatActivity() {
     }
 
 
-    private fun showPreviewBottomSheet(isBack: Boolean) {
+    private fun showPreviewFullscreen(isBack: Boolean) {
+        val path = if (isBack) currentBackImagePath else currentFrontImagePath
+        if (path.isEmpty()) return
+        val degrees = if (isBack) backPendingRotation else frontPendingRotation
+        val bitmap = rotatedPreviewBitmap(path, degrees) ?: return
+        FullscreenImageViewer.show(this, bitmap) { viewer ->
+            showPreviewBottomSheet(isBack) {
+                val updatedPath = if (isBack) currentBackImagePath else currentFrontImagePath
+                val updatedDegrees = if (isBack) backPendingRotation else frontPendingRotation
+                rotatedPreviewBitmap(updatedPath, updatedDegrees)?.let { viewer.setImageBitmap(it) }
+            }
+        }
+    }
+
+    private fun showPreviewBottomSheet(isBack: Boolean, onRotated: (() -> Unit)? = null) {
         val bottomSheet = BottomSheetDialog(this)
         val sheetView = layoutInflater.inflate(R.layout.bottom_sheet_image_actions, null)
         bottomSheet.setContentView(sheetView)
@@ -615,6 +636,7 @@ class AddMeishiActivity : AppCompatActivity() {
                 frontPendingRotation = CardImageRotation.calculateNextRotation(frontPendingRotation)
                 updatePreviewWithRotation(ivFrontPreview, currentFrontImagePath, frontPendingRotation)
             }
+            onRotated?.invoke()
         }
 
         rowRotateLeft.setOnClickListener {
@@ -626,20 +648,25 @@ class AddMeishiActivity : AppCompatActivity() {
                 frontPendingRotation = CardImageRotation.calculatePreviousRotation(frontPendingRotation)
                 updatePreviewWithRotation(ivFrontPreview, currentFrontImagePath, frontPendingRotation)
             }
+            onRotated?.invoke()
         }
 
         bottomSheet.show()
     }
 
-    private fun updatePreviewWithRotation(targetView: ImageView, path: String, degrees: Int) {
-        val bitmap = ImageUtils.loadCorrectedBitmap(path) ?: return
-        if (degrees != 0) {
+    private fun rotatedPreviewBitmap(path: String, degrees: Int): Bitmap? {
+        val bitmap = ImageUtils.loadCorrectedBitmap(path) ?: return null
+        return if (degrees != 0) {
             val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
-            val rotatedBmp = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-            targetView.setImageBitmap(rotatedBmp)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         } else {
-            targetView.setImageBitmap(bitmap)
+            bitmap
         }
+    }
+
+    private fun updatePreviewWithRotation(targetView: ImageView, path: String, degrees: Int) {
+        val bitmap = rotatedPreviewBitmap(path, degrees) ?: return
+        targetView.setImageBitmap(bitmap)
         targetView.scaleType = ImageView.ScaleType.FIT_CENTER
         targetView.visibility = View.VISIBLE
     }

@@ -15,9 +15,7 @@ import android.graphics.Bitmap
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
-import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
+import com.tzangzen.meishiire.ui.FullscreenImageViewer
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -229,29 +227,10 @@ class MeishiDetailActivity : AppCompatActivity() {
     }
 
     private fun showFullscreenImageViewer(imagePath: String) {
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        dialog.setContentView(R.layout.dialog_full_image_viewer)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-
-        val ivFull = dialog.findViewById<com.tzangzen.meishiire.ui.ZoomableImageView>(R.id.ivFullCardImage)
-        val viewerRoot = dialog.findViewById<View>(R.id.viewerRoot)
-        val bitmap = ImageUtils.loadCorrectedBitmap(imagePath) ?: BitmapFactory.decodeFile(imagePath)
-        ivFull.setImageBitmap(bitmap)
-
-        // 单击背景直接关闭
-        viewerRoot.setOnClickListener { dialog.dismiss() }
-
-        // 图片单击仅在适应屏幕（1.0倍）时关闭，放大状态下不关闭
-        ivFull.onSingleTapConfirmedListener = {
-            dialog.dismiss()
-        }
-
-        // 大图长按：仅显示“复制、下载”两项底栏
-        ivFull.onLongClickListenerCustom = {
+        val bitmap = ImageUtils.loadCorrectedBitmap(imagePath) ?: BitmapFactory.decodeFile(imagePath) ?: return
+        FullscreenImageViewer.show(this, bitmap) {
             showImageBottomSheet(imagePath, showRotate = false, showReRecognize = false)
         }
-
-        dialog.show()
     }
 
     private fun showImageBottomSheet(
