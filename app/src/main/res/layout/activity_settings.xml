@@ -485,21 +485,13 @@
                 android:text="@string/pref_btn_create_backup"/>
 
             <TextView
+                android:id="@+id/tvCreateBackupSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="13sp"
                 android:textColor="@color/text_secondary"
                 android:layout_marginTop="2dp"
                 android:text="@string/pref_create_backup_summary"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="12sp"
-                android:textColor="@color/text_secondary"
-                android:layout_marginTop="6dp"
-                android:lineSpacingExtra="2dp"
-                android:text="@string/pref_create_backup_transfer_notice"/>
         </LinearLayout>
 
         <!-- 从备份恢复 (新增) -->

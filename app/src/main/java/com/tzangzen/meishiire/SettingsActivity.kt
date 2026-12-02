@@ -26,6 +26,7 @@ import android.app.ProgressDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -347,6 +348,24 @@ class SettingsActivity : AppCompatActivity() {
         val rowImportCsv = findViewById<View>(R.id.rowImportCsv)
         val rowCreateBackup = findViewById<View>(R.id.rowCreateBackup)
         val rowRestoreBackup = findViewById<View>(R.id.rowRestoreBackup)
+        findViewById<TextView>(R.id.tvCreateBackupSummary).apply {
+            text = buildAnnotatedLink(R.string.pref_create_backup_summary, "backup_guide", BACKUP_GUIDE_URL)
+            // 只有点中链接才消费触摸，其余交给父行
+            setOnTouchListener { _, event ->
+                val action = event.actionMasked
+                if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP) return@setOnTouchListener false
+                val tvLayout = layout ?: return@setOnTouchListener false
+                val x = event.x - totalPaddingLeft + scrollX
+                val y = (event.y - totalPaddingTop + scrollY).toInt()
+                val line = tvLayout.getLineForVertical(y)
+                if (x < tvLayout.getLineLeft(line) || x > tvLayout.getLineRight(line)) return@setOnTouchListener false
+                val off = tvLayout.getOffsetForHorizontal(line, x)
+                val link = (text as? Spanned)?.getSpans(off, off, ClickableSpan::class.java)?.firstOrNull()
+                    ?: return@setOnTouchListener false
+                if (action == MotionEvent.ACTION_UP) link.onClick(this)
+                true
+            }
+        }
 
         // 生物识别开关初始化
         val switchBiometric = findViewById<SwitchCompat?>(R.id.switchBiometricLock)
@@ -999,6 +1018,7 @@ class SettingsActivity : AppCompatActivity() {
         private const val PRIVACY_POLICY_URL = "https://meishiire.app/privacy.html"
         private const val WEBSITE_HOME_URL = "https://meishiire.app/"
         private const val ON_DEVICE_AI_URL = "https://meishiire.app/on-device-ai.html"
+        private const val BACKUP_GUIDE_URL = "https://meishiire.app/backup.html" // 占位：网站说明页地址未定，发版前必须核对
         private const val FEEDBACK_EMAIL = "info@meishiire.app"
     }
 

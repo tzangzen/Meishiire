@@ -176,7 +176,7 @@
     <string name="lang_zh_hans">簡體中文</string>
     <string name="lang_zh_hant">繁體中文</string>
     <string name="pref_btn_create_backup">建立完整備份</string>
-    <string name="pref_create_backup_summary">將名片資料與原圖照片整體打包為 ZIP 檔案儲存或分享</string>
+    <string name="pref_create_backup_summary">將名片與相片打包為 ZIP。換手機前請先建立。詳情請參照<annotation link="backup_guide">此處</annotation>。</string>
     <string name="pref_btn_restore_backup">從備份還原</string>
     <string name="pref_restore_backup_summary">從 ZIP 備份包中還原名片記錄與相片</string>
     <string name="backup_share_title">儲存或分享名片備份</string>
@@ -237,7 +237,7 @@
     <string name="toast_no_map_app">找不到可用的地圖應用程式</string>
     <string name="toast_no_contacts_app">找不到可用的通訊錄應用程式</string>
     <string name="pref_biometric_lock_title">應用程式鎖</string>
-    <string name="pref_biometric_lock_summary">開啟時需透過指紋、面容或螢幕鎖定（PIN、圖形、密碼）驗證</string>
+    <string name="pref_biometric_lock_summary">沿用手機的螢幕鎖定設定</string>
     <string name="biometric_prompt_title">身份驗證</string>
     <string name="biometric_prompt_subtitle">請驗證生物特徵或裝置密碼以繼續</string>
     <string name="biometric_error_no_hardware">目前裝置不支援生物辨識硬體</string>
@@ -251,7 +251,7 @@
     <string name="dialog_qrcode_hint">其他手機使用相機或通訊錄應用程式掃描即可存入聯絡人</string>
     <string name="toast_vcard_share_error">產生 vCard 失敗</string>
     <string name="pref_export_csv_title">匯出全部名片為 CSV</string>
-    <string name="pref_export_csv_summary">匯出標準 CSV 檔案（支援重新匯入與 Excel 開啟）</string>
+    <string name="pref_export_csv_summary">匯出標準 CSV 檔案</string>
     <string name="toast_export_csv_success">名片已成功匯出（共 %1$d 張）</string>
     <string name="toast_export_csv_failed">匯出 CSV 失敗</string>
     <string name="toast_export_csv_empty">暫無可匯出的名片資料</string>
@@ -414,7 +414,7 @@
 
     
     <string name="pref_ai_direct_image_title">本機AI直接讀取圖像</string>
-    <string name="pref_ai_direct_image_summary">跳過本機 OCR，由本機AI直接看圖填表；速度較慢，僅部分機型可用；結果會與 OCR 對照校驗。詳情請參照<annotation link="on_device">此處</annotation>。</string>
+    <string name="pref_ai_direct_image_summary">本機AI直接看圖辨識（僅部分機型）。詳情請參照<annotation link="on_device">此處</annotation>。</string>
     <string name="pref_ai_direct_image_unavailable_reason">目前裝置不支援影像多模態輸入或模型尚未就緒</string>
     <string name="progress_ai_direct_reading">正在由本機AI分析名片圖像…</string>
     <string name="toast_ai_direct_fallback">AI 影像分析失敗或不可用，已回退至本機 OCR 與規則解析</string>
@@ -431,9 +431,7 @@
     <string name="dialog_re_recognizing_title">正在重新辨識…</string>
     <string name="btn_re_recognize_confirm">重新辨識</string>
     <string name="title_external_gemini">連接 Gemini API</string>
-    <string name="external_gemini_info">辨識順序為：Gemini API、本機AI、規則解析，取已開啟的前兩個做對比。
-API 連動的規格與詳細設定說明請參照
-<annotation link="gemini_api">此處 ↗</annotation></string>
+    <string name="external_gemini_info">規格與設定步驟請參照<annotation link="gemini_api">此處 ↗</annotation></string>
     <string name="pref_use_external_gemini_title">使用 Gemini API</string>
     <string name="pref_use_external_gemini_summary_disabled">需先儲存有效的 API 金鑰方可開啟</string>
     <string name="pref_use_external_gemini_summary_enabled">已啟用 Gemini API 輔助解析</string>
@@ -502,10 +500,9 @@ API 連動的規格與詳細設定說明請參照
     <string name="toast_fallback_error_rules">%1$s 發生錯誤，已改用規則解析。</string>
     <string name="pref_category_advanced">進階選項</string>
     <string name="method_local_direct">本機AI（直接辨識）</string>
-    <string name="pref_create_backup_transfer_notice">本應用不使用系統的雲端備份與裝置間資料轉移。換手機前，請先在此處建立一次 ZIP 完整備份，並於新手機上還原。</string>
     <string name="biometric_lock_disabled_notice">偵測到系統螢幕鎖定已關閉，應用程式鎖已自動停用</string>
     <string name="pref_app_pin_title">PIN 碼鎖定</string>
-    <string name="pref_app_pin_summary">裝置解鎖後，需再輸入 4 位數 PIN 碼</string>
+    <string name="pref_app_pin_summary">在手機螢幕鎖定的基礎上追加 4 位數 PIN</string>
     <string name="pref_app_pin_change">修改 PIN 碼</string>
     <string name="pin_dialog_warn_title">設定第二鎖定 PIN</string>
     <string name="pin_dialog_warn_message">PIN 忘記後無法重設，也無法找回。唯一的辦法是清除應用程式資料（所有名片都會遺失），再用 ZIP 完整備份還原。請先做一次 ZIP 完整備份。</string>
@@ -656,8 +653,8 @@ API 連動的規格與詳細設定說明請參照
     <string name="title_external_ai">外接 AI</string>
     <string name="external_ai_summary_none">未啟用外接 AI</string>
     <string name="provider_openai_compat">OpenAI 相容</string>
-    <string name="external_ai_info">識別順序為：外接 AI、本地AI、規則解析，取已開啟的前兩個做對比。外接 AI 同一時間只能啟用一家服務商。</string>
-    <string name="external_ai_compat_body">相容 OpenAI 標準（chat/completions）且支援圖片輸入的服務均可使用。選擇「其他」，填寫 Base URL 與模型名。不支援圖片輸入的服務無法辨識，會自動改用其他方式。</string>
+    <string name="external_ai_info">外接 AI 同一時間只能啟用一家服務商。</string>
+    <string name="external_ai_compat_body">相容 OpenAI（chat/completions）且支援圖片輸入的服務，可選「其他」使用。</string>
     <string name="external_ai_compat_note">%1$s：%2$s</string>
     <string name="external_ai_summary_fmt">%1$s · %2$s</string>
     <string name="ext_use_provider">使用 %1$s</string>

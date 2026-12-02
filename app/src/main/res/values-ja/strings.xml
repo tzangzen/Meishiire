@@ -161,7 +161,7 @@
     <string name="toast_csv_read_failed">CSVファイルの読み込みに失敗しました: %1$s</string>
     <string name="toast_csv_empty">CSVファイルに有効なデータがありません</string>
     <string name="pref_category_data">データ管理</string>
-    <string name="pref_import_csv_summary">CSVファイルから名刺を一括取込します</string>
+    <string name="pref_import_csv_summary">CSVファイルからの名刺一括取込</string>
     <string name="pref_theme_title">外観・テーマ</string>
     <string name="pref_language_title">言語</string>
     <string name="pref_category_language">言語</string>
@@ -176,9 +176,9 @@
     <string name="lang_zh_hans">简体中文</string>
     <string name="lang_zh_hant">繁體中文</string>
     <string name="pref_btn_create_backup">完全バックアップの作成</string>
-    <string name="pref_create_backup_summary">名刺データと写真原本をZIPファイルにまとめて保存・共有します</string>
+    <string name="pref_create_backup_summary">名刺と写真をZIPに保存。機種変更前の作成を推奨。詳細は<annotation link="backup_guide">こちら</annotation>。</string>
     <string name="pref_btn_restore_backup">バックアップから復元</string>
-    <string name="pref_restore_backup_summary">ZIPファイルから名刺データと写真を復元します</string>
+    <string name="pref_restore_backup_summary">ZIPファイルからの名刺データと写真の復元</string>
     <string name="backup_share_title">名刺入れバックアップの保存・共有</string>
     <string name="backup_success_toast">バックアップを作成しました（名刺 %1$d 件）</string>
     <string name="backup_fail_toast">バックアップの作成に失敗しました: %1$s</string>
@@ -237,7 +237,7 @@
     <string name="toast_no_map_app">利用可能な地図アプリが見つかりません</string>
     <string name="toast_no_contacts_app">利用可能な連絡先アプリが見つかりません</string>
     <string name="pref_biometric_lock_title">アプリのロック</string>
-    <string name="pref_biometric_lock_summary">指紋・顔認証、または端末の画面ロック（PIN・パターン・パスワード）で保護</string>
+    <string name="pref_biometric_lock_summary">端末の画面ロック設定を利用</string>
     <string name="biometric_prompt_title">本人確認</string>
     <string name="biometric_prompt_subtitle">生体認証または端末の認証情報でロックを解除してください</string>
     <string name="biometric_error_no_hardware">この端末は生体認証に対応していません</string>
@@ -251,7 +251,7 @@
     <string name="dialog_qrcode_hint">他の端末のカメラや連絡先アプリでスキャンすると登録できます</string>
     <string name="toast_vcard_share_error">vCardの生成に失敗しました</string>
     <string name="pref_export_csv_title">すべての名刺をCSVとしてエクスポート</string>
-    <string name="pref_export_csv_summary">標準形式のCSVファイルを出力します（再インポートやExcelに対応）</string>
+    <string name="pref_export_csv_summary">標準形式のCSVファイルの出力</string>
     <string name="toast_export_csv_success">名刺を正常にエクスポートしました（計 %1$d 件）</string>
     <string name="toast_export_csv_failed">CSVのエクスポートに失敗しました</string>
     <string name="toast_export_csv_empty">エクスポート対象の名刺がありません</string>
@@ -314,11 +314,11 @@
     <string name="toast_tag_deleted">タグを削除しました</string>
     <string name="toast_tag_empty">タグ名を入力してください</string>
 
-    <string name="pref_external_ai_summary">外部クラウドLLMと連携して高度な解析を実行します</string>
+    <string name="pref_external_ai_summary">外部クラウドLLMと連携した高度な解析</string>
     <string name="badge_coming_soon">近日公開</string>
 
     
-    <string name="pref_biometric_timeout_title">再認証の要求タイミング</string>
+    <string name="pref_biometric_timeout_title">再認証のタイミング</string>
     <string name="pref_biometric_timeout_summary">アプリを離れた後の再ロック時間</string>
     <string name="biometric_timeout_immediately">即時</string>
     <string name="biometric_timeout_1m">1分後</string>
@@ -414,7 +414,7 @@ Androidバージョン: %2$s
 
     
     <string name="pref_ai_direct_image_title">端末内AI画像直接読み取り</string>
-    <string name="pref_ai_direct_image_summary">ローカルOCRをスキップし、端末内AIが画像を直接見て入力します。処理速度が遅く、一部の端末でのみ利用できます。結果はOCRと照合検証されます。詳しくは<annotation link="on_device">こちら</annotation>をご覧ください。</string>
+    <string name="pref_ai_direct_image_summary">端末内AIによる画像の直接読み取り（一部の端末のみ）。詳細は<annotation link="on_device">こちら</annotation>。</string>
     <string name="pref_ai_direct_image_unavailable_reason">端末が画像入力に未対応、またはモデルの準備が完了していません</string>
     <string name="progress_ai_direct_reading">端末内AIが名刺画像を解析中…</string>
     <string name="toast_ai_direct_fallback">AI画像解析が失敗または利用できないため、ローカルOCRとルール解析に切り替えました</string>
@@ -431,9 +431,7 @@ Androidバージョン: %2$s
     <string name="dialog_re_recognizing_title">再認識中…</string>
     <string name="btn_re_recognize_confirm">再認識</string>
     <string name="title_external_gemini">Gemini API の連携</string>
-    <string name="external_gemini_info">認識順序：Gemini API、端末内AI、ルール解析の順で、有効な上位 2 つを比較します。
-API連携の仕様と詳細な設定手順は
-<annotation link="gemini_api">こちら ↗</annotation></string>
+    <string name="external_gemini_info">Gemini APIの仕様・設定手順は<annotation link="gemini_api">こちら ↗</annotation></string>
     <string name="pref_use_external_gemini_title">Gemini API を使用</string>
     <string name="pref_use_external_gemini_summary_disabled">有効にするには先に API キーを保存してください</string>
     <string name="pref_use_external_gemini_summary_enabled">Gemini API による補助解析が有効です</string>
@@ -475,7 +473,7 @@ API連携の仕様と詳細な設定手順は
     <string name="gemini_err_parse">サーバー応答の解析に失敗しました。</string>
     <string name="gemini_err_unknown">予期しないエラーが発生しました。</string>
     <string name="pref_recognition_methods_title">認識方式</string>
-    <string name="recognition_methods_info">認識順序は外部AI、端末内AI、ルールの順で、有効な上位2つを比較します。</string>
+    <string name="recognition_methods_info">認識順序：外部AI → 端末内AI → ルール（有効な上位2つを比較）</string>
     <string name="gemini_api_key_unavailable">APIキー利用不可</string>
     <string name="pref_rule_parser_title">ルール解析</string>
     <string name="pref_rule_parser_summary">オフラインルールと辞書による分割</string>
@@ -502,10 +500,9 @@ API連携の仕様と詳細な設定手順は
     <string name="toast_fallback_error_rules">%1$sでエラーが発生しました。ルール解析に切り替えました。</string>
     <string name="pref_category_advanced">高度な設定</string>
     <string name="method_local_direct">端末内AI（画像直接）</string>
-    <string name="pref_create_backup_transfer_notice">本アプリはシステムのクラウドバックアップや端末間データ移行を利用しません。機種変更の際は、事前にここでZIP完全バックアップを作成し、新しい端末で復元してください。</string>
     <string name="biometric_lock_disabled_notice">端末の画面ロックが解除されたため、アプリのロックを無効にしました。</string>
     <string name="pref_app_pin_title">PINコードロック</string>
-    <string name="pref_app_pin_summary">端末のロック解除後、さらに4桁の暗証番号を要求</string>
+    <string name="pref_app_pin_summary">画面ロックに加えて、4桁のPINを追加</string>
     <string name="pref_app_pin_change">PINの変更</string>
     <string name="pin_dialog_warn_title">セカンドPINの設定</string>
     <string name="pin_dialog_warn_message">PINを忘れるとリセットも復元もできません。唯一の手段はアプリデータの消去（すべての名刺が失われます）となり、復元にはZIP完全バックアップが必要です。事前にZIP完全バックアップを作成してください。</string>
@@ -656,8 +653,8 @@ API連携の仕様と詳細な設定手順は
     <string name="title_external_ai">外部AI連携</string>
     <string name="external_ai_summary_none">外部AIは無効</string>
     <string name="provider_openai_compat">OpenAI 互換</string>
-    <string name="external_ai_info">認識の優先順位：外部AI、オンデバイスAI、ルール解析。有効な上位2つを比較します。外部AIは同時に1社のみ有効にできます。</string>
-    <string name="external_ai_compat_body">OpenAI標準（chat/completions）に対応し、画像入力ができるサービスなら利用できます。「その他」を選び、Base URLとモデル名を入力してください。画像入力に非対応のサービスでは認識できず、自動的に別の方式に切り替わります。</string>
+    <string name="external_ai_info">外部AIは同時に1社のみ有効。</string>
+    <string name="external_ai_compat_body">OpenAI互換（chat/completions）かつ画像入力対応のサービスは「その他」から利用可。</string>
     <string name="external_ai_compat_note">%1$s：%2$s</string>
     <string name="external_ai_summary_fmt">%1$s · %2$s</string>
     <string name="ext_use_provider">%1$sを使用</string>

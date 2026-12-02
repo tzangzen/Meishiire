@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 <string name="pref_export_csv_title">匯出全部名片為 CSV</string>
-    <string name="pref_export_csv_summary">匯出標準 CSV 檔案（支援重新匯入與 Excel 開啟）</string>
+    <string name="pref_export_csv_summary">匯出標準 CSV 檔案</string>
     <string name="toast_export_csv_success">名片已成功匯出（共 %1$d 張）</string>
     <string name="toast_export_csv_failed">匯出 CSV 失敗</string>
     <string name="toast_export_csv_empty">暫無可匯出的名片資料</string>

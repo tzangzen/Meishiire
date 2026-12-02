@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 <string name="pref_export_csv_title">Export all business cards to CSV</string>
-    <string name="pref_export_csv_summary">Export standard CSV file (compatible with re-import and Excel)</string>
+    <string name="pref_export_csv_summary">Export a standard CSV file</string>
     <string name="toast_export_csv_success">Successfully exported %1$d business cards</string>
     <string name="toast_export_csv_failed">Failed to export CSV</string>
     <string name="toast_export_csv_empty">No business cards available to export</string>

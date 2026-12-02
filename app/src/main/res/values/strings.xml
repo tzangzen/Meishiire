@@ -176,7 +176,7 @@ Please select an action:</string>
     <string name="lang_zh_hans">简体中文</string>
     <string name="lang_zh_hant">繁體中文</string>
     <string name="pref_btn_create_backup">Create Full Backup</string>
-    <string name="pref_create_backup_summary">Package contacts database and original photos into a ZIP archive</string>
+    <string name="pref_create_backup_summary">Save cards and photos as a ZIP. Create one before switching phones. Details: <annotation link="backup_guide">here</annotation>.</string>
     <string name="pref_btn_restore_backup">Restore from Backup</string>
     <string name="pref_restore_backup_summary">Restore contacts and photo files from a ZIP archive</string>
     <string name="backup_share_title">Save or Share Meishiire Backup</string>
@@ -237,7 +237,7 @@ Details: %1$s</string>
     <string name="toast_no_map_app">No map app found</string>
     <string name="toast_no_contacts_app">No contacts app found</string>
     <string name="pref_biometric_lock_title">App lock</string>
-    <string name="pref_biometric_lock_summary">Require fingerprint, face, or device screen lock (PIN, pattern, or password) to open</string>
+    <string name="pref_biometric_lock_summary">Uses your phone\'s screen lock settings</string>
     <string name="biometric_prompt_title">Authentication Required</string>
     <string name="biometric_prompt_subtitle">Verify your biometrics or device passcode to continue</string>
     <string name="biometric_error_no_hardware">This device does not support biometric hardware</string>
@@ -251,7 +251,7 @@ Details: %1$s</string>
     <string name="dialog_qrcode_hint">Scan using a camera or contacts app on another phone to save</string>
     <string name="toast_vcard_share_error">Failed to generate vCard</string>
     <string name="pref_export_csv_title">Export all business cards to CSV</string>
-    <string name="pref_export_csv_summary">Export standard CSV file (compatible with re-import and Excel)</string>
+    <string name="pref_export_csv_summary">Export a standard CSV file</string>
     <string name="toast_export_csv_success">Successfully exported %1$d business cards</string>
     <string name="toast_export_csv_failed">Failed to export CSV</string>
     <string name="toast_export_csv_empty">No business cards available to export</string>
@@ -411,7 +411,7 @@ Language: %4$s
 
     
     <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
-    <string name="pref_ai_direct_image_summary">Skip local OCR and let on-device AI read the image directly to populate fields; slower, available on select devices; results are cross-checked with OCR. For details, see <annotation link="on_device">here</annotation>.</string>
+    <string name="pref_ai_direct_image_summary">On-device AI reads the image directly (select devices only). Details: <annotation link="on_device">here</annotation>.</string>
     <string name="pref_ai_direct_image_unavailable_reason">Device does not support multimodal image input or model is not ready</string>
     <string name="progress_ai_direct_reading">On-device AI is analyzing card image…</string>
     <string name="toast_ai_direct_fallback">AI image reading failed or unavailable; falling back to local OCR and rules</string>
@@ -428,9 +428,7 @@ Language: %4$s
     <string name="dialog_re_recognizing_title">Re-recognizing...</string>
     <string name="btn_re_recognize_confirm">Re-recognize</string>
     <string name="title_external_gemini">Connect Gemini API</string>
-    <string name="external_gemini_info">Recognition priority: Gemini API, On-device AI, Rule Parser. Top two enabled engines are compared.
-For specifications and setup guide, see
-<annotation link="gemini_api">here ↗</annotation></string>
+    <string name="external_gemini_info">Specifications and setup guide: <annotation link="gemini_api">here ↗</annotation></string>
     <string name="pref_use_external_gemini_title">Use Gemini API</string>
     <string name="pref_use_external_gemini_summary_disabled">Save an API key before enabling</string>
     <string name="pref_use_external_gemini_summary_enabled">Gemini API enabled for parsing</string>
@@ -499,10 +497,9 @@ For specifications and setup guide, see
     <string name="toast_fallback_error_rules">%1$s error. Switched to rules parser.</string>
     <string name="pref_category_advanced">Advanced</string>
     <string name="method_local_direct">On-device AI (Direct)</string>
-    <string name="pref_create_backup_transfer_notice">This app does not use system cloud backup or device migration. Before switching devices, create a full ZIP backup here and restore it on your new phone.</string>
     <string name="biometric_lock_disabled_notice">Device screen lock was turned off. App lock has been disabled.</string>
     <string name="pref_app_pin_title">App PIN lock</string>
-    <string name="pref_app_pin_summary">Require a 4-digit PIN after unlocking device lock</string>
+    <string name="pref_app_pin_summary">Adds a 4-digit PIN on top of your screen lock</string>
     <string name="pref_app_pin_change">Change PIN</string>
     <string name="pin_dialog_warn_title">Set Second Lock PIN</string>
     <string name="pin_dialog_warn_message">If you forget this PIN, it cannot be reset or recovered. The only way back in is to clear app data (deleting all cards) and restore from a full ZIP backup. Please make a full ZIP backup first.</string>
@@ -658,8 +655,8 @@ For specifications and setup guide, see
     <string name="title_external_ai">External AI</string>
     <string name="external_ai_summary_none">No external AI enabled</string>
     <string name="provider_openai_compat">OpenAI-compatible</string>
-    <string name="external_ai_info">Recognition priority: External AI, On-device AI, Rule Parser. The top two enabled engines are compared. Only one external provider can be enabled at a time.</string>
-    <string name="external_ai_compat_body">Any service compatible with the OpenAI standard (chat/completions) that accepts image input can be used. Choose “Other” and enter the Base URL and model name. Services that don\'t accept images can\'t recognize cards; the app then falls back to another method automatically.</string>
+    <string name="external_ai_info">Only one external provider can be enabled at a time.</string>
+    <string name="external_ai_compat_body">Services compatible with OpenAI chat/completions and image input can be used via “Other”.</string>
     <string name="external_ai_compat_note">%1$s: %2$s</string>
     <string name="external_ai_summary_fmt">%1$s · %2$s</string>
     <string name="ext_use_provider">Use %1$s</string>
