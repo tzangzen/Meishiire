@@ -323,11 +323,12 @@ object BackupRestoreManager {
         // 3. 执行解压与解析
         val db = dbHelper.writableDatabase
         var transactionStarted = false
+        val extractedFileMap = mutableMapOf<String, String>()
+        var restoredPhotos = 0
+        var committed = false
 
         try {
             var dataJsonText = ""
-            val extractedFileMap = mutableMapOf<String, String>()
-            var restoredPhotos = 0
 
             onProgress?.invoke(3, 0, 100)
             val zipSize = queryZipSize(context, zipUri)
@@ -543,6 +544,7 @@ object BackupRestoreManager {
                             }
                             is DuplicateUserChoice.Abort -> {
                                 tempSnapshotZip?.delete()
+                                if (!isOverwrite) deleteFilesQuietly(extractedFileMap.values)
                                 return@withContext RestoreResult(addedCount = 0, mergedCount = 0, skippedCount = 0, restoredPhotosCount = 0, isAborted = true)
                             }
                         }
@@ -637,6 +639,20 @@ object BackupRestoreManager {
             db.setTransactionSuccessful()
             db.endTransaction()
             transactionStarted = false
+            committed = true
+
+            if (!isOverwrite) {
+                val kept = plannedOperations.mapNotNull {
+                    when (it) {
+                        is RestoreDecision.DirectInsert -> it.card
+                        is RestoreDecision.Merge -> it.updatedCard
+                        is RestoreDecision.Skip -> null
+                    }
+                }
+                val orphans = findOrphanImagePaths(extractedFileMap.values, kept)
+                deleteFilesQuietly(orphans)
+                restoredPhotos = extractedFileMap.values.distinct().size - orphans.size
+            }
 
             tempSnapshotZip?.delete()
             return@withContext RestoreResult(added, merged, skipped, restoredPhotos)
@@ -644,6 +660,7 @@ object BackupRestoreManager {
             if (transactionStarted) {
                 db.endTransaction()
             }
+            if (!isOverwrite && !committed) deleteFilesQuietly(extractedFileMap.values)
 
             if (!isRollback && isOverwrite && tempSnapshotZip != null && tempSnapshotZip.exists()) {
                 val snapshotToRollback = tempSnapshotZip
@@ -700,4 +717,22 @@ private class CountingInputStream(input: InputStream, private val onBytes: (Long
     private var total = 0L
     override fun read(): Int { val b = super.read(); if (b >= 0) { total++; onBytes(total) }; return b }
     override fun read(b: ByteArray, off: Int, len: Int): Int { val n = super.read(b, off, len); if (n > 0) { total += n; onBytes(total) }; return n }
+}
+
+internal fun findOrphanImagePaths(extractedPaths: Collection<String>, keptCards: List<Meishi>): List<String> {
+    val kept = HashSet<String>()
+    for (card in keptCards) {
+        if (card.imagePath.isNotEmpty()) kept.add(card.imagePath)
+        if (card.backImagePath.isNotEmpty()) kept.add(card.backImagePath)
+    }
+    return extractedPaths.distinct().filter { it !in kept }
+}
+
+private fun deleteFilesQuietly(paths: Collection<String>) {
+    for (path in paths) {
+        try {
+            File(path).delete()
+        } catch (_: Exception) {
+        }
+    }
 }
