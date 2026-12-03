@@ -415,7 +415,7 @@ Androidバージョン: %2$s
     
     <string name="pref_ai_direct_image_title">端末内AI画像直接読み取り</string>
     <string name="pref_ai_direct_image_summary">端末内AIによる画像の直接読み取り（一部の端末のみ）。詳細は<annotation link="on_device">こちら</annotation>。</string>
-    <string name="pref_ai_direct_image_unavailable_reason">端末が画像入力に未対応、またはモデルの準備が完了していません</string>
+    <string name="pref_ai_direct_image_unavailable_reason">この端末では利用できません</string>
     <string name="progress_ai_direct_reading">端末内AIが名刺画像を解析中…</string>
     <string name="toast_ai_direct_fallback">AI画像解析が失敗または利用できないため、ローカルOCRとルール解析に切り替えました</string>
     <string name="btn_cancel">キャンセル</string>
@@ -684,4 +684,19 @@ Androidバージョン: %2$s
     <string name="ext_toast_complete_settings">先にBase URLとモデル名を入力してください</string>
     <string name="ext_dialog_openai_msg">有効にすると、名刺の画像と認識したテキストがOpenAIのサーバーに送信され、認識に使われます。\n\nOpenAIが現在公表している規約では、APIで送信したデータは既定ではモデルの学習に使われません。不正利用の監視のため、ログが一定期間（最長30日程度）保存される場合があります。最新の規約をご確認ください。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、慎重にご利用ください。\n\nOpenAIの利用規約とサービス提供地域の制限をお守りください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
     <string name="ext_dialog_other_msg">有効にすると、名刺の画像と認識したテキストが、あなたが入力したサーバー（Base URL）に送信されます。\n\nこのサーバーがデータをどのように保存・利用するか、アプリでは確認できません。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、信頼できるサービスのみをご利用ください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
+    <string name="backup_progress_title_backup">バックアップを作成中</string>
+    <string name="backup_progress_title_batch">名刺をZIPに書き出し中</string>
+    <string name="backup_progress_title_restore">バックアップから復元中</string>
+    <string name="backup_stage_collect_title">名刺データを整理中…</string>
+    <string name="backup_stage_collect_desc">名刺の情報をまとめています。</string>
+    <string name="backup_stage_photos_title">写真を保存中…</string>
+    <string name="backup_stage_photos_desc">写真をZIPに追加しています。完了までアプリを閉じないでください。</string>
+    <string name="restore_stage_check_title">バックアップを確認中…</string>
+    <string name="restore_stage_check_desc">ファイルの内容を検証しています。</string>
+    <string name="restore_stage_stash_title">現在のデータを退避中…</string>
+    <string name="restore_stage_stash_desc">失敗時に元へ戻せるよう、一時コピーを作成しています。</string>
+    <string name="restore_stage_photos_title">写真を復元中…</string>
+    <string name="restore_stage_photos_desc">バックアップの写真を取り込んでいます。</string>
+    <string name="restore_stage_register_title">名刺を登録中…</string>
+    <string name="restore_stage_register_desc">名刺データをデータベースに書き込んでいます。</string>
 </resources>

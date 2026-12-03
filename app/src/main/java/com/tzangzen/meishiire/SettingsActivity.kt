@@ -577,10 +577,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun doExecuteBackup(password: CharArray?) {
-        val progressDialog = AlertDialog.Builder(this)
-            .setMessage(getString(R.string.csv_progress_title))
-            .setCancelable(false)
-            .show()
+        val progressDialog = BackupProgressDialog(this)
+        progressDialog.show(R.string.backup_progress_title_backup)
 
         lifecycleScope.launch {
             try {
@@ -591,7 +589,12 @@ class SettingsActivity : AppCompatActivity() {
 
                 val manifest = withContext(Dispatchers.IO) {
                     try {
-                        BackupRestoreManager.createBackupZip(this@SettingsActivity, destFile, password = password)
+                        BackupRestoreManager.createBackupZip(
+                            this@SettingsActivity,
+                            destFile,
+                            onProgress = { stage, cur, total -> progressDialog.reportBackup(stage, cur, total) },
+                            password = password
+                        )
                     } finally {
                         password?.let { Arrays.fill(it, '\u0000') }
                     }

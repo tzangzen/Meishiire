@@ -60,7 +60,7 @@ object BackupRestoreManager {
         context: Context,
         destZipFile: File,
         targetIds: Set<Long>? = null,
-        onProgress: ((current: Int, total: Int) -> Unit)? = null,
+        onProgress: ((stage: Int, current: Int, total: Int) -> Unit)? = null,
         password: CharArray? = null
     ): BackupManifest {
         val dbHelper = MeishiDatabaseHelper(context)
@@ -87,7 +87,7 @@ object BackupRestoreManager {
         val dataArray = JSONArray()
         val photosToZip = mutableSetOf<File>()
 
-        for (card in allCards) {
+        for ((index, card) in allCards.withIndex()) {
             val frontFile = if (card.imagePath.isNotBlank()) File(card.imagePath) else null
             val backFile = if (card.backImagePath.isNotBlank()) File(card.backImagePath) else null
 
@@ -137,6 +137,7 @@ object BackupRestoreManager {
                 put("meetingMemos", memosArr)
             }
             dataArray.put(cardObj)
+            onProgress?.invoke(1, index + 1, allCards.size)
         }
 
         val rawRelations = dbHelper.getAllRelations()
@@ -173,12 +174,15 @@ object BackupRestoreManager {
             putEntry(DATA_ENTRY_NAME).write(dataBytes)
             closeEntry()
 
-            for (photo in photosToZip) {
+            val photoTotal = photosToZip.size
+            onProgress?.invoke(2, 0, photoTotal)
+            for ((index, photo) in photosToZip.withIndex()) {
                 val entryOut = putEntry("$IMAGES_DIR_ENTRY_PREFIX${photo.name}")
                 FileInputStream(photo).use { fis ->
                     fis.copyTo(entryOut)
                 }
                 closeEntry()
+                onProgress?.invoke(2, index + 1, photoTotal)
             }
         }
 

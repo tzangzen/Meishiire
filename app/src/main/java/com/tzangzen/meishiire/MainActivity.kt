@@ -207,17 +207,19 @@ class MainActivity : AppCompatActivity() {
         }
         val pwd = if (sec is SecurityCheckResult.ProceedEncrypted) sec.password.copyOf() else null
         lifecycleScope.launch {
-            val progressDialog = AlertDialog.Builder(this@MainActivity)
-                .setTitle(R.string.batch_exporting_title)
-                .setCancelable(false)
-                .setView(android.widget.ProgressBar(this@MainActivity).apply { setPadding(0, 48, 0, 48) })
-                .create()
-            progressDialog.show()
+            val progressDialog = BackupProgressDialog(this@MainActivity)
+            progressDialog.show(R.string.backup_progress_title_batch)
             try {
                 withContext(Dispatchers.IO) {
                     val tempZip = File(cacheDir, "temp_batch_${System.currentTimeMillis()}.zip")
                     try {
-                        BackupRestoreManager.createBackupZip(this@MainActivity, tempZip, targetIds, password = pwd)
+                        BackupRestoreManager.createBackupZip(
+                            this@MainActivity,
+                            tempZip,
+                            targetIds,
+                            onProgress = { stage, cur, total -> progressDialog.reportBackup(stage, cur, total) },
+                            password = pwd
+                        )
                         val os = contentResolver.openOutputStream(uri)
                         if (os != null) {
                             os.use { tempZip.inputStream().use { input -> input.copyTo(os) } }

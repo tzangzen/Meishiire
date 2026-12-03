@@ -415,7 +415,7 @@
     
     <string name="pref_ai_direct_image_title">本地AI直接读取图像</string>
     <string name="pref_ai_direct_image_summary">本地AI直接看图识别（仅部分机型）。详情请参照<annotation link="on_device">此处</annotation>。</string>
-    <string name="pref_ai_direct_image_unavailable_reason">当前设备不支持图像多模态输入或模型尚未就绪</string>
+    <string name="pref_ai_direct_image_unavailable_reason">本设备暂不可用</string>
     <string name="progress_ai_direct_reading">正在由本地AI分析名片图像…</string>
     <string name="toast_ai_direct_fallback">AI 图像分析失败或不可用，已回退至本地 OCR 与规则解析</string>
     <string name="btn_cancel">取消</string>
@@ -684,4 +684,19 @@
     <string name="ext_toast_complete_settings">请先填写 Base URL 和模型名</string>
     <string name="ext_dialog_openai_msg">开启后，名片的图像和识别出的文字，会发送到 OpenAI 的服务器进行识别。\n\n按 OpenAI 目前公布的条款，通过 API 发送的数据默认不会用于训练其模型；为监控滥用，日志可能保留一段时间（最长约 30 天）。请以其最新条款为准。名片上有他人的姓名、电话、邮箱等个人信息，请谨慎使用。\n\n请遵守 OpenAI 的使用条款和服务地区限制。\n\n关闭此功能后，app 不会再向外发送任何内容。</string>
     <string name="ext_dialog_other_msg">开启后，名片的图像和识别出的文字，会发送到你填写的服务器（Base URL）。\n\n本 app 无法确认该服务器如何保存和使用这些内容。名片上有他人的姓名、电话、邮箱等个人信息，请只使用你信任的服务。\n\n关闭此功能后，app 不会再向外发送任何内容。</string>
+    <string name="backup_progress_title_backup">正在创建备份</string>
+    <string name="backup_progress_title_batch">正在导出名片为 ZIP</string>
+    <string name="backup_progress_title_restore">正在从备份恢复</string>
+    <string name="backup_stage_collect_title">正在整理名片数据…</string>
+    <string name="backup_stage_collect_desc">正在汇总名片信息。</string>
+    <string name="backup_stage_photos_title">正在保存照片…</string>
+    <string name="backup_stage_photos_desc">正在把照片加入 ZIP，完成前请不要关闭应用。</string>
+    <string name="restore_stage_check_title">正在检查备份…</string>
+    <string name="restore_stage_check_desc">正在校验文件内容。</string>
+    <string name="restore_stage_stash_title">正在暂存当前数据…</string>
+    <string name="restore_stage_stash_desc">先创建临时副本，出错时可恢复原状。</string>
+    <string name="restore_stage_photos_title">正在恢复照片…</string>
+    <string name="restore_stage_photos_desc">正在导入备份中的照片。</string>
+    <string name="restore_stage_register_title">正在登记名片…</string>
+    <string name="restore_stage_register_desc">正在把名片数据写入数据库。</string>
 </resources>

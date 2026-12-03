@@ -412,7 +412,7 @@ Language: %4$s
     
     <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
     <string name="pref_ai_direct_image_summary">On-device AI reads the image directly (select devices only). Details: <annotation link="on_device">here</annotation>.</string>
-    <string name="pref_ai_direct_image_unavailable_reason">Device does not support multimodal image input or model is not ready</string>
+    <string name="pref_ai_direct_image_unavailable_reason">Unavailable on this device</string>
     <string name="progress_ai_direct_reading">On-device AI is analyzing card image…</string>
     <string name="toast_ai_direct_fallback">AI image reading failed or unavailable; falling back to local OCR and rules</string>
     <string name="btn_cancel">Cancel</string>
@@ -688,4 +688,19 @@ Language: %4$s
     <string name="ext_toast_complete_settings">Please enter the Base URL and model name first</string>
     <string name="ext_dialog_openai_msg">When enabled, business card images and recognized text will be sent to OpenAI\'s servers for recognition.\n\nUnder OpenAI\'s currently published terms, data sent through the API is not used to train its models by default. Logs may be kept for abuse monitoring (up to about 30 days). Please refer to the latest terms. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use it with caution.\n\nPlease comply with OpenAI\'s terms and its supported-region restrictions.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
     <string name="ext_dialog_other_msg">When enabled, business card images and recognized text will be sent to the server you entered (Base URL).\n\nThe app cannot verify how that server stores or uses the data. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use only services you trust.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
+    <string name="backup_progress_title_backup">Creating backup</string>
+    <string name="backup_progress_title_batch">Exporting cards to ZIP</string>
+    <string name="backup_progress_title_restore">Restoring from backup</string>
+    <string name="backup_stage_collect_title">Collecting card data…</string>
+    <string name="backup_stage_collect_desc">Gathering card information.</string>
+    <string name="backup_stage_photos_title">Saving photos…</string>
+    <string name="backup_stage_photos_desc">Adding photos to the ZIP. Please keep the app open until it finishes.</string>
+    <string name="restore_stage_check_title">Checking backup…</string>
+    <string name="restore_stage_check_desc">Verifying the file contents.</string>
+    <string name="restore_stage_stash_title">Saving current data…</string>
+    <string name="restore_stage_stash_desc">Creating a temporary copy so it can be restored if something fails.</string>
+    <string name="restore_stage_photos_title">Restoring photos…</string>
+    <string name="restore_stage_photos_desc">Importing photos from the backup.</string>
+    <string name="restore_stage_register_title">Registering cards…</string>
+    <string name="restore_stage_register_desc">Writing card data to the database.</string>
 </resources>
