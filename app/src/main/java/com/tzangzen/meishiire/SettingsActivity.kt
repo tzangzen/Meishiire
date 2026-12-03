@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+import com.tzangzen.meishiire.util.WebsiteUrls
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -353,7 +354,7 @@ class SettingsActivity : AppCompatActivity() {
         val rowCreateBackup = findViewById<View>(R.id.rowCreateBackup)
         val rowRestoreBackup = findViewById<View>(R.id.rowRestoreBackup)
         findViewById<TextView>(R.id.tvCreateBackupSummary).apply {
-            text = buildAnnotatedLink(R.string.pref_create_backup_summary, "backup_guide", BACKUP_GUIDE_URL)
+            text = buildAnnotatedLink(R.string.pref_create_backup_summary, "backup_guide", WebsiteUrls.url(this@SettingsActivity, WebsiteUrls.PAGE_BACKUP))
             // 只有点中链接才消费触摸，其余交给父行
             setOnTouchListener { _, event ->
                 val action = event.actionMasked
@@ -1059,17 +1060,13 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_PENDING_CSV_ENCRYPT = "key_pending_csv_encrypt"
-        private const val PRIVACY_POLICY_URL = "https://meishiire.app/privacy.html"
-        private const val WEBSITE_HOME_URL = "https://meishiire.app/"
-        private const val ON_DEVICE_AI_URL = "https://meishiire.app/on-device-ai.html"
-        private const val BACKUP_GUIDE_URL = "https://meishiire.app/backup.html" // 占位：网站说明页地址未定，发版前必须核对
         private const val FEEDBACK_EMAIL = "info@meishiire.app"
     }
 
     private fun setupAboutSection() {
         val tvCategoryAbout = findViewById<android.widget.TextView?>(R.id.tvCategoryAbout)
         tvCategoryAbout?.setOnClickListener {
-            openWebUrl(WEBSITE_HOME_URL)
+            openWebUrl(WebsiteUrls.url(this@SettingsActivity, WebsiteUrls.PAGE_HOME))
         }
 
         val tvAppId = findViewById<android.widget.TextView?>(R.id.tvAboutAppId)
@@ -1104,7 +1101,7 @@ class SettingsActivity : AppCompatActivity() {
         // 1. 隐私政策
         val rowPrivacy = findViewById<View?>(R.id.rowAboutPrivacyPolicy)
         val tvPrivacyStatus = findViewById<android.widget.TextView?>(R.id.tvPrivacyPolicyStatus)
-        if (PRIVACY_POLICY_URL.isBlank()) {
+        if (WebsiteUrls.url(this, WebsiteUrls.PAGE_PRIVACY).isBlank()) {
             tvPrivacyStatus?.visibility = View.VISIBLE
             rowPrivacy?.setOnClickListener(null)
             rowPrivacy?.isClickable = false
@@ -1113,7 +1110,7 @@ class SettingsActivity : AppCompatActivity() {
             rowPrivacy?.isClickable = true
             rowPrivacy?.setOnClickListener {
                 try {
-                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(WebsiteUrls.url(this@SettingsActivity, WebsiteUrls.PAGE_PRIVACY)))
                     startActivity(browserIntent)
                 } catch (e: Exception) {
                     Toast.makeText(this, "Unable to open browser", Toast.LENGTH_SHORT).show()
@@ -1223,13 +1220,13 @@ class SettingsActivity : AppCompatActivity() {
                         switchAiDirectImage.isChecked = false
                         AppPreferences.setAiDirectImageRead(this@SettingsActivity, false)
                         tvAiDirectImageSummary.movementMethod = LinkMovementMethod.getInstance()
-                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_unavailable_summary, "on_device", ON_DEVICE_AI_URL)
+                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_unavailable_summary, "on_device", WebsiteUrls.url(this@SettingsActivity, WebsiteUrls.PAGE_ON_DEVICE_AI))
                         tvAiDirectImageSummary.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary))
                     } else {
 
                         switchAiDirectImage.isEnabled = true
                         tvAiDirectImageSummary.movementMethod = LinkMovementMethod.getInstance()
-                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_summary, "on_device", ON_DEVICE_AI_URL)
+                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_summary, "on_device", WebsiteUrls.url(this@SettingsActivity, WebsiteUrls.PAGE_ON_DEVICE_AI))
                     }
                 }
             }

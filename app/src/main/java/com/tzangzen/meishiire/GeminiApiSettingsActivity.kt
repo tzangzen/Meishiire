@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+import com.tzangzen.meishiire.util.WebsiteUrls
 
 import android.os.Bundle
 import android.view.View
@@ -78,7 +79,7 @@ class GeminiApiSettingsActivity : AppCompatActivity() {
         val tvExternalGeminiInfo = findViewById<TextView>(R.id.tvExternalGeminiInfo)
         tvExternalGeminiInfo?.let { tv ->
             tv.movementMethod = LinkMovementMethod.getInstance()
-            tv.text = buildAnnotatedLink(R.string.external_gemini_info, "gemini_api", GEMINI_API_URL)
+            tv.text = buildAnnotatedLink(R.string.external_gemini_info, "gemini_api", WebsiteUrls.url(this, WebsiteUrls.PAGE_GEMINI_API))
         }
 
         switchExternalGemini = findViewById(R.id.switchExternalGemini)
@@ -343,9 +344,5 @@ class GeminiApiSettingsActivity : AppCompatActivity() {
             }
         }
         return spannable
-    }
-
-    companion object {
-        private const val GEMINI_API_URL = "https://meishiire.app/gemini-api.html"
     }
 }
