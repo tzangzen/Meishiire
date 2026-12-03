@@ -53,6 +53,12 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".BackupSaveActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|layoutDirection|uiMode|locale" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

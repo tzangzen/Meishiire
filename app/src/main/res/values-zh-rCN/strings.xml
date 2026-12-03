@@ -180,6 +180,10 @@
     <string name="pref_btn_restore_backup">从备份恢复</string>
     <string name="pref_restore_backup_summary">从 ZIP 备份包中恢复名片记录与照片</string>
     <string name="backup_share_title">保存或分享名片备份</string>
+    <string name="backup_action_save_to">保存到…</string>
+    <string name="backup_action_share">分享</string>
+    <string name="backup_saved_toast">备份已保存</string>
+    <string name="backup_save_fail_toast">保存备份失败：%1$s</string>
     <string name="backup_success_toast">备份创建成功（共 %1$d 张名片）</string>
     <string name="backup_fail_toast">创建备份失败: %1$s</string>
     <string name="restore_version_too_new">该备份来自更高版本的应用（数据库版本: %1$d，备份格式版本: %2$d）。
@@ -415,7 +419,7 @@
     
     <string name="pref_ai_direct_image_title">本地AI直接读取图像</string>
     <string name="pref_ai_direct_image_summary">本地AI直接看图识别（仅部分机型）。详情请参照<annotation link="on_device">此处</annotation>。</string>
-    <string name="pref_ai_direct_image_unavailable_reason">本设备暂不可用</string>
+    <string name="pref_ai_direct_image_unavailable_summary">此设备不支持，详情请见<annotation link="on_device">此处</annotation>。</string>
     <string name="progress_ai_direct_reading">正在由本地AI分析名片图像…</string>
     <string name="toast_ai_direct_fallback">AI 图像分析失败或不可用，已回退至本地 OCR 与规则解析</string>
     <string name="btn_cancel">取消</string>

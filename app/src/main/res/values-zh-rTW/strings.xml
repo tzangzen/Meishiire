@@ -180,6 +180,10 @@
     <string name="pref_btn_restore_backup">從備份還原</string>
     <string name="pref_restore_backup_summary">從 ZIP 備份包中還原名片記錄與相片</string>
     <string name="backup_share_title">儲存或分享名片備份</string>
+    <string name="backup_action_save_to">儲存到…</string>
+    <string name="backup_action_share">分享</string>
+    <string name="backup_saved_toast">備份已儲存</string>
+    <string name="backup_save_fail_toast">儲存備份失敗：%1$s</string>
     <string name="backup_success_toast">備份建立成功（共 %1$d 張名片）</string>
     <string name="backup_fail_toast">建立備份失敗: %1$s</string>
     <string name="restore_version_too_new">此備份來自更高版本的應用程式（資料庫版本: %1$d，備份格式版本: %2$d）。
@@ -415,7 +419,7 @@
     
     <string name="pref_ai_direct_image_title">本機AI直接讀取圖像</string>
     <string name="pref_ai_direct_image_summary">本機AI直接看圖辨識（僅部分機型）。詳情請參照<annotation link="on_device">此處</annotation>。</string>
-    <string name="pref_ai_direct_image_unavailable_reason">本裝置暫不可用</string>
+    <string name="pref_ai_direct_image_unavailable_summary">此裝置不支援，詳情請見<annotation link="on_device">此處</annotation>。</string>
     <string name="progress_ai_direct_reading">正在由本機AI分析名片圖像…</string>
     <string name="toast_ai_direct_fallback">AI 影像分析失敗或不可用，已回退至本機 OCR 與規則解析</string>
     <string name="btn_cancel">取消</string>

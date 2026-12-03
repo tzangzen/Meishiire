@@ -180,6 +180,10 @@
     <string name="pref_btn_restore_backup">バックアップから復元</string>
     <string name="pref_restore_backup_summary">ZIPファイルからの名刺データと写真の復元</string>
     <string name="backup_share_title">名刺入れバックアップの保存・共有</string>
+    <string name="backup_action_save_to">保存先を選ぶ…</string>
+    <string name="backup_action_share">共有</string>
+    <string name="backup_saved_toast">バックアップを保存しました</string>
+    <string name="backup_save_fail_toast">保存に失敗しました: %1$s</string>
     <string name="backup_success_toast">バックアップを作成しました（名刺 %1$d 件）</string>
     <string name="backup_fail_toast">バックアップの作成に失敗しました: %1$s</string>
     <string name="restore_version_too_new">選択されたバックアップは、より新しいバージョンの名刺入れで作成されています（DB Ver: %1$d, Backup Ver: %2$d）。
@@ -415,7 +419,7 @@ Androidバージョン: %2$s
     
     <string name="pref_ai_direct_image_title">端末内AI画像直接読み取り</string>
     <string name="pref_ai_direct_image_summary">端末内AIによる画像の直接読み取り（一部の端末のみ）。詳細は<annotation link="on_device">こちら</annotation>。</string>
-    <string name="pref_ai_direct_image_unavailable_reason">この端末では利用できません</string>
+    <string name="pref_ai_direct_image_unavailable_summary">この端末では非対応です。詳細は<annotation link="on_device">こちら</annotation>。</string>
     <string name="progress_ai_direct_reading">端末内AIが名刺画像を解析中…</string>
     <string name="toast_ai_direct_fallback">AI画像解析が失敗または利用できないため、ローカルOCRとルール解析に切り替えました</string>
     <string name="btn_cancel">キャンセル</string>

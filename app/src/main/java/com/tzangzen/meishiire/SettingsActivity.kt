@@ -22,10 +22,15 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 
+import android.app.PendingIntent
 import android.app.ProgressDialog
 import android.content.Intent
+import android.content.pm.LabeledIntent
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
+import android.service.chooser.ChooserAction
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
@@ -192,7 +197,6 @@ class SettingsActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, getString(R.string.toast_export_csv_failed) + ": " + (e.message ?: ""), android.widget.Toast.LENGTH_LONG).show()
         }
     }
-
 
     private lateinit var tvCurrentThemeSummary: TextView
     private lateinit var tvCurrentLanguageSummary: TextView
@@ -607,18 +611,7 @@ class SettingsActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
-                val shareUri = FileProvider.getUriForFile(
-                    this@SettingsActivity,
-                    "${applicationContext.packageName}.fileprovider",
-                    destFile
-                )
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/zip"
-                    putExtra(Intent.EXTRA_STREAM, shareUri)
-                    putExtra(Intent.EXTRA_SUBJECT, backupFileName)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.backup_share_title)))
+                shareBackupFile(destFile, backupFileName)
 
             } catch (e: Exception) {
                 progressDialog.dismiss()
@@ -631,6 +624,51 @@ class SettingsActivity : AppCompatActivity() {
                 password?.let { Arrays.fill(it, '\u0000') }
             }
         }
+    }
+
+    private fun shareBackupFile(file: File, fileName: String) {
+        val shareUri = FileProvider.getUriForFile(
+            this,
+            "${applicationContext.packageName}.fileprovider",
+            file
+        )
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, shareUri)
+            putExtra(Intent.EXTRA_SUBJECT, fileName)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val saveIntent = Intent(this, BackupSaveActivity::class.java)
+            .putExtra(BackupSaveActivity.EXTRA_FILE_PATH, file.absolutePath)
+            .putExtra(BackupSaveActivity.EXTRA_FILE_NAME, fileName)
+        val chooser = Intent.createChooser(shareIntent, getString(R.string.backup_share_title))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                saveIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val action = ChooserAction.Builder(
+                Icon.createWithResource(this, R.drawable.ic_download),
+                getString(R.string.backup_action_save_to),
+                pendingIntent
+            ).build()
+            chooser.putExtra(Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, arrayOf(action))
+        } else {
+            chooser.putExtra(
+                Intent.EXTRA_INITIAL_INTENTS,
+                arrayOf<Parcelable>(
+                    LabeledIntent(
+                        saveIntent,
+                        packageName,
+                        R.string.backup_action_save_to,
+                        R.mipmap.ic_launcher
+                    )
+                )
+            )
+        }
+        startActivity(chooser)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1184,9 +1222,8 @@ class SettingsActivity : AppCompatActivity() {
                         switchAiDirectImage.isEnabled = false
                         switchAiDirectImage.isChecked = false
                         AppPreferences.setAiDirectImageRead(this@SettingsActivity, false)
-                        val reason = getString(R.string.pref_ai_direct_image_unavailable_reason)
                         tvAiDirectImageSummary.movementMethod = LinkMovementMethod.getInstance()
-                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_summary, "on_device", ON_DEVICE_AI_URL, "($reason)")
+                        tvAiDirectImageSummary.text = buildAnnotatedLink(R.string.pref_ai_direct_image_unavailable_summary, "on_device", ON_DEVICE_AI_URL)
                         tvAiDirectImageSummary.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_secondary))
                     } else {
 

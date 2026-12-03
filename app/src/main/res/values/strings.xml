@@ -180,6 +180,10 @@ Please select an action:</string>
     <string name="pref_btn_restore_backup">Restore from Backup</string>
     <string name="pref_restore_backup_summary">Restore contacts and photo files from a ZIP archive</string>
     <string name="backup_share_title">Save or Share Meishiire Backup</string>
+    <string name="backup_action_save_to">Save to…</string>
+    <string name="backup_action_share">Share</string>
+    <string name="backup_saved_toast">Backup saved</string>
+    <string name="backup_save_fail_toast">Failed to save backup: %1$s</string>
     <string name="backup_success_toast">Backup created successfully (%1$d cards)</string>
     <string name="backup_fail_toast">Failed to create backup: %1$s</string>
     <string name="restore_version_too_new">This backup file was created by a newer version of Meishiire (DB version: %1$d, Backup version: %2$d).
@@ -412,7 +416,7 @@ Language: %4$s
     
     <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
     <string name="pref_ai_direct_image_summary">On-device AI reads the image directly (select devices only). Details: <annotation link="on_device">here</annotation>.</string>
-    <string name="pref_ai_direct_image_unavailable_reason">Unavailable on this device</string>
+    <string name="pref_ai_direct_image_unavailable_summary">Not supported on this device. Details: <annotation link="on_device">here</annotation>.</string>
     <string name="progress_ai_direct_reading">On-device AI is analyzing card image…</string>
     <string name="toast_ai_direct_fallback">AI image reading failed or unavailable; falling back to local OCR and rules</string>
     <string name="btn_cancel">Cancel</string>
