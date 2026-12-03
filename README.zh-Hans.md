@@ -4,7 +4,7 @@
 
 一款 Android 名片管理应用。用手机拍下纸质名片，就能读出姓名、公司、电话、邮箱等信息并整理好。识别在手机上完成，名片数据不会离开手机。
 
-[**在 Google Play 获取**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire)
+[**在 Google Play 获取**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [官方网站 (meishiire.app)](https://meishiire.app/zh-hans/)
 
 ## 特色
 
@@ -106,3 +106,5 @@ scripts/、.githooks/                        辅助脚本与推送前钩子
 ## 状态说明
 
 这是个人开发的项目，已在 [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) 上架，功能和界面仍在变动。
+
+相关链接：[官方网站](https://meishiire.app/zh-hans/) / [下载指南](https://meishiire.app/zh-hans/download.html) / [端侧 AI 识别](https://meishiire.app/zh-hans/on-device-ai.html) / [备份与 CSV 导入](https://meishiire.app/zh-hans/backup.html) / [Gemini API 连接](https://meishiire.app/zh-hans/gemini-api.html) / [隐私政策](https://meishiire.app/zh-hans/privacy.html)

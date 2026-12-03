@@ -4,7 +4,7 @@
 
 紙の名刺をスマートフォンで撮るだけで、氏名・会社・電話・メールなどを読み取って整理できる、Android 向けの名刺管理アプリです。認識は端末の中で行い、名刺のデータは端末の外に出ません。
 
-[**Google Play で入手**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire)
+[**Google Play で入手**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [公式サイト (meishiire.app)](https://meishiire.app/)
 
 ## 特長
 
@@ -106,3 +106,5 @@ GPL-3.0 第 7 条に基づく追加許諾として、本プログラムを Googl
 ## ステータス
 
 個人で開発しているプロジェクトです。[Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) で公開中で、機能と画面は今後も変わります。
+
+関連リンク：[公式サイト](https://meishiire.app/) / [ダウンロード](https://meishiire.app/download.html) / [端末内AI認識](https://meishiire.app/on-device-ai.html) / [バックアップとCSV取り込み](https://meishiire.app/backup.html) / [Gemini API連携](https://meishiire.app/gemini-api.html) / [プライバシーポリシー](https://meishiire.app/privacy.html)

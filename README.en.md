@@ -4,7 +4,7 @@
 
 An Android app for managing business cards. Photograph a paper card with your phone and the name, company, phone number, email and more are read and organized for you. Recognition runs on the device, and your card data does not leave it.
 
-[**Get it on Google Play**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire)
+[**Get it on Google Play**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [Official Website (meishiire.app)](https://meishiire.app/en/)
 
 ## Highlights
 
@@ -106,3 +106,5 @@ The name "Meishiire" / "名刺入れ" and the app icon are not licensed under GP
 ## Status
 
 This is a personal project. It is available on [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire), and features and screens are still changing.
+
+Links: [Official Website](https://meishiire.app/en/) / [Download](https://meishiire.app/en/download.html) / [On-Device AI](https://meishiire.app/en/on-device-ai.html) / [Backup & CSV Import](https://meishiire.app/en/backup.html) / [Gemini API](https://meishiire.app/en/gemini-api.html) / [Privacy Policy](https://meishiire.app/en/privacy.html)
