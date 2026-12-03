@@ -780,18 +780,21 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun executeRestoreWorkflow(zipUri: Uri, isOverwrite: Boolean, password: CharArray? = null) {
-        val progressDialog = if (isOverwrite) {
-            AlertDialog.Builder(this)
-                .setMessage(getString(R.string.csv_progress_title))
-                .setCancelable(false)
-                .show()
-        } else null
+        val progressDialog = BackupProgressDialog(this)
+        progressDialog.showRestore()
 
         val job = lifecycleScope.launch {
             try {
-                val result = BackupRestoreManager.executeRestore(this@SettingsActivity, zipUri, isOverwrite, password = password)
+                val result = BackupRestoreManager.executeRestore(
+                    this@SettingsActivity,
+                    zipUri,
+                    isOverwrite,
+                    password = password,
+                    onProgress = { s, c, t -> progressDialog.reportRestore(isOverwrite, s, c, t) },
+                    onDuplicateReview = { active -> progressDialog.setCollapsed(active) }
+                )
 
-                progressDialog?.dismiss()
+                progressDialog.dismiss()
 
                 if (result.isAborted) {
                     AlertDialog.Builder(this@SettingsActivity)
@@ -817,10 +820,10 @@ class SettingsActivity : AppCompatActivity() {
                     .show()
 
             } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
-                progressDialog?.dismiss()
+                progressDialog.dismiss()
                 Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                progressDialog?.dismiss()
+                progressDialog.dismiss()
                 val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")
                 AlertDialog.Builder(this@SettingsActivity)
                     .setTitle(getString(R.string.dialog_duplicate_title))

@@ -18,6 +18,28 @@ internal fun backupOverallPercent(stage: Int, current: Int, total: Int): Int {
     }.coerceIn(0, 100)
 }
 
+/** 还原总进度换算：阶段 1 确认、2 退避（仅覆盖）、3 照片、4 登记。纯函数，供单测。 */
+internal fun restoreOverallPercent(isOverwrite: Boolean, stage: Int, current: Int, total: Int): Int {
+    val cur = current.coerceAtLeast(0)
+    val (lo, hi) = if (isOverwrite) {
+        when (stage) {
+            1 -> 0 to 10
+            2 -> 10 to 35
+            3 -> 35 to 75
+            else -> 75 to 100
+        }
+    } else {
+        when (stage) {
+            1 -> 0 to 15
+            2 -> 15 to 15
+            3 -> 15 to 70
+            else -> 70 to 100
+        }
+    }
+    val pct = if (total <= 0) hi else lo + ((hi - lo).toLong() * cur.coerceAtMost(total) / total).toInt()
+    return pct.coerceIn(0, 100)
+}
+
 /**
  * 备份与批量导出进度对话框
  */
@@ -43,6 +65,29 @@ class BackupProgressDialog(private val activity: Activity) {
      * 显示备份进度对话框，初始为阶段 1、0%、计数为空
      */
     fun show(@StringRes titleRes: Int) {
+        showInternal(
+            titleRes = titleRes,
+            stageTitleRes = R.string.backup_stage_collect_title,
+            stageDescRes = R.string.backup_stage_collect_desc
+        )
+    }
+
+    /**
+     * 显示还原进度对话框，初始为阶段 1、0%、计数为空
+     */
+    fun showRestore() {
+        showInternal(
+            titleRes = R.string.backup_progress_title_restore,
+            stageTitleRes = R.string.restore_stage_check_title,
+            stageDescRes = R.string.restore_stage_check_desc
+        )
+    }
+
+    private fun showInternal(
+        @StringRes titleRes: Int,
+        @StringRes stageTitleRes: Int,
+        @StringRes stageDescRes: Int
+    ) {
         if (activity.isFinishing || activity.isDestroyed) return
 
         isDismissed = false
@@ -57,8 +102,8 @@ class BackupProgressDialog(private val activity: Activity) {
         progressBar = view.findViewById(R.id.progress_bar)
 
         tvTitle?.setText(titleRes)
-        tvStageTitle?.setText(R.string.backup_stage_collect_title)
-        tvStageDesc?.setText(R.string.backup_stage_collect_desc)
+        tvStageTitle?.setText(stageTitleRes)
+        tvStageDesc?.setText(stageDescRes)
         progressBar?.max = 100
         progressBar?.progress = 0
         tvPercent?.text = "0%"
@@ -98,6 +143,51 @@ class BackupProgressDialog(private val activity: Activity) {
                 activity.getString(R.string.dup_progress_format, current.coerceAtMost(total), total)
             } else {
                 ""
+            }
+        }
+    }
+
+    /**
+     * 更新还原进度，可在任意线程调用
+     */
+    fun reportRestore(isOverwrite: Boolean, stage: Int, current: Int, total: Int) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        activity.runOnUiThread {
+            if (isDismissed || activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+            if (stage != this.stage) {
+                this.stage = stage
+                val (titleRes, descRes) = when (stage) {
+                    1 -> R.string.restore_stage_check_title to R.string.restore_stage_check_desc
+                    2 -> R.string.restore_stage_stash_title to R.string.restore_stage_stash_desc
+                    3 -> R.string.restore_stage_photos_title to R.string.restore_stage_photos_desc
+                    else -> R.string.restore_stage_register_title to R.string.restore_stage_register_desc
+                }
+                tvStageTitle?.setText(titleRes)
+                tvStageDesc?.setText(descRes)
+            }
+            val percent = restoreOverallPercent(isOverwrite, stage, current, total)
+            progressBar?.max = 100
+            progressBar?.progress = percent
+            tvPercent?.text = "$percent%"
+            tvCount?.text = if (stage == 4 && isOverwrite && total > 0) {
+                activity.getString(R.string.dup_progress_format, current.coerceAtMost(total), total)
+            } else {
+                ""
+            }
+        }
+    }
+
+    /**
+     * 查重弹窗期间临时收起或恢复显示进度弹窗，可在任意线程调用
+     */
+    fun setCollapsed(collapsed: Boolean) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        activity.runOnUiThread {
+            if (isDismissed || activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+            if (collapsed) {
+                dialog?.hide()
+            } else {
+                dialog?.show()
             }
         }
     }

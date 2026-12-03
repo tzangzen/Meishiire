@@ -2,6 +2,7 @@ package com.tzangzen.meishiire
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -287,10 +288,14 @@ object BackupRestoreManager {
         zipUri: Uri,
         isOverwrite: Boolean,
         isRollback: Boolean = false,
-        password: CharArray? = null
+        password: CharArray? = null,
+        onProgress: ((stage: Int, current: Int, total: Int) -> Unit)? = null,
+        onDuplicateReview: ((active: Boolean) -> Unit)? = null
     ): RestoreResult = withContext(Dispatchers.IO) {
         // 1. 前置校验（当 password 为 null 时内部先 probeFormat 校验防线，先于快照、图片与数据库）
+        onProgress?.invoke(1, 0, 1)
         val manifest = validateAndReadManifest(context, zipUri, password)
+        onProgress?.invoke(1, 1, 1)
 
         val dbHelper = MeishiDatabaseHelper(context)
         val imageDir = File(context.filesDir, "meishi_images").apply {
@@ -305,7 +310,13 @@ object BackupRestoreManager {
             }
             val snapshotFile = File(cacheSnapshotDir, "pre_overwrite_snapshot.zip")
             if (snapshotFile.exists()) snapshotFile.delete()
-            createBackupZip(context, snapshotFile, password = null)
+            createBackupZip(
+                context,
+                snapshotFile,
+                onProgress = { s, c, t -> onProgress?.invoke(2, backupOverallPercent(s, c, t), 100) },
+                password = null
+            )
+            onProgress?.invoke(2, 100, 100)
             snapshotFile
         } else null
 
@@ -318,8 +329,23 @@ object BackupRestoreManager {
             val extractedFileMap = mutableMapOf<String, String>()
             var restoredPhotos = 0
 
+            onProgress?.invoke(3, 0, 100)
+            val zipSize = queryZipSize(context, zipUri)
+            var lastPhotoPct = -1
             context.contentResolver.openInputStream(zipUri)?.use { raw ->
-                val inStream = BufferedInputStream(raw)
+                val inStream = if (onProgress != null && zipSize > 0) {
+                    BufferedInputStream(
+                        CountingInputStream(raw) { bytes ->
+                            val pct = (bytes * 100 / zipSize).toInt().coerceIn(0, 100)
+                            if (pct != lastPhotoPct) {
+                                lastPhotoPct = pct
+                                onProgress.invoke(3, pct, 100)
+                            }
+                        }
+                    )
+                } else {
+                    BufferedInputStream(raw)
+                }
                 com.tzangzen.meishiire.util.ZipEncryptionUtil.forEachZipEntry(inStream, password) { entryName, isDirectory, entryStream ->
                     if (entryName == DATA_ENTRY_NAME) {
                         dataJsonText = entryStream.reader(Charsets.UTF_8).readText()
@@ -350,6 +376,7 @@ object BackupRestoreManager {
                     true
                 }
             }
+            onProgress?.invoke(3, 100, 100)
 
             if (dataJsonText.isBlank()) {
                 throw IllegalArgumentException("Data file is empty in backup")
@@ -424,12 +451,16 @@ object BackupRestoreManager {
             // 非覆盖恢复：查重与用户交互决策
 
             val plannedOperations = mutableListOf<RestoreDecision>()
+            val n = pendingCards.size
 
             if (!isOverwrite) {
+                if (n == 0) {
+                    onProgress?.invoke(4, 0, 0)
+                }
                 val existingCards = dbHelper.getAllMeishi().toMutableList()
                 val suspectList = mutableListOf<Triple<JSONObject, Meishi, DuplicateCheckResult>>()
 
-                for (item in pendingCards) {
+                for ((i, item) in pendingCards.withIndex()) {
                     val dupResult = MeishiDuplicateDetector.findTopDuplicate(context, item.second, existingCards)
                     if (dupResult != null) {
                         suspectList.add(Triple(item.first, item.second, dupResult))
@@ -437,9 +468,11 @@ object BackupRestoreManager {
                         plannedOperations.add(RestoreDecision.DirectInsert(item.first, item.second))
                         existingCards.add(item.second)
                     }
+                    onProgress?.invoke(4, i + 1, 2 * n)
                 }
 
                 if (suspectList.isNotEmpty()) {
+                    onDuplicateReview?.invoke(true)
                     var batchPolicy: String? = null
                     val totalDups = suspectList.size
 
@@ -514,6 +547,7 @@ object BackupRestoreManager {
                             }
                         }
                     }
+                    onDuplicateReview?.invoke(false)
                 }
             }
 
@@ -526,6 +560,7 @@ object BackupRestoreManager {
                 db.delete(MeishiDatabaseHelper.TABLE_RELATIONS, null, null)
                 db.delete(MeishiDatabaseHelper.TABLE_NAME, null, null)
 
+                onProgress?.invoke(4, 0, pendingCards.size)
                 for (item in pendingCards) {
                     val obj = item.first
                     val card = item.second
@@ -551,9 +586,10 @@ object BackupRestoreManager {
                             )
                         }
                     }
+                    onProgress?.invoke(4, added, pendingCards.size)
                 }
             } else {
-                for (op in plannedOperations) {
+                for ((j, op) in plannedOperations.withIndex()) {
                     when (op) {
                         is RestoreDecision.DirectInsert -> {
                             val newId = dbHelper.insertMeishi(op.card)
@@ -574,6 +610,7 @@ object BackupRestoreManager {
                             skipped++
                         }
                     }
+                    onProgress?.invoke(4, n + j + 1, 2 * n)
                 }
             }
 
@@ -621,6 +658,25 @@ object BackupRestoreManager {
         }
     }
 
+    private fun queryZipSize(context: Context, uri: Uri): Long {
+        return try {
+            val queried = try {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (idx >= 0 && !cursor.isNull(idx)) cursor.getLong(idx) else -1L
+                    } else -1L
+                } ?: -1L
+            } catch (_: Exception) {
+                -1L
+            }
+            if (queried > 0L) return queried
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+        } catch (_: Exception) {
+            -1L
+        }
+    }
+
     private fun insertMemosForCard(dbHelper: MeishiDatabaseHelper, obj: JSONObject, cardId: Long) {
         val memosArr = obj.optJSONArray("meetingMemos") ?: return
         if (cardId <= 0) return
@@ -638,4 +694,10 @@ object BackupRestoreManager {
             )
         }
     }
+}
+
+private class CountingInputStream(input: InputStream, private val onBytes: (Long) -> Unit) : java.io.FilterInputStream(input) {
+    private var total = 0L
+    override fun read(): Int { val b = super.read(); if (b >= 0) { total++; onBytes(total) }; return b }
+    override fun read(b: ByteArray, off: Int, len: Int): Int { val n = super.read(b, off, len); if (n > 0) { total += n; onBytes(total) }; return n }
 }
