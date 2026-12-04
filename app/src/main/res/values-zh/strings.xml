@@ -5,6 +5,9 @@
     <string name="toast_export_csv_success">名片已成功导出（共 %1$d 张）</string>
     <string name="toast_export_csv_failed">导出 CSV 失败</string>
     <string name="toast_export_csv_empty">暂无可导出的名片数据</string>
+    <string name="csv_update_confirm_title">更新已有名片</string>
+    <string name="csv_update_confirm_message">按 ID 匹配到的 %1$d 张名片将用此 CSV 的内容更新（空白单元格不改动）。另有：新增 %2$d 张，待确认重复 %3$d 张。此操作无法撤销，请先做完整备份。</string>
+    <string name="csv_update_failed">更新失败，未做任何更改。</string>
     <string name="hint_name_split_guess">姓名的拆分是推测，请确认</string>
     <string name="toast_ai_fallback">本地AI解析未返回有效结构，已保留规则解析结果。</string>
     <string name="compare_src_rule">规则</string>

@@ -161,6 +161,9 @@ Please select an action:</string>
 • Invalid Rows Skipped: %4$d</string>
     <string name="toast_csv_read_failed">Failed to read CSV file: %1$s</string>
     <string name="toast_csv_empty">CSV file contains no readable data</string>
+    <string name="csv_update_confirm_title">Update existing cards</string>
+    <string name="csv_update_confirm_message">%1$d cards matched by ID will be updated from this CSV (blank cells are left unchanged). Also: %2$d new, %3$d duplicates to review. This cannot be undone. Make a full backup first if you have not.</string>
+    <string name="csv_update_failed">Update failed. No changes were made.</string>
     <string name="pref_category_data">Data Management</string>
     <string name="pref_import_csv_summary">Import contacts in bulk from a CSV file</string>
     <string name="pref_theme_title">Appearance &amp; Theme</string>

@@ -160,6 +160,9 @@
 ・無効データスキップ: %4$d 件</string>
     <string name="toast_csv_read_failed">CSVファイルの読み込みに失敗しました: %1$s</string>
     <string name="toast_csv_empty">CSVファイルに有効なデータがありません</string>
+    <string name="csv_update_confirm_title">既存の名刺を更新</string>
+    <string name="csv_update_confirm_message">IDが一致する%1$d件を、このCSVの内容で更新します（空欄の項目は変更しません）。ほか：新規%2$d件、重複の確認%3$d件。この操作は取り消せません。まだの場合は先に完全バックアップを作成してください。</string>
+    <string name="csv_update_failed">更新に失敗しました。変更は反映されていません。</string>
     <string name="pref_category_data">データ管理</string>
     <string name="pref_import_csv_summary">CSVファイルからの名刺一括取込</string>
     <string name="pref_theme_title">外観・テーマ</string>

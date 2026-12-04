@@ -191,7 +191,7 @@ class CsvMappingActivity : AppCompatActivity() {
             val skippedNames = mutableListOf<String>()
             var totalProcessed = 0
 
-            data class CsvCandidate(val rowIndex: Int, val card: Meishi)
+            data class CsvCandidate(val rowIndex: Int, val card: Meishi, val csvId: Long?)
             val candidates = mutableListOf<CsvCandidate>()
 
             try {
@@ -209,7 +209,7 @@ class CsvMappingActivity : AppCompatActivity() {
                         rIdx++
                         val card = buildCardFromRow(row)
                         if (card != null && card.lastName.isNotBlank()) {
-                            candidates.add(CsvCandidate(rIdx, card))
+                            candidates.add(CsvCandidate(rIdx, card, extractCsvId(row)))
                         }
                         row = parser.nextRow()
                     }
@@ -229,11 +229,19 @@ class CsvMappingActivity : AppCompatActivity() {
                 val reasons: List<DuplicateReasonItem>,
                 val isNameOnly: Boolean
             )
+            val updates = mutableListOf<Pair<CsvCandidate, Meishi>>()
             val nonDuplicates = mutableListOf<CsvCandidate>()
             val duplicates = mutableListOf<SuspectItem>()
 
+            val allExisting = dbHelper.getAllMeishi()
+            val existingById = allExisting.associateBy { it.id }.toMutableMap()
+
             for (item in candidates) {
-                val allExisting = dbHelper.getAllMeishi()
+                val byId = CsvUpdateMatcher.findByIdWithGuard(item.csvId, existingById, item.card)
+                if (byId != null) {
+                    updates.add(item to byId)
+                    continue
+                }
                 val dupResult = MeishiDuplicateDetector.findTopDuplicate(this@CsvMappingActivity, item.card, allExisting)
 
                 if (dupResult == null) {
@@ -256,6 +264,73 @@ class CsvMappingActivity : AppCompatActivity() {
 
             withContext(Dispatchers.Main) {
                 progressDialog.dismiss()
+            }
+
+            if (updates.isNotEmpty()) {
+                val confirmed = withContext(Dispatchers.Main) {
+                    suspendCancellableCoroutine<Boolean> { cont ->
+                        val dlg = AlertDialog.Builder(this@CsvMappingActivity)
+                            .setTitle(R.string.csv_update_confirm_title)
+                            .setMessage(getString(R.string.csv_update_confirm_message, updates.size, nonDuplicates.size, duplicates.size))
+                            .setCancelable(false)
+                            .setPositiveButton(android.R.string.ok) { _, _ -> if (cont.isActive) cont.resume(true) }
+                            .setNegativeButton(android.R.string.cancel) { _, _ -> if (cont.isActive) cont.resume(false) }
+                            .create()
+                        cont.invokeOnCancellation { if (dlg.isShowing) dlg.dismiss() }
+                        dlg.show()
+                    }
+                }
+                if (!confirmed) {
+                    withContext(Dispatchers.Main) { isImporting = false }
+                    return@launch
+                }
+
+                val db = dbHelper.writableDatabase
+                try {
+                    db.beginTransaction()
+                    try {
+                        for ((candidate, matched) in updates) {
+                            val incoming = candidate.card
+                            val id = matched.id
+                            val current = existingById[id]!!
+                            val choices = CsvUpdateMatcher.buildUpdateChoices(incoming)
+                            val (m1, labels) = DuplicateDiffEngine.createMergedMeishi(current, incoming, choices)
+                            var merged = m1
+                            val extra = labels.toMutableList()
+                            val trimmedNotes = incoming.notes.trim()
+                            if (trimmedNotes.isNotEmpty() && trimmedNotes != current.notes.trim()) {
+                                merged = merged.copy(notes = trimmedNotes)
+                                extra.add(getString(R.string.label_notes))
+                            }
+                            val newTags = CsvUpdateMatcher.mergeTags(current.tags, incoming.tags)
+                            if (newTags != current.tags) {
+                                merged = merged.copy(tags = newTags)
+                                extra.add(getString(R.string.label_tags))
+                            }
+                            val displayName = "${incoming.lastName} ${incoming.firstName}".trim()
+                            if (merged == current) {
+                                skippedNames.add(displayName)
+                            } else {
+                                dbHelper.updateMeishi(merged)
+                                existingById[id] = merged
+                                mergedRecords.add(ImportMergedRecord(displayName, extra.distinct()))
+                            }
+                            totalProcessed++
+                        }
+                        db.setTransactionSuccessful()
+                    } finally {
+                        db.endTransaction()
+                    }
+                } catch (_: Exception) {
+                    mergedRecords.clear()
+                    skippedNames.clear()
+                    totalProcessed = 0
+                    withContext(Dispatchers.Main) {
+                        isImporting = false
+                        Toast.makeText(this@CsvMappingActivity, R.string.csv_update_failed, Toast.LENGTH_LONG).show()
+                    }
+                    return@launch
+                }
             }
 
             // 先入库无冲突名片
@@ -380,6 +455,12 @@ class CsvMappingActivity : AppCompatActivity() {
                 summaryDlg.show()
             }
         }
+    }
+
+    private fun extractCsvId(row: List<String>): Long? {
+        val idColIndex = selectedTargets.entries.firstOrNull { it.value == MeishiFieldTarget.ID }?.key ?: return null
+        val id = row.getOrNull(idColIndex)?.trim()?.toLongOrNull() ?: return null
+        return if (id > 0L) id else null
     }
 
     private fun buildCardFromRow(row: List<String>): Meishi? {
