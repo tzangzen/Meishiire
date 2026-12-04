@@ -652,6 +652,10 @@ object BackupRestoreManager {
                 val orphans = findOrphanImagePaths(extractedFileMap.values, kept)
                 deleteFilesQuietly(orphans)
                 restoredPhotos = extractedFileMap.values.distinct().size - orphans.size
+            } else {
+                val keptAll = pendingCards.map { it.second }
+                val onDisk = imageDir.listFiles()?.filter { it.isFile }?.map { it.absolutePath } ?: emptyList()
+                deleteFilesQuietly(findOrphanImagePaths(onDisk, keptAll))
             }
 
             tempSnapshotZip?.delete()

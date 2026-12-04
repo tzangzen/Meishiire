@@ -37,4 +37,16 @@ class FindOrphanImagePathsTest {
     @Test fun emptyExtractedPaths_returnsEmpty() {
         assertEquals(emptyList<String>(), findOrphanImagePaths(emptyList(), listOf(card("a.jpg"))))
     }
+
+    @Test fun directoryFiles_keepsFrontAndBack_returnsOrphans() {
+        val onDisk = listOf("old1.jpg", "old2.jpg", "new_a.jpg", "new_b.jpg")
+        val kept = listOf(card(front = "new_a.jpg"), card(back = "new_b.jpg"))
+        assertEquals(listOf("old1.jpg", "old2.jpg"), findOrphanImagePaths(onDisk, kept))
+    }
+
+    @Test fun directoryFiles_allReferenced_returnsEmpty() {
+        val onDisk = listOf("a.jpg", "b.jpg", "c.jpg")
+        val kept = listOf(card("a.jpg", "b.jpg"), card("c.jpg"))
+        assertEquals(emptyList<String>(), findOrphanImagePaths(onDisk, kept))
+    }
 }
