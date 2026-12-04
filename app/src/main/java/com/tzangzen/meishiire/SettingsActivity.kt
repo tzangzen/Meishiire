@@ -861,6 +861,9 @@ class SettingsActivity : AppCompatActivity() {
             } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
                 progressDialog.dismiss()
                 Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                progressDialog.dismiss()
+                throw e
             } catch (e: Exception) {
                 progressDialog.dismiss()
                 val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")
