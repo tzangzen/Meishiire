@@ -149,15 +149,16 @@ object DuplicateDiffEngine {
     fun createMergedMeishi(
         existing: Meishi,
         incoming: Meishi,
-        choices: Map<String, PickSide>
+        choices: Map<String, PickSide>,
+        labelOf: ((Int) -> String)? = null
     ): Pair<Meishi, List<String>> {
         val updatedFieldLabels = mutableListOf<String>()
 
-        fun pickStr(key: String, oldV: String, newV: String, label: String): String {
+        fun pickStr(key: String, oldV: String, newV: String, labelRes: Int): String {
             val choice = choices[key] ?: (if (newV.isNotBlank()) PickSide.INCOMING else PickSide.EXISTING)
             return if (choice == PickSide.INCOMING) {
                 if (newV.isNotBlank() && newV.trim() != oldV.trim()) {
-                    updatedFieldLabels.add(label)
+                    labelOf?.let { updatedFieldLabels.add(it(labelRes)) }
                 }
                 newV.trim()
             } else {
@@ -168,7 +169,7 @@ object DuplicateDiffEngine {
         // 姓名与假名按整体或者组件继承
         val nameChoice = choices["name"] ?: PickSide.EXISTING
         val lastName = if (nameChoice == PickSide.INCOMING && incoming.lastName.isNotBlank()) {
-            if (incoming.lastName != existing.lastName) updatedFieldLabels.add("姓名")
+            if (incoming.lastName != existing.lastName) labelOf?.let { updatedFieldLabels.add(it(R.string.field_name)) }
             incoming.lastName
         } else existing.lastName
 
@@ -178,7 +179,7 @@ object DuplicateDiffEngine {
 
         val kanaChoice = choices["kana"] ?: PickSide.EXISTING
         val lastNameKana = if (kanaChoice == PickSide.INCOMING && incoming.lastNameKana.isNotBlank()) {
-            if (incoming.lastNameKana != existing.lastNameKana) updatedFieldLabels.add("读音")
+            if (incoming.lastNameKana != existing.lastNameKana) labelOf?.let { updatedFieldLabels.add(it(R.string.field_kana)) }
             incoming.lastNameKana
         } else existing.lastNameKana
 
@@ -194,16 +195,16 @@ object DuplicateDiffEngine {
             firstName = firstName,
             lastNameKana = lastNameKana,
             firstNameKana = firstNameKana,
-            company = pickStr("company", existing.company, incoming.company, "公司"),
-            department = pickStr("department", existing.department, incoming.department, "部门"),
-            title = pickStr("title", existing.title, incoming.title, "头衔"),
-            phoneMain = pickStr("phoneMain", existing.phoneMain, incoming.phoneMain, "电话（总机）"),
-            phoneDirect = pickStr("phoneDirect", existing.phoneDirect, incoming.phoneDirect, "电话（直通）"),
-            phoneMobile = pickStr("phoneMobile", existing.phoneMobile, incoming.phoneMobile, "电话（手机）"),
-            fax = pickStr("fax", existing.fax, incoming.fax, "传真"),
-            email = pickStr("email", existing.email, incoming.email, "邮箱"),
-            website = pickStr("website", existing.website, incoming.website, "主页"),
-            address = pickStr("address", existing.address, incoming.address, "地址"),
+            company = pickStr("company", existing.company, incoming.company, R.string.field_company),
+            department = pickStr("department", existing.department, incoming.department, R.string.field_department),
+            title = pickStr("title", existing.title, incoming.title, R.string.field_title),
+            phoneMain = pickStr("phoneMain", existing.phoneMain, incoming.phoneMain, R.string.field_phone_main),
+            phoneDirect = pickStr("phoneDirect", existing.phoneDirect, incoming.phoneDirect, R.string.field_phone_direct),
+            phoneMobile = pickStr("phoneMobile", existing.phoneMobile, incoming.phoneMobile, R.string.field_phone_mobile),
+            fax = pickStr("fax", existing.fax, incoming.fax, R.string.field_fax),
+            email = pickStr("email", existing.email, incoming.email, R.string.field_email),
+            website = pickStr("website", existing.website, incoming.website, R.string.field_website),
+            address = pickStr("address", existing.address, incoming.address, R.string.field_address),
             imagePath = finalImagePath,
             backImagePath = finalBackImagePath
         )

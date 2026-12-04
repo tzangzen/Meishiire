@@ -294,7 +294,7 @@ class CsvMappingActivity : AppCompatActivity() {
                             val id = matched.id
                             val current = existingById[id]!!
                             val choices = CsvUpdateMatcher.buildUpdateChoices(incoming)
-                            val (m1, labels) = DuplicateDiffEngine.createMergedMeishi(current, incoming, choices)
+                            val (m1, labels) = DuplicateDiffEngine.createMergedMeishi(current, incoming, choices, labelOf = { getString(it) })
                             var merged = m1
                             val extra = labels.toMutableList()
                             val trimmedNotes = incoming.notes.trim()
@@ -356,7 +356,7 @@ class CsvMappingActivity : AppCompatActivity() {
                         "MERGE" -> {
                             val diffs = DuplicateDiffEngine.compareFields(this@CsvMappingActivity, existingCard, incomingCard)
                             val defaultChoices = diffs.associate { it.fieldKey to it.selectedSide }
-                            val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, defaultChoices)
+                            val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, defaultChoices, labelOf = { getString(it) })
                             dbHelper.updateMeishi(mergedCard)
                             mergedRecords.add(ImportMergedRecord(cardDisplayName, updatedFields))
                             totalProcessed++
@@ -395,7 +395,7 @@ class CsvMappingActivity : AppCompatActivity() {
 
                 when (userChoice) {
                     is DuplicateUserChoice.Merge -> {
-                        val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, userChoice.fieldChoices)
+                        val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, userChoice.fieldChoices, labelOf = { getString(it) })
                         dbHelper.updateMeishi(mergedCard)
                         mergedRecords.add(ImportMergedRecord(cardDisplayName, updatedFields))
                         totalProcessed++

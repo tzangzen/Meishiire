@@ -51,13 +51,116 @@ class DuplicateDiffEngineTest {
             "email" to PickSide.EXISTING
         )
 
-        val (merged, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existing, incoming, choices)
+        val (merged, updatedFields) = DuplicateDiffEngine.createMergedMeishi(
+            existing,
+            incoming,
+            choices,
+            labelOf = { "L$it" }
+        )
         assertEquals("部長", merged.title)
         assertEquals("大阪市北区", merged.address)
         assertEquals("03-1111-2222", merged.phoneMain)
         assertEquals("old@example.com", merged.email)
-        assertTrue(updatedFields.contains("头衔"))
-        assertTrue(updatedFields.contains("地址"))
-        assertFalse(updatedFields.contains("电话（总机）"))
+        assertTrue(updatedFields.contains("L${R.string.field_title}"))
+        assertTrue(updatedFields.contains("L${R.string.field_address}"))
+        assertFalse(updatedFields.contains("L${R.string.field_phone_main}"))
+    }
+
+    @Test
+    fun testCreateMergedMeishi_withoutLabelOf_returnsEmptyLabelsAndSameCard() {
+        val existing = Meishi(
+            lastName = "佐藤", firstName = "花子",
+            lastNameKana = "サトウ", firstNameKana = "ハナコ",
+            company = "旧会社", title = "担当",
+            phoneMain = "03-0000-0000", email = "old@example.com"
+        )
+        val incoming = Meishi(
+            lastName = "田中", firstName = "花子",
+            lastNameKana = "タナカ", firstNameKana = "ハナコ",
+            company = "新会社", title = "課長",
+            phoneMain = "03-1111-1111", email = "new@example.com"
+        )
+        val choices = mapOf(
+            "name" to PickSide.INCOMING,
+            "kana" to PickSide.INCOMING,
+            "company" to PickSide.INCOMING,
+            "title" to PickSide.EXISTING,
+            "phoneMain" to PickSide.INCOMING,
+            "email" to PickSide.EXISTING
+        )
+
+        val (mergedNoLabel, labelsNoLabel) = DuplicateDiffEngine.createMergedMeishi(existing, incoming, choices)
+        val (mergedWithLabel, labelsWithLabel) = DuplicateDiffEngine.createMergedMeishi(
+            existing,
+            incoming,
+            choices,
+            labelOf = { "L$it" }
+        )
+
+        assertTrue(labelsNoLabel.isEmpty())
+        assertTrue(labelsWithLabel.isNotEmpty())
+        assertEquals(mergedWithLabel, mergedNoLabel)
+    }
+
+    @Test
+    fun testCreateMergedMeishi_incomingNameAndKanaChanged_containsNameAndKanaLabelsOnce() {
+        val existing = Meishi(
+            lastName = "佐藤", firstName = "太郎",
+            lastNameKana = "サトウ", firstNameKana = "タロウ"
+        )
+        val incoming = Meishi(
+            lastName = "鈴木", firstName = "太郎",
+            lastNameKana = "スズキ", firstNameKana = "タロウ"
+        )
+        val choices = mapOf(
+            "name" to PickSide.INCOMING,
+            "kana" to PickSide.INCOMING
+        )
+
+        val (merged, updatedFields) = DuplicateDiffEngine.createMergedMeishi(
+            existing,
+            incoming,
+            choices,
+            labelOf = { "L$it" }
+        )
+
+        assertEquals("鈴木", merged.lastName)
+        assertEquals("スズキ", merged.lastNameKana)
+        assertEquals(1, updatedFields.count { it == "L${R.string.field_name}" })
+        assertEquals(1, updatedFields.count { it == "L${R.string.field_kana}" })
+    }
+
+    @Test
+    fun testCreateMergedMeishi_allFieldsUpdated_labelsContainNoChineseCharacters() {
+        val existing = Meishi(
+            lastName = "旧姓", firstName = "太郎",
+            lastNameKana = "キュウセイ", firstNameKana = "タロウ",
+            company = "旧社", department = "旧部", title = "旧職",
+            phoneMain = "03-1111-1111", phoneDirect = "03-1111-2222", phoneMobile = "090-1111-1111",
+            fax = "03-1111-3333", email = "old@example.com",
+            website = "https://old.example.com", address = "東京都旧区"
+        )
+        val incoming = Meishi(
+            lastName = "新姓", firstName = "太郎",
+            lastNameKana = "シンセイ", firstNameKana = "タロウ",
+            company = "新社", department = "新部", title = "新職",
+            phoneMain = "03-2222-1111", phoneDirect = "03-2222-2222", phoneMobile = "090-2222-2222",
+            fax = "03-2222-3333", email = "new@example.com",
+            website = "https://new.example.com", address = "東京都新区"
+        )
+        val choices = mapOf(
+            "name" to PickSide.INCOMING,
+            "kana" to PickSide.INCOMING
+        )
+
+        val (_, updatedFields) = DuplicateDiffEngine.createMergedMeishi(
+            existing,
+            incoming,
+            choices,
+            labelOf = { "L$it" }
+        )
+
+        assertEquals(12, updatedFields.size)
+        assertTrue(updatedFields.all { label -> label.none { it in '\u4E00'..'\u9FFF' } })
     }
 }
