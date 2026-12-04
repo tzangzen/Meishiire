@@ -510,10 +510,10 @@ class CsvMappingActivity : AppCompatActivity() {
                     MeishiFieldTarget.COMPANY -> company = value
                     MeishiFieldTarget.DEPARTMENT -> dept = value
                     MeishiFieldTarget.TITLE -> title = value
-                    MeishiFieldTarget.PHONE_MAIN -> pMain = value
-                    MeishiFieldTarget.PHONE_DIRECT -> pDirect = value
-                    MeishiFieldTarget.PHONE_MOBILE -> pMobile = value
-                    MeishiFieldTarget.FAX -> fax = value
+                    MeishiFieldTarget.PHONE_MAIN -> pMain = CsvExportHelper.unwrapTextCell(value)
+                    MeishiFieldTarget.PHONE_DIRECT -> pDirect = CsvExportHelper.unwrapTextCell(value)
+                    MeishiFieldTarget.PHONE_MOBILE -> pMobile = CsvExportHelper.unwrapTextCell(value)
+                    MeishiFieldTarget.FAX -> fax = CsvExportHelper.unwrapTextCell(value)
                     MeishiFieldTarget.EMAIL -> email = value
                     MeishiFieldTarget.WEBSITE -> web = value
                     MeishiFieldTarget.ADDRESS -> addr = value

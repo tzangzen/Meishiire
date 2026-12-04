@@ -28,29 +28,48 @@ object CsvExportHelper {
             // 写入数据行
             for (card in meishiList) {
                 val row = listOf(
-                    card.lastName,
-                    card.firstName,
-                    card.lastNameKana,
-                    card.firstNameKana,
-                    card.company,
-                    card.department,
-                    card.title,
-                    card.phoneMain,
-                    card.phoneDirect,
-                    card.phoneMobile,
-                    card.fax,
-                    card.email,
-                    card.website,
-                    card.address,
-                    card.notes,
-                    card.tags.joinToString(TAG_SEPARATOR),
-                    card.id
+                    escapeCsvCell(card.lastName),
+                    escapeCsvCell(card.firstName),
+                    escapeCsvCell(card.lastNameKana),
+                    escapeCsvCell(card.firstNameKana),
+                    escapeCsvCell(card.company),
+                    escapeCsvCell(card.department),
+                    escapeCsvCell(card.title),
+                    phoneCell(card.phoneMain),
+                    phoneCell(card.phoneDirect),
+                    phoneCell(card.phoneMobile),
+                    phoneCell(card.fax),
+                    escapeCsvCell(card.email),
+                    escapeCsvCell(card.website),
+                    escapeCsvCell(card.address),
+                    escapeCsvCell(card.notes),
+                    escapeCsvCell(card.tags.joinToString(TAG_SEPARATOR)),
+                    escapeCsvCell(card.id)
                 )
-                writer.write(row.joinToString(",") { escapeCsvCell(it ?: "") })
+                writer.write(row.joinToString(","))
                 writer.write("\r\n")
             }
             writer.flush()
         }
+    }
+
+    private val PHONE_DIGITS_REGEX = Regex("^\\+?\\d+$")
+    private val WRAPPED_LITERAL_REGEX = Regex("^=\"(.*)\"$")
+    private val WRAPPED_PARSED_REGEX = Regex("^=(\\+?\\d+)$")
+
+    fun phoneCell(raw: String?): String {
+        val trimmed = raw?.trim() ?: ""
+        return if (PHONE_DIGITS_REGEX.matches(trimmed)) {
+            "=\"$trimmed\""
+        } else {
+            escapeCsvCell(raw ?: "")
+        }
+    }
+
+    fun unwrapTextCell(value: String): String {
+        WRAPPED_LITERAL_REGEX.matchEntire(value)?.let { return it.groupValues[1] }
+        WRAPPED_PARSED_REGEX.matchEntire(value)?.let { return it.groupValues[1] }
+        return value
     }
 
     fun splitTags(raw: String): List<String> =
