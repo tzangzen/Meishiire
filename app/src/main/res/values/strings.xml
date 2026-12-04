@@ -138,6 +138,7 @@ Please select an action:</string>
     <string name="subtitle_csv_mapping">Map columns in your CSV file to Meishi fields</string>
     <string name="csv_col_none">-- Do not import --</string>
     <string name="csv_target_full_name">Full name</string>
+    <string name="csv_target_id" translatable="false">ID</string>
     <string name="csv_toast_name_required">Map a column to \"Last name\" or \"Full name\" before importing</string>
     <string name="csv_col_preview">Sample: %1$s</string>
     <string name="btn_start_import">Start Import</string>

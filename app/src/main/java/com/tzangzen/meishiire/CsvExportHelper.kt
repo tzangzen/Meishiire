@@ -6,12 +6,14 @@ import java.nio.charset.StandardCharsets
 
 object CsvExportHelper {
 
+    const val TAG_SEPARATOR = ";"
+
     val HEADERS = listOf(
         "姓", "名", "姓カナ", "名カナ",
         "会社名", "部署", "役職",
         "代表電話", "直通電話", "携帯電話", "FAX",
         "メールアドレス", "ウェブサイト", "住所",
-        "備考", "タグ"
+        "備考", "タグ", "ID"
     )
 
     fun writeMeishiCsv(meishiList: List<Meishi>, outputStream: OutputStream) {
@@ -41,7 +43,8 @@ object CsvExportHelper {
                     card.website,
                     card.address,
                     card.notes,
-                    card.tags
+                    card.tags.joinToString(TAG_SEPARATOR),
+                    card.id
                 )
                 writer.write(row.joinToString(",") { escapeCsvCell(it ?: "") })
                 writer.write("\r\n")
@@ -49,6 +52,9 @@ object CsvExportHelper {
             writer.flush()
         }
     }
+
+    fun splitTags(raw: String): List<String> =
+        raw.split(';', '；').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     private fun escapeCsvCell(raw: Any?): String {
         var str = raw?.toString() ?: ""

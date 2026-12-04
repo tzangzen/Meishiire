@@ -398,6 +398,7 @@ class CsvMappingActivity : AppCompatActivity() {
         var web = ""
         var addr = ""
         val notesList = mutableListOf<String>()
+        var tagList: List<String> = emptyList()
 
         selectedTargets.forEach { (index, target) ->
             val value = row.getOrNull(index)?.trim() ?: ""
@@ -436,7 +437,8 @@ class CsvMappingActivity : AppCompatActivity() {
                     MeishiFieldTarget.WEBSITE -> web = value
                     MeishiFieldTarget.ADDRESS -> addr = value
                     MeishiFieldTarget.NOTES -> notesList.add(value)
-                    MeishiFieldTarget.TAGS -> null
+                    MeishiFieldTarget.TAGS -> tagList = CsvExportHelper.splitTags(value)
+                    MeishiFieldTarget.ID -> {}
                     MeishiFieldTarget.NONE -> {}
                 }
             }
@@ -464,7 +466,8 @@ class CsvMappingActivity : AppCompatActivity() {
             notes = notesList.joinToString("\n"),
             imagePath = "",
             backImagePath = "",
-            createdAt = createdAtNow
+            createdAt = createdAtNow,
+            tags = tagList
         )
     }
 

@@ -19,7 +19,8 @@ enum class MeishiFieldTarget(val displayNameRes: Int) {
     WEBSITE(R.string.hint_website),
     ADDRESS(R.string.hint_address),
     NOTES(R.string.label_notes),
-    TAGS(R.string.label_tags);
+    TAGS(R.string.label_tags),
+    ID(R.string.csv_target_id);
 
     companion object {
         fun inferTarget(headerName: String): MeishiFieldTarget {
@@ -54,6 +55,7 @@ enum class MeishiFieldTarget(val displayNameRes: Int) {
                 h in listOf("住所", "所在地", "勤務先住所", "会社住所", "address", "location") -> ADDRESS
                 h in listOf("備考", "メモ", "ノート", "notes", "memo", "comment", "remarks") -> NOTES
                 h in listOf("タグ", "ラベル", "tags", "tag", "labels", "label", "分类", "类别", "标签") -> TAGS
+                h in listOf("id", "名刺id", "cardid") -> ID
 
                 else -> NONE
             }
