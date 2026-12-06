@@ -39,15 +39,20 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val offset = intent.getIntExtra("offset", 0).coerceAtLeast(0)
         val limit = intent.getIntExtra("limit", 0).coerceAtLeast(0)
         val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
-        lifecycleScope.launch { runBench(offset, limit, timeoutSec) }
+        val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
+        val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
+        val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
+        lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec) }
     }
 
-    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int) {
+    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int) {
         val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
         val summaryFile = File(outDir, "summary.txt")
         val startStr = nowStr()
         val statusCounts = linkedMapOf<String, Int>()
+        var retried = 0
+        var retryOK = 0
         val okLatencies = mutableListOf<Long>()
         val fieldCats = FIELDS.associateWith { mutableMapOf<Category, Int>() }
         val kindCounts = mutableMapOf<NameDiffKind, Int>()
@@ -56,8 +61,9 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         fun writeSummary(end: String, total: Int) {
             summaryFile.writeText(buildString {
                 appendLine("start=$startStr  end=$end")
-                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total")
+                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec")
                 appendLine("status: " + statusCounts.entries.joinToString(" ") { "${it.key}=${it.value}" })
+                appendLine("retry: retried=$retried retryOK=$retryOK")
                 if (okLatencies.isEmpty()) appendLine("okLatencyMs: N/A") else {
                     val s = okLatencies.sorted(); val n = s.size
                     appendLine("okLatencyMs: n=$n median=${(s[(n - 1) / 2] + s[n / 2]) / 2L} p90=${s[((n * 9 + 9) / 10 - 1).coerceIn(0, n - 1)]}")
@@ -96,7 +102,15 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
             for ((idx, card) in cards.withIndex()) {
                 tv.text = "Running ${idx + 1}/${cards.size} (id=${card.id})\n${outDir.absolutePath}"
                 val lang = card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }.replace('\t', ' ').replace('\n', ' ')
-                val (status, elapsed, res) = processCard(card, lang, recognizer, timeoutSec * 1000L)
+                var (status, elapsed, res) = processCard(card, lang, recognizer, timeoutSec * 1000L)
+                if (status == "PARSING_FAILED") {
+                    retried++
+                    delay(retryDelaySec * 1000L)
+                    processCard(card, lang, recognizer, timeoutSec * 1000L).let {
+                        status = it.first; elapsed = it.second; res = it.third
+                    }
+                    if (status == "OK") retryOK++
+                }
                 statusCounts[status] = (statusCounts[status] ?: 0) + 1
                 val cols = ArrayList<String>(50).apply { add("${card.id}"); add(lang); add(status); add("$elapsed") }
                 if (status == "OK" && res != null) {
@@ -122,6 +136,10 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
                 withContext(Dispatchers.IO) {
                     writer.write(cols.joinToString("\t")); writer.newLine(); writer.flush()
                     if ((idx + 1) % 50 == 0) writeSummary("(in progress)", cards.size)
+                }
+                if (pauseEvery > 0 && (idx + 1) % pauseEvery == 0 && idx + 1 < cards.size) {
+                    tv.text = "Pausing ${pauseSec}s after ${idx + 1}/${cards.size}"
+                    delay(pauseSec * 1000L)
                 }
             }
         } finally { try { writer.close() } catch (_: Exception) {} }
