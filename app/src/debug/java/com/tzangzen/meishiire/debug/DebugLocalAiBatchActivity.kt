@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.vision.common.InputImage
 import com.tzangzen.meishiire.*
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.Category
@@ -18,7 +19,6 @@ import com.tzangzen.meishiire.debug.LocalAiFieldCompare.norm
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.normFullName
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.classify
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.fullNameKind
-import com.tzangzen.meishiire.recognition.*
 import com.tzangzen.meishiire.util.*
 import kotlinx.coroutines.*
 import java.io.File
@@ -27,6 +27,8 @@ import java.util.*
 import kotlin.coroutines.resume
 
 class DebugLocalAiBatchActivity : AppCompatActivity() {
+
+    private data class CardRun(val status: String, val elapsedMs: Long, val result: OcrResult?, val ocrText: String, val raw: String?)
 
     private val nonEmptyCats = setOf(Category.MATCH, Category.MISSING, Category.DIFF)
     private lateinit var tv: TextView
@@ -42,10 +44,11 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
         val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
         val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
-        lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec) }
+        val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
+        lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant) }
     }
 
-    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int) {
+    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String) {
         val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
         val summaryFile = File(outDir, "summary.txt")
@@ -58,10 +61,12 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val kindCounts = mutableMapOf<NameDiffKind, Int>()
         val langStats = linkedMapOf<String, IntArray>()
 
+        var systemText: String? = null
+
         fun writeSummary(end: String, total: Int) {
             summaryFile.writeText(buildString {
                 appendLine("start=$startStr  end=$end")
-                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec")
+                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec promptVariant=$variant promptChars=${systemText?.length ?: 0}")
                 appendLine("status: " + statusCounts.entries.joinToString(" ") { "${it.key}=${it.value}" })
                 appendLine("retry: retried=$retried retryOK=$retryOK")
                 if (okLatencies.isEmpty()) appendLine("okLatencyMs: N/A") else {
@@ -79,6 +84,22 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
             })
         }
 
+        systemText = withContext(Dispatchers.IO) {
+            try {
+                DebugDirectParser.resolveSystemText(variant) {
+                    assets.open("local_zh.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }?.takeIf { it.length >= 1000 }
+            } catch (_: Exception) { null }
+        }
+        val activeSystemText = systemText
+        if (activeSystemText == null) {
+            statusCounts["BAD_VARIANT"] = 1
+            withContext(Dispatchers.IO) { writeSummary(nowStr(), 0) }
+            tv.text = "BAD_VARIANT\n${summaryFile.absolutePath}"
+            Log.i("LocalAiBench", "LocalAiBench DONE ${outDir.absolutePath}")
+            return
+        }
+
         val available = withContext(Dispatchers.IO) {
             try { Generation.getClient().checkStatus() == FeatureStatus.AVAILABLE } catch (_: Exception) { false }
         }
@@ -93,26 +114,25 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val cards = withContext(Dispatchers.IO) {
             MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi().sortedBy { it.id }.drop(offset).let { if (limit > 0) it.take(limit) else it }
         }
-        val recognizer = LocalDirectAiRecognizer { Generation.getClient() }
+        val model = Generation.getClient()
         val header = (listOf("id", "lang", "status", "elapsedMs") + FIELDS.flatMap { f ->
             if (f == "fullName") listOf("${f}_cat", "${f}_db", "${f}_ai", "fullName_kind") else listOf("${f}_cat", "${f}_db", "${f}_ai")
-        }).joinToString("\t")
+        } + listOf("ocr", "raw")).joinToString("\t")
         val writer = withContext(Dispatchers.IO) { File(outDir, "detail.tsv").bufferedWriter(Charsets.UTF_8).apply { write(header); newLine(); flush() } }
         try {
             for ((idx, card) in cards.withIndex()) {
                 tv.text = "Running ${idx + 1}/${cards.size} (id=${card.id})\n${outDir.absolutePath}"
                 val lang = card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }.replace('\t', ' ').replace('\n', ' ')
-                var (status, elapsed, res) = processCard(card, lang, recognizer, timeoutSec * 1000L)
-                if (status == "PARSING_FAILED") {
+                var run = processCard(card, lang, model, activeSystemText, timeoutSec * 1000L)
+                if (run.status == "PARSING_FAILED") {
                     retried++
                     delay(retryDelaySec * 1000L)
-                    processCard(card, lang, recognizer, timeoutSec * 1000L).let {
-                        status = it.first; elapsed = it.second; res = it.third
-                    }
-                    if (status == "OK") retryOK++
+                    run = processCard(card, lang, model, activeSystemText, timeoutSec * 1000L)
+                    if (run.status == "OK") retryOK++
                 }
+                val status = run.status; val elapsed = run.elapsedMs; val res = run.result
                 statusCounts[status] = (statusCounts[status] ?: 0) + 1
-                val cols = ArrayList<String>(50).apply { add("${card.id}"); add(lang); add(status); add("$elapsed") }
+                val cols = ArrayList<String>(52).apply { add("${card.id}"); add(lang); add(status); add("$elapsed") }
                 if (status == "OK" && res != null) {
                     okLatencies.add(elapsed)
                     val dbArr = dbVals(card); val aiArr = aiVals(res)
@@ -133,6 +153,8 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
                     if (cats[2] in nonEmptyCats) { ls[1]++; if (cats[2] == Category.MATCH) ls[0]++ }
                     if (cats[5] in nonEmptyCats) { ls[3]++; if (cats[5] == Category.MATCH) ls[2]++ }
                 } else repeat(46) { cols.add("") }
+                cols.add(DebugDirectParser.oneLine(run.ocrText))
+                cols.add(DebugDirectParser.oneLine(run.raw))
                 withContext(Dispatchers.IO) {
                     writer.write(cols.joinToString("\t")); writer.newLine(); writer.flush()
                     if ((idx + 1) % 50 == 0) writeSummary("(in progress)", cards.size)
@@ -148,27 +170,34 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         Log.i("LocalAiBench", "LocalAiBench DONE ${outDir.absolutePath}")
     }
 
-    private suspend fun processCard(card: Meishi, lang: String, recognizer: LocalDirectAiRecognizer, timeoutMs: Long): Triple<String, Long, OcrResult?> {
-        var bmp: Bitmap? = null; var timedOut = false
+    private suspend fun processCard(card: Meishi, lang: String, model: GenerativeModel, systemText: String, timeoutMs: Long): CardRun {
+        var bmp: Bitmap? = null; var timedOut = false; var ocrText = ""
         return try {
-            if (card.imagePath.isBlank() || !File(card.imagePath).exists()) return Triple("NO_IMAGE", 0L, null)
-            val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(card.imagePath) } ?: return Triple("DECODE_FAIL", 0L, null)
+            if (card.imagePath.isBlank() || !File(card.imagePath).exists()) return CardRun("NO_IMAGE", 0L, null, ocrText, null)
+            val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(card.imagePath) } ?: return CardRun("DECODE_FAIL", 0L, null, ocrText, null)
             bmp = bitmap
             val ocr = suspendCancellableCoroutine<Result<OcrRecognizerManager.OcrBatchOutput>> { cont ->
                 OcrRecognizerManager.recognizeForReOcr(InputImage.fromBitmap(bitmap, 0), lang,
                     onSuccess = { if (cont.isActive) cont.resume(Result.success(it)) },
                     onFailure = { if (cont.isActive) cont.resume(Result.failure(it)) })
-            }.getOrElse { return Triple("OCR_FAIL", 0L, null) }
-            if (ocr.lines.isEmpty()) return Triple("OCR_EMPTY", 0L, null)
+            }.getOrElse { return CardRun("OCR_FAIL", 0L, null, ocrText, null) }
+            if (ocr.lines.isEmpty()) return CardRun("OCR_EMPTY", 0L, null, "", null)
+            ocrText = ocr.rawText.ifBlank { ocr.lines.joinToString("\n") { it.text } }
             val t0 = SystemClock.elapsedRealtime()
-            val out = withContext(Dispatchers.Default) { withTimeoutOrNull(timeoutMs) { recognizer.recognize(RecognitionInput(bitmap, ocr.lines, ocr.rawText, lang)) } }
+            var outcome: DebugDirectParser.Outcome? = null; var aiError = false
+            try {
+                outcome = withContext(Dispatchers.Default) {
+                    withTimeoutOrNull(timeoutMs) { DebugDirectParser.parse(model, bitmap, ocrText, systemText, lang) }
+                }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { aiError = true }
             val elapsed = SystemClock.elapsedRealtime() - t0
-            when (out) {
-                null -> { timedOut = true; Triple("TIMEOUT", elapsed, null) }
-                is RecognizeOutcome.Failure -> Triple(out.errorType.name, elapsed, null)
-                is RecognizeOutcome.Success -> Triple("OK", elapsed, out.result)
+            when {
+                aiError -> CardRun("UNKNOWN", elapsed, null, ocrText, null)
+                outcome == null -> { timedOut = true; CardRun("TIMEOUT", elapsed, null, ocrText, null) }
+                outcome.result == null -> CardRun("PARSING_FAILED", elapsed, null, outcome.ocrText, outcome.raw)
+                else -> CardRun("OK", elapsed, outcome.result, outcome.ocrText, outcome.raw)
             }
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { Triple("EXCEPTION", 0L, null) }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { CardRun("EXCEPTION", 0L, null, ocrText, null) }
         finally { if (!timedOut) bmp?.recycle() }
     }
 
