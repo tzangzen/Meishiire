@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // P53o 合成名片离线全量校验脚本（依赖 @napi-rs/canvas 做 fillText 审计）
 // 用法：
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53o.js tools/eval/output/s53o
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53o.js tools/eval/output/s53o
 
 const fs = require("fs");
 const path = require("path");
@@ -422,7 +422,7 @@ function main() {
   const memOnly = args.includes("--mem-only");
   const targetArg = args.find(a => a !== "--mem-only");
   if (!memOnly && !targetArg) {
-    console.error("用法: P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53o.js <输出目录|--mem-only>");
+    console.error("用法: P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53o.js <输出目录|--mem-only>");
     process.exit(1);
   }
 

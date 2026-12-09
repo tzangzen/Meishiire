@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // P53i 合成名片离线全量校验脚本（依赖 @napi-rs/canvas 做 fillText 审计）
 // 用法：
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53i.js tools/eval/output/s53i
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53i.js tools/eval/output/s53i
 
 const fs = require("fs");
 const path = require("path");
@@ -230,7 +230,7 @@ function collectLegacyFileTokens(legacyCasesPath) {
 function main() {
   const targetArg = process.argv[2];
   if (!targetArg) {
-    console.error("用法: P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53i.js <输出目录>");
+    console.error("用法: P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53i.js <输出目录>");
     process.exit(1);
   }
   const outDir = path.resolve(process.cwd(), targetArg);

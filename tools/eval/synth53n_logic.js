@@ -1,7 +1,7 @@
 // P53n 合成名片生成器纯逻辑模块（不依赖 canvas，可在 Node require 或 vm 沙盒运行）
 // 用法：
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53n.js tools/eval/output/s53n
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53n.js tools/eval/output/s53n
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53n.js tools/eval/output/s53n
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/validate53n.js tools/eval/output/s53n
 
 const S53_SEEDS = {
   n: 5385,

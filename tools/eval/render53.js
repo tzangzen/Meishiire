@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // P53a 合成名片无头渲染脚本（依赖 @napi-rs/canvas）
 // 用法：
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js tools/eval/output/s53
-//   P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js tools/eval/output/s53 --from 1 --to 300
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js tools/eval/output/s53
+//   P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js tools/eval/output/s53 --from 1 --to 300
 
 const fs = require("fs");
 const path = require("path");
@@ -283,8 +283,8 @@ function encodeJpegBuffer(canvas, qualityFloat) {
 
 const USAGE_TEXT = [
   "用法:",
-  "  P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js <输出目录>",
-  "  P53_CANVAS=~/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js <输出目录> --from 1 --to 300"
+  "  P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js <输出目录>",
+  "  P53_CANVAS=~/meishiire-ws/p53-node/node_modules/@napi-rs/canvas node tools/eval/render53.js <输出目录> --from 1 --to 300"
 ].join("\n");
 
 function parsePositiveInt(raw, flagName) {
