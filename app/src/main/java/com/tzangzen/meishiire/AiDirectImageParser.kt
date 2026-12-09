@@ -50,6 +50,13 @@ object AiDirectImageParser {
 }
 没有的字段输出 null（titles 为空数组）。不要输出 Markdown，不要输出解释。"""
 
+    // 系统指令 - 本地 AI 中文版（在原中文版基础上将部门与头衔拆条）
+    val LOCAL_SYSTEM_INSTRUCTION_ZH: String = SYSTEM_INSTRUCTION_ZH.replace(
+        """- 部门与头衔：部门是组织单位（部、課、室、事业部、Division、Department）；头衔是职位（部長、課長、取締役、总经理、Manager、Director）。“営業部長”这样的写法整体是头衔。有多个头衔（用“兼”、斜线、换行分隔）时分别列出；学位和资格也放进头衔。""",
+        """- 部门：姓名附近所有组织层级，不止最后一层：本社、支社、支店、営業所、工場、製作所、事業所、本部、事业部、部、課、室、グループ、チーム，以及 Division、Department、Branch 等。全部填入，按印刷顺序从大到小，用一个空格连接；分多行、多栏也合并；不要只留最后一层，也不要把上层挪进公司名、头衔或地址。例：印“大阪支社”“法人営業部”“第二課” → “大阪支社 法人営業部 第二課”；印“北関東製作所”“品質管理部” → “北関東製作所 品質管理部”。带〒、街道、门牌号的行是地址，不是部门。
+- 头衔：只写职位名（部長、課長、取締役、总经理、Manager、Director），不含组织名；前面印有组织名的归部门：“大阪支社 営業部 部長” → department “大阪支社 営業部”，titles [“部長”]。“営業部長”连写成一词时整体是头衔。多个头衔（“兼”、斜线、换行分隔）分别列出；学位资格也放头衔。"""
+    )
+
     // 系统指令 - 英文版
     const val SYSTEM_INSTRUCTION_EN = """You are a business card information extraction assistant. The input is an image of a business card, optionally accompanied by OCR text. Task: Populate the fixed fields with printed content from the card, outputting ONLY valid JSON and no other text.
 
@@ -143,7 +150,7 @@ Output null for missing fields (titles as empty array). No Markdown, no explanat
         useEnglish: Boolean = false,
         preferredLang: String = "ja"
     ): DirectParsedResult? {
-        val systemInstructionText = if (useEnglish) SYSTEM_INSTRUCTION_EN else SYSTEM_INSTRUCTION_ZH
+        val systemInstructionText = if (useEnglish) SYSTEM_INSTRUCTION_EN else LOCAL_SYSTEM_INSTRUCTION_ZH
         val userPrompt = buildUserPrompt(ocrText, useEnglish, preferredLang)
 
         var rawResponse: String? = null

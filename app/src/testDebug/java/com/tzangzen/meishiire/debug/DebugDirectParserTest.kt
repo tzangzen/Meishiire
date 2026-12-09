@@ -50,4 +50,16 @@ class DebugDirectParserTest {
         assertTrue(text.contains("nameConfidence"))
         assertFalse(text.contains('$'))
     }
+
+    @Test
+    fun `dept_b resolves custom loader and asset passes format guard`() {
+        assertEquals("CUSTOM", DebugDirectParser.resolveSystemText("dept_b") { "CUSTOM" })
+        val file = listOf(File("src/debug/assets/dept_b.txt"), File("app/src/debug/assets/dept_b.txt")).firstOrNull { it.exists() }
+        assertNotNull(file)
+        val text = file!!.readText(Charsets.UTF_8)
+        assertEquals(3221, text.length)
+        assertTrue(text.contains("nameConfidence"))
+        assertTrue(text.contains("大阪支社 法人営業部 第二課"))
+        assertFalse(text.contains('$'))
+    }
 }

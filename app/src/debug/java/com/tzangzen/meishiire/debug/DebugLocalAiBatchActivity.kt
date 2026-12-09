@@ -87,7 +87,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         systemText = withContext(Dispatchers.IO) {
             try {
                 DebugDirectParser.resolveSystemText(variant) {
-                    assets.open("local_zh.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    assets.open("$variant.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
                 }?.takeIf { it.length >= 1000 }
             } catch (_: Exception) { null }
         }
