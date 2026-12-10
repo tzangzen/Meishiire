@@ -1,0 +1,121 @@
+package com.tzangzen.meishiire.parser
+
+/**
+ * Deterministic post-processing guard for AI-extracted personal names and company names.
+ */
+object NameGuard {
+
+    private val ADJACENT_DUP_REGEX = Regex("""(.)\1""")
+    private val COMPANY_SUFFIX_TRUNCATE_REGEX = Regex(
+        """^(.+?(?:株式会社|有限会社|合同会社|股份有限公司|有限公司))(.+)$"""
+    )
+    private val COMPANY_PREFIX_FORMS = listOf("株式会社", "有限会社", "合同会社")
+
+    private fun stripWhitespace(s: String): String =
+        s.filterNot { it.isWhitespace() || it == '\u3000' || it == '\u00A0' }
+
+    private fun isCjkChar(c: Char): Boolean =
+        c in '\u3400'..'\u4DBF' ||
+            c in '\u4E00'..'\u9FFF' ||
+            c in '\uF900'..'\uFAFF' ||
+            c == '々' || c == '〆' || c == 'ヶ'
+
+    private fun isAllCjk(s: String): Boolean = s.isNotEmpty() && s.all(::isCjkChar)
+
+    private fun isSubsequence(sub: String, target: String): Boolean {
+        var i = 0
+        for (ch in target) {
+            if (i < sub.length && ch == sub[i]) i++
+        }
+        return i == sub.length
+    }
+
+    private fun buildOcrCandidates(ocr: String): Set<String> {
+        if (ocr.isEmpty()) return emptySet()
+        val lines = ocr.lines().map(::stripWhitespace)
+        val raw = HashSet<String>(lines.size * 2)
+        raw.addAll(lines)
+        for (i in lines.indices) {
+            val sb = StringBuilder()
+            val end = minOf(i + 5, lines.size)
+            for (j in i until end) {
+                if (lines[j].length > 2) break
+                sb.append(lines[j])
+                raw.add(sb.toString())
+            }
+        }
+        return raw.filterTo(HashSet()) { isAllCjk(it) && it.length in 2..6 }
+    }
+
+    fun guardName(last: String, first: String, ocr: String): Pair<String, String> {
+        var la = stripWhitespace(last)
+        var fa = stripWhitespace(first)
+        var changed = false
+
+        // 1. Strip duplicated given name at tail of surname, or clear identical first name.
+        if (la.isNotEmpty() && fa.isNotEmpty()) {
+            if (la == fa) {
+                fa = ""
+                changed = true
+            } else if (la.endsWith(fa) && la.length > fa.length) {
+                la = la.dropLast(fa.length)
+                changed = true
+            }
+        }
+
+        // 2. Drop non-CJK given name (romaji only; kana given names are legit) when surname is already pure CJK.
+        if (isAllCjk(la) && fa.isNotEmpty() && fa.all { it in 'A'..'Z' || it in 'a'..'z' }) {
+            fa = ""
+            changed = true
+        }
+
+        val full = la + fa
+        if (isAllCjk(full)) {
+            val candidates = buildOcrCandidates(ocr)
+            // 4. Full name already grounded in OCR candidates.
+            if (full in candidates) {
+                return if (changed) Pair(la, fa) else Pair(last, first)
+            }
+            // 5. Recover dropped kanji from unique matching OCR candidate.
+            val matches = candidates.filter { t ->
+                t.length > full.length &&
+                    (la.isEmpty() || t.startsWith(la)) &&
+                    (fa.isEmpty() || t.endsWith(fa)) &&
+                    isSubsequence(full, t) &&
+                    !ADJACENT_DUP_REGEX.containsMatchIn(t)
+            }
+            if (matches.size == 1) {
+                val t = matches[0]
+                return if (fa.isNotEmpty()) {
+                    Pair(t.dropLast(fa.length), fa)
+                } else {
+                    Pair(t, "")
+                }
+            }
+            // 6. Given name cut to one char: candidate = last + first + 1..2 extra chars.
+            if (la.isNotEmpty() && fa.length == 1) {
+                val cut = candidates.filter { t ->
+                    t.startsWith(la + fa) && t.length - full.length in 1..2 &&
+                        !ADJACENT_DUP_REGEX.containsMatchIn(t)
+                }
+                if (cut.size == 1) return Pair(la, cut[0].substring(la.length))
+            }
+        }
+
+        return if (changed) Pair(la, fa) else Pair(last, first)
+    }
+
+    fun guardCompany(company: String): String {
+        if (company.isEmpty()) return company
+        val unified = company.replace('·', '・').replace('･', '・')
+        val compact = stripWhitespace(unified)
+        val match = COMPANY_SUFFIX_TRUNCATE_REGEX.matchEntire(compact)
+        if (match != null) {
+            val group1 = match.groupValues[1]
+            if (group1.length >= 6 && COMPANY_PREFIX_FORMS.none { group1.startsWith(it) }) {
+                return if (group1 == stripWhitespace(company)) company else group1
+            }
+        }
+        return unified
+    }
+}

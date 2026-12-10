@@ -68,6 +68,11 @@ object AiOutputCorrector {
         var address = AddressCorrector.cleanText(rawCard.address)
         var nameConfidence = rawCard.nameConfidence
 
+        val g = NameGuard.guardName(lastName, firstName, ocrText)
+        lastName = g.first
+        firstName = g.second
+        company = NameGuard.guardCompany(company)
+
         // 2. 姓名与读音修正
         val nameRes = NameCorrector.correct(
             lastName = lastName,
