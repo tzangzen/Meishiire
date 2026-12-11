@@ -13,6 +13,9 @@ object NameGuard {
         """^(.+?(?:株式会社|有限会社|合同会社|股份有限公司|有限公司))(.+)$"""
     )
     private val COMPANY_PREFIX_FORMS = listOf("株式会社", "有限会社", "合同会社")
+    private val CHINESE_COMPANY_SUFFIXES = listOf("股份有限公司", "有限公司")
+    private val TAIL_STRIP_COMPANY_SUFFIXES = COMPANY_SUFFIX_FORMS + "公司"
+    private val ASCII_TAIL_REGEX = Regex("""^(.*?)([ \u3000\u00A0]*[A-Z0-9][A-Z0-9 .,\-]*)$""")
     private val BRANCH_KEEP_SUFFIXES = listOf("製作所", "工場", "事業所", "事務所", "営業所", "支店", "支社")
 
     private fun stripWhitespace(s: String): String =
@@ -25,6 +28,9 @@ object NameGuard {
             c == '々' || c == '〆' || c == 'ヶ'
 
     private fun isAllCjk(s: String): Boolean = s.isNotEmpty() && s.all(::isCjkChar)
+
+    private fun isJapaneseKanjiOrKana(c: Char): Boolean =
+        isCjkChar(c) || c in '\u3040'..'\u309F' || c in '\u30A0'..'\u30FF'
 
     private fun isSubsequence(sub: String, target: String): Boolean {
         var i = 0
@@ -126,9 +132,31 @@ object NameGuard {
                     group1.removeSuffix(matchedSuffix)
                 }
                 val hasAsciiLatin = beforeSuffix.any { it in 'A'..'Z' || it in 'a'..'z' }
-                val keepBranchSuffix = BRANCH_KEEP_SUFFIXES.any { group2.endsWith(it) }
+                val keepBranchSuffix = matchedSuffix in CHINESE_COMPANY_SUFFIXES &&
+                    BRANCH_KEEP_SUFFIXES.any { group2.endsWith(it) }
                 if (!hasAsciiLatin && !keepBranchSuffix) {
                     return if (group1 == stripWhitespace(company)) company else group1
+                }
+            }
+        }
+        val tailMatch = ASCII_TAIL_REGEX.matchEntire(unified)
+        if (tailMatch != null) {
+            val head = tailMatch.groupValues[1].trimEnd()
+            val tail = tailMatch.groupValues[2].trim()
+            if (stripWhitespace(tail).length >= 6 &&
+                tail.any { it in 'A'..'Z' } &&
+                head.none { it in 'A'..'Z' || it in 'a'..'z' }
+            ) {
+                val matchedSuffix = TAIL_STRIP_COMPANY_SUFFIXES.firstOrNull { head.endsWith(it) }
+                val prefixForm = COMPANY_PREFIX_FORMS.firstOrNull { head.startsWith(it) }
+                val stripForSuffix = matchedSuffix != null && head.removeSuffix(matchedSuffix).isNotEmpty()
+                val stripForPrefix = prefixForm != null &&
+                    stripWhitespace(head.removePrefix(prefixForm)).any(::isJapaneseKanjiOrKana)
+                val stripForBank = head.endsWith("銀行") &&
+                    head.length > 2 &&
+                    stripWhitespace(head).all(::isJapaneseKanjiOrKana)
+                if (stripForSuffix || stripForPrefix || stripForBank) {
+                    return head
                 }
             }
         }

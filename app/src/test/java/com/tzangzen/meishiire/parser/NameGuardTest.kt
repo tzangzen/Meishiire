@@ -52,7 +52,11 @@ class NameGuardTest {
     @Test
     fun guardCompany_normalizesMiddleDotAndTruncatesBranchSuffix() {
         assertEquals("三菱電機株式会社", NameGuard.guardCompany("三菱電機株式会社産業システム"))
-        assertEquals("三菱電機株式会社 三田製作所", NameGuard.guardCompany("三菱電機株式会社 三田製作所"))
+        assertEquals("三菱電機株式会社", NameGuard.guardCompany("三菱電機株式会社 三田製作所"))
+        assertEquals("三菱電機株式会社", NameGuard.guardCompany("三菱電機株式会社姫路製作所"))
+        assertEquals("三菱電機エンジニアリング株式会社", NameGuard.guardCompany("三菱電機エンジニアリング株式会社西日本営業支社"))
+        assertEquals("清水建設株式会社", NameGuard.guardCompany("清水建設株式会社"))
+        assertEquals("株式会社島精機製作所", NameGuard.guardCompany("株式会社島精機製作所"))
         assertEquals("SHIMA SEIKI 株式会社島精機製作所", NameGuard.guardCompany("SHIMA SEIKI 株式会社島精機製作所"))
         assertEquals("SHIMA SEIKI 株式会社島精機", NameGuard.guardCompany("SHIMA SEIKI 株式会社島精機"))
         assertEquals("株式会社タカトリ", NameGuard.guardCompany("株式会社タカトリ"))
@@ -66,6 +70,18 @@ class NameGuardTest {
     @Test
     fun guardCompany_preservesOfficeBranchSuffix() {
         assertEquals("中国国家電網有限公司日本事務所", NameGuard.guardCompany("中国国家電網有限公司日本事務所"))
+    }
+
+    @Test
+    fun guardCompany_stripsTrailingAsciiTail() {
+        assertEquals("株式会社永輝商事", NameGuard.guardCompany("株式会社永輝商事EIKISHOJICO.,LTD"))
+        assertEquals("国家电网公司", NameGuard.guardCompany("国家电网公司STATEGRIDCORPORATIONOFCHINA"))
+        assertEquals("武蔵野銀行", NameGuard.guardCompany("武蔵野銀行OMLANCE"))
+        assertEquals("IMVCORPORATION", NameGuard.guardCompany("IMVCORPORATION"))
+        assertEquals("IMV株式会社", NameGuard.guardCompany("IMV株式会社"))
+        assertEquals("株式会社日経BP", NameGuard.guardCompany("株式会社日経BP"))
+        assertEquals("ABC株式会社", NameGuard.guardCompany("ABC株式会社"))
+        assertEquals("武蔵野銀行ABC", NameGuard.guardCompany("武蔵野銀行ABC"))
     }
 
     @Test
