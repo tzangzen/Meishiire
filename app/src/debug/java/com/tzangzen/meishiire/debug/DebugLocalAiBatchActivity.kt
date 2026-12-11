@@ -19,6 +19,7 @@ import com.tzangzen.meishiire.debug.LocalAiFieldCompare.norm
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.normFullName
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.classify
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.fullNameKind
+import com.tzangzen.meishiire.parser.NameGuard
 import com.tzangzen.meishiire.util.*
 import kotlinx.coroutines.*
 import java.io.File
@@ -45,6 +46,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
         val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
         val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
+        NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
         lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant) }
     }
 

@@ -51,7 +51,10 @@ class NameGuardTest {
 
     @Test
     fun guardCompany_normalizesMiddleDotAndTruncatesBranchSuffix() {
-        assertEquals("三菱電機株式会社", NameGuard.guardCompany("三菱電機株式会社三田製作所"))
+        assertEquals("三菱電機株式会社", NameGuard.guardCompany("三菱電機株式会社産業システム"))
+        assertEquals("三菱電機株式会社 三田製作所", NameGuard.guardCompany("三菱電機株式会社 三田製作所"))
+        assertEquals("SHIMA SEIKI 株式会社島精機製作所", NameGuard.guardCompany("SHIMA SEIKI 株式会社島精機製作所"))
+        assertEquals("SHIMA SEIKI 株式会社島精機", NameGuard.guardCompany("SHIMA SEIKI 株式会社島精機"))
         assertEquals("株式会社タカトリ", NameGuard.guardCompany("株式会社タカトリ"))
         assertEquals("クリーク・アンド・リバー社", NameGuard.guardCompany("クリーク·アンド·リバー社"))
         assertEquals("クリーク・アンド・リバー社", NameGuard.guardCompany("クリーク･アンド･リバー社"))
@@ -61,9 +64,26 @@ class NameGuardTest {
     }
 
     @Test
+    fun guardCompany_preservesOfficeBranchSuffix() {
+        assertEquals("中国国家電網有限公司日本事務所", NameGuard.guardCompany("中国国家電網有限公司日本事務所"))
+    }
+
+    @Test
+    fun guard_whenDisabled_passesThroughUnchanged() {
+        try {
+            NameGuard.enabled = false
+            assertEquals(Pair("山下光徳", "光徳"), NameGuard.guardName("山下光徳", "光徳", "山下光徳"))
+            assertEquals("三菱電機株式会社産業システム", NameGuard.guardCompany("三菱電機株式会社産業システム"))
+            assertEquals("クリーク·アンド·リバー社", NameGuard.guardCompany("クリーク·アンド·リバー社"))
+        } finally {
+            NameGuard.enabled = true
+        }
+    }
+
+    @Test
     fun aiOutputCorrector_appliesNameGuardBeforeNameCorrector() {
         val raw = OcrResult(
-            company = "三菱電機株式会社三田製作所",
+            company = "三菱電機株式会社産業システム",
             department = "",
             title = "",
             lastName = "美濃",
@@ -80,7 +100,7 @@ class NameGuardTest {
             extraNotes = "",
             nameConfidence = "high"
         )
-        val corrected = AiOutputCorrector.correct(raw, "三菱電機株式会社三田製作所\n美濃部周吾", preferredLang = "ja")
+        val corrected = AiOutputCorrector.correct(raw, "三菱電機株式会社産業システム\n美濃部周吾", preferredLang = "ja")
         assertEquals("美濃部", corrected.ocrResult.lastName)
         assertEquals("周吾", corrected.ocrResult.firstName)
         assertEquals("三菱電機株式会社", corrected.ocrResult.company)

@@ -5,11 +5,15 @@ package com.tzangzen.meishiire.parser
  */
 object NameGuard {
 
+    var enabled: Boolean = true
+
     private val ADJACENT_DUP_REGEX = Regex("""(.)\1""")
+    private val COMPANY_SUFFIX_FORMS = listOf("株式会社", "有限会社", "合同会社", "股份有限公司", "有限公司")
     private val COMPANY_SUFFIX_TRUNCATE_REGEX = Regex(
         """^(.+?(?:株式会社|有限会社|合同会社|股份有限公司|有限公司))(.+)$"""
     )
     private val COMPANY_PREFIX_FORMS = listOf("株式会社", "有限会社", "合同会社")
+    private val BRANCH_KEEP_SUFFIXES = listOf("製作所", "工場", "事業所", "事務所", "営業所", "支店", "支社")
 
     private fun stripWhitespace(s: String): String =
         s.filterNot { it.isWhitespace() || it == '\u3000' || it == '\u00A0' }
@@ -48,6 +52,7 @@ object NameGuard {
     }
 
     fun guardName(last: String, first: String, ocr: String): Pair<String, String> {
+        if (!enabled) return Pair(last, first)
         var la = stripWhitespace(last)
         var fa = stripWhitespace(first)
         var changed = false
@@ -106,14 +111,25 @@ object NameGuard {
     }
 
     fun guardCompany(company: String): String {
-        if (company.isEmpty()) return company
+        if (!enabled || company.isEmpty()) return company
         val unified = company.replace('·', '・').replace('･', '・')
         val compact = stripWhitespace(unified)
         val match = COMPANY_SUFFIX_TRUNCATE_REGEX.matchEntire(compact)
         if (match != null) {
             val group1 = match.groupValues[1]
+            val group2 = match.groupValues[2]
             if (group1.length >= 6 && COMPANY_PREFIX_FORMS.none { group1.startsWith(it) }) {
-                return if (group1 == stripWhitespace(company)) company else group1
+                val matchedSuffix = COMPANY_SUFFIX_FORMS.first { group1.endsWith(it) }
+                val beforeSuffix = if (matchedSuffix in unified) {
+                    unified.substringBefore(matchedSuffix)
+                } else {
+                    group1.removeSuffix(matchedSuffix)
+                }
+                val hasAsciiLatin = beforeSuffix.any { it in 'A'..'Z' || it in 'a'..'z' }
+                val keepBranchSuffix = BRANCH_KEEP_SUFFIXES.any { group2.endsWith(it) }
+                if (!hasAsciiLatin && !keepBranchSuffix) {
+                    return if (group1 == stripWhitespace(company)) company else group1
+                }
             }
         }
         return unified
