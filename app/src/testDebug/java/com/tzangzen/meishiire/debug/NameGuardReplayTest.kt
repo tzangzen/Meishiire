@@ -14,6 +14,13 @@ class NameGuardReplayTest {
             .replace('\n', ' ')
             .replace('\r', ' ')
 
+    private fun unquoteCsvCell(value: String): String =
+        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+            value.substring(1, value.length - 1).replace("\"\"", "\"")
+        } else {
+            value
+        }
+
     @Test
     fun replayDetailTsvWithAndWithoutNameGuard() {
         val dirPath = System.getenv("REPLAY_DIR")?.takeIf { it.isNotBlank() }
@@ -64,8 +71,8 @@ class NameGuardReplayTest {
                 continue
             }
 
-            val ocr = cell(ocrIdx).replace('⏎', '\n')
-            val raw = cell(rawIdx).replace('⏎', '\n')
+            val ocr = unquoteCsvCell(cell(ocrIdx)).replace('⏎', '\n')
+            val raw = unquoteCsvCell(cell(rawIdx)).replace('⏎', '\n')
             val json = DebugDirectParser.stripJson(raw)
             if (json == null) {
                 skippedRows++
