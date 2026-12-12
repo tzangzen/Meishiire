@@ -18,6 +18,11 @@ object PhoneCorrector {
         """(?i)[\s,;(]*(\bext(?:ension)?\.?|\bx\b|内線|内线|分机|分機)[\s:：]*\d+.*$"""
     )
 
+    private val DIRECT_LABEL_REGEX = Regex(
+        """直通|ダイレクト|直線|直拨|直撥|direct(?!or|ion|ly)|\bDID\b""",
+        RegexOption.IGNORE_CASE
+    )
+
     fun toHalfWidthAscii(input: String): String {
         val sb = StringBuilder(input.length)
         for (ch in input) {
@@ -199,6 +204,13 @@ object PhoneCorrector {
         }
         if (main.isNotEmpty() && direct.isNotEmpty() &&
             main.filter { it.isDigit() } == direct.filter { it.isDigit() }) {
+            direct = ""
+        }
+
+        // 本地 AI 常把总机号填入直通栏；OCR 非空白且无直通类字样佐证时清空
+        if (ocrText.isNotBlank() && direct.isNotEmpty() &&
+            !DIRECT_LABEL_REGEX.containsMatchIn(toHalfWidthAscii(ocrText))
+        ) {
             direct = ""
         }
 

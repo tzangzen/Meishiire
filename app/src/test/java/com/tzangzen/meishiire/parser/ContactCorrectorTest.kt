@@ -132,4 +132,52 @@ class ContactCorrectorTest {
         assertEquals("", res.website)
         assertEquals(true, res.isUncertain)
     }
+
+    @Test
+    fun test52_directKeptWhenOcrHasDirectLabel() {
+        val res = PhoneCorrector.correctGroup(
+            rawMain = "",
+            rawDirect = "03-1234-5678",
+            rawMobile = "",
+            rawFax = "",
+            ocrText = "直通 03-1234-5678"
+        )
+        assertEquals("03-1234-5678", res.phoneDirect)
+    }
+
+    @Test
+    fun test53_directClearedWhenOcrHasOnlyTelLabel() {
+        val res = PhoneCorrector.correctGroup(
+            rawMain = "",
+            rawDirect = "03-1111-2222",
+            rawMobile = "",
+            rawFax = "",
+            ocrText = "TEL 03-1111-2222"
+        )
+        assertEquals("", res.phoneDirect)
+    }
+
+    @Test
+    fun test54_directClearedWhenOcrHasDirectorOnly() {
+        val res = PhoneCorrector.correctGroup(
+            rawMain = "",
+            rawDirect = "03-1234-5678",
+            rawMobile = "",
+            rawFax = "",
+            ocrText = "Sales Director\nTEL 03-1234-5678"
+        )
+        assertEquals("", res.phoneDirect)
+    }
+
+    @Test
+    fun test55_directKeptWhenOcrTextIsBlank() {
+        val res = PhoneCorrector.correctGroup(
+            rawMain = "",
+            rawDirect = "03-1234-5678",
+            rawMobile = "",
+            rawFax = "",
+            ocrText = ""
+        )
+        assertEquals("03-1234-5678", res.phoneDirect)
+    }
 }
