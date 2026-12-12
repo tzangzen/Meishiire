@@ -74,4 +74,16 @@ class DebugDirectParserTest {
         assertTrue(text.contains("只有图上明确印着直通、Direct、DID 的号码才填直通"))
         assertFalse(text.contains('$'))
     }
+
+    @Test
+    fun `dept_d resolves custom loader and asset passes format guard`() {
+        assertEquals("CUSTOM", DebugDirectParser.resolveSystemText("dept_d") { "CUSTOM" })
+        val file = listOf(File("src/debug/assets/dept_d.txt"), File("app/src/debug/assets/dept_d.txt")).firstOrNull { it.exists() }
+        assertNotNull(file)
+        val text = file!!.readText(Charsets.UTF_8)
+        assertEquals(3286, text.length)
+        assertTrue(text.contains("nameConfidence"))
+        assertTrue(text.contains("同一个号码只填一个栏位"))
+        assertFalse(text.contains('$'))
+    }
 }

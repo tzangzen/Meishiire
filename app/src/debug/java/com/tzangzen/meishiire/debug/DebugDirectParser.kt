@@ -54,7 +54,7 @@ object DebugDirectParser {
 
     fun resolveSystemText(variant: String, assetLoader: () -> String): String? = when (variant) {
         "default" -> AiDirectImageParser.SYSTEM_INSTRUCTION_ZH
-        "local_zh", "dept_b", "dept_c" -> assetLoader()
+        "local_zh", "dept_b", "dept_c", "dept_d" -> assetLoader()
         else -> null
     }
 }
