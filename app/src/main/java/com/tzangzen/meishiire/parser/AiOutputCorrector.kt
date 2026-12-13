@@ -66,6 +66,7 @@ object AiOutputCorrector {
         var email = PhoneCorrector.toHalfWidthAscii(rawCard.email).trim()
         var website = PhoneCorrector.toHalfWidthAscii(rawCard.website).trim()
         var address = AddressCorrector.cleanText(rawCard.address)
+        address = AddressCorrector.chomeToHyphen(address)
         var nameConfidence = rawCard.nameConfidence
 
         val g = NameGuard.guardName(lastName, firstName, ocrText)

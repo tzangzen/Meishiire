@@ -1,5 +1,7 @@
 package com.tzangzen.meishiire.parser
 
+import java.text.Normalizer
+
 data class CorrectedAddressResult(
     val address: String,
     val isUncertain: Boolean = false,
@@ -13,6 +15,27 @@ object AddressCorrector {
     )
 
     private val JAPAN_ZIP_NO_HYPHEN = Regex("""^〒\s*(\d{3})(\d{4})\b""")
+
+    // AI 常将日本地址改写为丁目/番/号形式，按粒度从细到粗转为连字符以对齐原卡习惯
+    private const val KANJI_DIGITS = "一二三四五六七八九"
+    private val CHOME_KANJI_REGEX = Regex("""([一二三四五六七八九])丁目""")
+    private val CHOME_BAN_GO_REGEX = Regex("""(\d+)丁目(\d+)番地?(\d+)号?(?!室)""")
+    private val CHOME_BAN_REGEX = Regex("""(\d+)丁目(\d+)番地?(?!\d)""")
+    private val CHOME_NUM_REGEX = Regex("""(\d+)丁目(\d+)(?!\d)""")
+    private val BAN_GO_REGEX = Regex("""(\d+)番地?(\d+)号(?!室)""")
+
+    fun chomeToHyphen(address: String): String {
+        if (address.isEmpty()) return address
+        val normalized = Normalizer.normalize(address, Normalizer.Form.NFKC)
+        var s = CHOME_KANJI_REGEX.replace(normalized) { m ->
+            "${KANJI_DIGITS.indexOf(m.groupValues[1][0]) + 1}丁目"
+        }
+        s = CHOME_BAN_GO_REGEX.replace(s, "$1-$2-$3")
+        s = CHOME_BAN_REGEX.replace(s, "$1-$2")
+        s = CHOME_NUM_REGEX.replace(s, "$1-$2")
+        s = BAN_GO_REGEX.replace(s, "$1-$2")
+        return if (s == normalized) address else s
+    }
 
     fun cleanText(raw: String): String {
         var s = raw.trim { it <= ' ' || it == ' ' || it == '\u00A0' }

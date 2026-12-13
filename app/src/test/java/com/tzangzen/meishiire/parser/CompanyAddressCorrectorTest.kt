@@ -108,4 +108,37 @@ class CompanyAddressCorrectorTest {
         assertEquals(res1.titles, res2.titles)
         assertEquals(res1.address, res2.address)
     }
+
+    @Test
+    fun testChomeToHyphen_kanjiChomeWithHyphenRest() {
+        assertEquals("東京都中央区京橋2-16-1", AddressCorrector.chomeToHyphen("東京都中央区京橋二丁目16-1"))
+    }
+
+    @Test
+    fun testChomeToHyphen_chomeBanGo() {
+        assertEquals("兵庫県宝塚市栄町1-12-28", AddressCorrector.chomeToHyphen("兵庫県宝塚市栄町1丁目12番28号"))
+    }
+
+    @Test
+    fun testChomeToHyphen_banGoOnly() {
+        assertEquals("兵庫県西宮市芦原町9-52", AddressCorrector.chomeToHyphen("兵庫県西宮市芦原町9番52号"))
+    }
+
+    @Test
+    fun testChomeToHyphen_chomeBanGoFollowedByBuilding() {
+        assertEquals(
+            "大阪府大阪市浪速区湊町1-2-3マルイト難波ビル16階",
+            AddressCorrector.chomeToHyphen("大阪府大阪市浪速区湊町1丁目2番3号マルイト難波ビル16階")
+        )
+    }
+
+    @Test
+    fun testChomeToHyphen_noChomeUnchanged() {
+        assertEquals("東京都新宿区西新宿3-7-1", AddressCorrector.chomeToHyphen("東京都新宿区西新宿3-7-1"))
+    }
+
+    @Test
+    fun testChomeToHyphen_roomNumberNotConverted() {
+        assertEquals("東京都港区1-2-3 404号室", AddressCorrector.chomeToHyphen("東京都港区1丁目2番3号 404号室"))
+    }
 }
