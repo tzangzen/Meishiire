@@ -1,0 +1,35 @@
+package com.tzangzen.meishiire.parser
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DepartmentGuardTest {
+
+    @Test
+    fun guard_keepsCleanDepartmentUnchanged() {
+        assertEquals("姫路事業所設計技術部", DepartmentGuard.guard("姫路事業所設計技術部"))
+    }
+
+    @Test
+    fun guard_truncatesTrailingTitlesAtEarliestBoundary() {
+        assertEquals(
+            "ロボティクス生産本部生産技術第一部",
+            DepartmentGuard.guard("ロボティクス生産本部生産技術第一部副部長施工技術課長兼務")
+        )
+    }
+
+    @Test
+    fun guard_keepsCombinedDepartmentsJoinedWithKan() {
+        assertEquals("総務部総務課兼企画室企画課", DepartmentGuard.guard("総務部総務課兼企画室企画課"))
+    }
+
+    @Test
+    fun guard_keepsCenterAndRoomWithoutTrailingTitle() {
+        assertEquals("先端技術センター技術開発室", DepartmentGuard.guard("先端技術センター技術開発室"))
+    }
+
+    @Test
+    fun guard_returnsEmptyStringForEmptyInput() {
+        assertEquals("", DepartmentGuard.guard(""))
+    }
+}

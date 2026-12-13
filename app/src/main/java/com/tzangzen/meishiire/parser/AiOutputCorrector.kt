@@ -72,6 +72,7 @@ object AiOutputCorrector {
         lastName = g.first
         firstName = g.second
         company = NameGuard.guardCompany(company)
+        department = DepartmentGuard.guard(department)
 
         // 2. 姓名与读音修正
         val nameRes = NameCorrector.correct(
