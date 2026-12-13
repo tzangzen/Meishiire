@@ -75,6 +75,7 @@ object AiOutputCorrector {
         company = NameGuard.guardCompany(company)
         department = DepartmentGuard.guard(department)
         department = DepartmentGuard.extend(department, ocrText)
+        titles = TitleGuard.guard(titles, department)
 
         // 2. 姓名与读音修正
         val nameRes = NameCorrector.correct(
