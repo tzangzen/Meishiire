@@ -32,4 +32,44 @@ class DepartmentGuardTest {
     fun guard_returnsEmptyStringForEmptyInput() {
         assertEquals("", DepartmentGuard.guard(""))
     }
+
+    @Test
+    fun extend_appendsFollowingDepartmentLine() {
+        assertEquals(
+            "本店営業部営業課",
+            DepartmentGuard.extend("本店営業部", "本店営業部\n営業課\n木村 壮佑")
+        )
+    }
+
+    @Test
+    fun extend_stopsWhenNextLineIsPersonName() {
+        assertEquals(
+            "本店営業部",
+            DepartmentGuard.extend("本店営業部", "本店営業部\n木村 壮佑")
+        )
+    }
+
+    @Test
+    fun extend_stopsWhenNextLineContainsDigit() {
+        assertEquals(
+            "本店営業部",
+            DepartmentGuard.extend("本店営業部", "本店営業部\n営業2課")
+        )
+    }
+
+    @Test
+    fun extend_keepsDepartmentWhenOcrTextIsEmpty() {
+        assertEquals(
+            "本店営業部",
+            DepartmentGuard.extend("本店営業部", "")
+        )
+    }
+
+    @Test
+    fun extend_keepsDepartmentWhenNotFoundInOcrText() {
+        assertEquals(
+            "本店営業部",
+            DepartmentGuard.extend("本店営業部", "総務部\n総務課")
+        )
+    }
 }
