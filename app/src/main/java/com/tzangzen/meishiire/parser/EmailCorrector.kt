@@ -16,6 +16,10 @@ object EmailCorrector {
         """^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"""
     )
 
+    private val MULTI_AT_REGEX = Regex("@+")
+    private val MAIL_PREFIX_DOT_REGEX = Regex("""(?i)^(?:e-?)?mail\.(?=[a-z0-9._\-]+@)""")
+    private val IP_SUBDOMAIN_REGEX = Regex("""(?i)^ip\.""")
+
     fun correct(raw: String): CorrectedEmailResult {
         var s = PhoneCorrector.toHalfWidthAscii(raw).trim()
         if (s.isEmpty()) return CorrectedEmailResult("")
@@ -28,6 +32,14 @@ object EmailCorrector {
             s = s.replace(Regex("""(?i)\s+at\s+"""), "@")
         }
         s = s.replace(" ", "").replace("\t", "")
+        s = s.replace('®', '@').replace(MULTI_AT_REGEX, "@")
+        s = MAIL_PREFIX_DOT_REGEX.replace(s, "")
+        val rawAt = s.lastIndexOf('@')
+        if (rawAt >= 0) {
+            val l = s.substring(0, rawAt)
+            val d = IP_SUBDOMAIN_REGEX.replace(UrlCorrector.fixHost(s.substring(rawAt + 1)), "jp.")
+            s = "$l@$d"
+        }
         if (s.startsWith("@") && !s.substring(1).contains("@") && !s.substring(1).contains(".")) {
             return CorrectedEmailResult("", isUncertain = false)
         }

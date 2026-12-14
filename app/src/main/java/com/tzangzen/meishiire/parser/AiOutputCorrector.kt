@@ -179,6 +179,12 @@ object AiOutputCorrector {
         address = crossRes.address
         uncertainFields.addAll(crossRes.uncertainFields)
 
+        // 8.5 地址截断与邮编修复、部门/职位后处理
+        address = AddressCorrector.repair(address, ocrText)
+        val deptRepair = DepartmentGuard.repair(department, titles, ocrText)
+        department = deptRepair.first
+        titles = deptRepair.second
+
         // 9. 与 OCR 交叉核对 (8.2: 只标记，绝不删除值)
         val normOcr = normalizeForCrossCheck(ocrText)
         if (normOcr.isNotEmpty()) {
@@ -248,6 +254,20 @@ object AiOutputCorrector {
                 return root.optString(key, "").trim()
             }
 
+            fun optStrOrFirst(key: String): String {
+                if (!root.has(key) || root.isNull(key)) return ""
+                val arr = root.optJSONArray(key)
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        if (arr.isNull(i)) continue
+                        val item = arr.optString(i, "").trim()
+                        if (item.isNotEmpty()) return item
+                    }
+                    return ""
+                }
+                return root.optString(key, "").trim()
+            }
+
             val titlesList = mutableListOf<String>()
             val titlesArr = root.optJSONArray("titles")
             if (titlesArr != null) {
@@ -280,8 +300,8 @@ object AiOutputCorrector {
                 phoneDirect = optStr("phoneDirect"),
                 phoneMobile = optStr("phoneMobile"),
                 fax = optStr("fax"),
-                email = optStr("email"),
-                website = optStr("website"),
+                email = optStrOrFirst("email"),
+                website = optStrOrFirst("website"),
                 address = optStr("address"),
                 extraNotes = "",
                 nameConfidence = nameConf

@@ -11,6 +11,10 @@ import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.tzangzen.meishiire.*
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.Category
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.NameDiffKind
@@ -41,13 +45,20 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(tv) })
         val offset = intent.getIntExtra("offset", 0).coerceAtLeast(0)
         val limit = intent.getIntExtra("limit", 0).coerceAtLeast(0)
-        val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
-        val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
-        val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
-        val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
-        val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
-        NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
-        lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant) }
+        val ocrDump = intent.getBooleanExtra("ocrDump", false)
+        if (ocrDump) {
+            val idsRaw = intent.getStringExtra("ids").orEmpty()
+            val ids = idsRaw.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
+            lifecycleScope.launch { runOcrDump(offset, limit, ids, idsRaw.isNotBlank()) }
+        } else {
+            val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
+            val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
+            val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
+            val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
+            val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
+            NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
+            lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant) }
+        }
     }
 
     private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String) {
@@ -202,6 +213,89 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         } catch (e: CancellationException) { throw e } catch (_: Exception) { CardRun("EXCEPTION", 0L, null, ocrText, null) }
         finally { if (!timedOut) bmp?.recycle() }
     }
+
+    private suspend fun runOcrDump(offset: Int, limit: Int, ids: Set<Long>, filterByIds: Boolean) {
+        val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
+        val ocrFile = File(outDir, "ocr.tsv")
+        val cards = withContext(Dispatchers.IO) {
+            MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi()
+                .sortedBy { it.id }
+                .let { if (filterByIds) it.filter { c -> c.id in ids } else it }
+                .drop(offset)
+                .let { if (limit > 0) it.take(limit) else it }
+        }
+        val jaClient = TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+        val zhClient = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+        val header = "id\tlang\tengine\tleft\ttop\tright\tbottom\ttext"
+        val writer = withContext(Dispatchers.IO) {
+            ocrFile.bufferedWriter(Charsets.UTF_8).apply { write(header); newLine(); flush() }
+        }
+        try {
+            for ((idx, card) in cards.withIndex()) {
+                tv.text = "OCR dump ${idx + 1}/${cards.size} (id=${card.id})\n${outDir.absolutePath}"
+                val lang = card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }.replace('\t', ' ').replace('\n', ' ')
+                val rows = dumpCardOcr(card, lang, jaClient, zhClient)
+                withContext(Dispatchers.IO) {
+                    for (row in rows) {
+                        writer.write(row)
+                        writer.newLine()
+                    }
+                    writer.flush()
+                }
+            }
+        } finally {
+            try { writer.close() } catch (_: Exception) {}
+        }
+        tv.text = "DONE (${cards.size} cards)\n${ocrFile.absolutePath}"
+        Log.i("LocalAiBench", "LocalAiBench DONE ${outDir.absolutePath}")
+    }
+
+    private suspend fun dumpCardOcr(
+        card: Meishi,
+        lang: String,
+        jaClient: TextRecognizer,
+        zhClient: TextRecognizer,
+    ): List<String> {
+        var bmp: Bitmap? = null
+        return try {
+            if (card.imagePath.isBlank() || !File(card.imagePath).exists()) {
+                return listOf("${card.id}\t$lang\tERR\t\t\t\t\t")
+            }
+            val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(card.imagePath) }
+                ?: return listOf("${card.id}\t$lang\tERR\t\t\t\t\t")
+            bmp = bitmap
+            val image = InputImage.fromBitmap(bitmap, 0)
+            val jaLines = recognizeSingle(jaClient, image)
+            val zhLines = recognizeSingle(zhClient, image)
+            buildList(jaLines.size + zhLines.size) {
+                for (line in jaLines) add(ocrRow(card.id, lang, "ja", line))
+                for (line in zhLines) add(ocrRow(card.id, lang, "zh", line))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            listOf("${card.id}\t$lang\tERR\t\t\t\t\t")
+        } finally {
+            bmp?.recycle()
+        }
+    }
+
+    private fun ocrRow(id: Long, lang: String, engine: String, line: OcrLine): String {
+        val cleanText = line.text.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
+        return "$id\t$lang\t$engine\t${line.left}\t${line.top}\t${line.right}\t${line.bottom}\t$cleanText"
+    }
+
+    private suspend fun recognizeSingle(client: TextRecognizer, image: InputImage): List<OcrLine> =
+        suspendCancellableCoroutine { cont ->
+            client.process(image)
+                .addOnSuccessListener { visionText ->
+                    if (cont.isActive) cont.resume(OcrRecognizerManager.extractOcrLines(visionText))
+                }
+                .addOnFailureListener { e ->
+                    if (cont.isActive) cont.resumeWith(Result.failure(e))
+                }
+        }
 
     private fun rate(m: Int, n: Int) = if (n > 0) String.format(Locale.US, "%.1f%%(%d/%d)", m * 100.0 / n, m, n) else "N/A(0/0)"
     private fun nowStr() = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())

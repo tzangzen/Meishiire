@@ -103,4 +103,119 @@ object AddressCorrector {
             uncertainFields = uncertain
         )
     }
+
+    private const val WS = """\s\u3000\u00A0"""
+    private const val DIGIT = """0-9０-９"""
+    private const val PREF =
+        "北海道|東京都|京都府|大阪府|神奈川県|和歌山県|鹿児島県|" +
+            "青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|" +
+            "新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|" +
+            "兵庫県|奈良県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|" +
+            "福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|沖縄県"
+    private const val CITY =
+        """(?:札幌|仙台|さいたま|千葉|横浜|川崎|相模原|新潟|静岡|浜松|名古屋|京都|大阪|堺|神戸|岡山|広島|北九州|福岡|熊本)市[^${DIGIT}市区]{1,4}区"""
+
+    private val DIGIT_REGEX = Regex("""[$DIGIT]""")
+    private val CUT_HEAD_REGEX = Regex(
+        """^[$WS]*(?:[(【][^)】]{0,8}[)】])?[$WS]*(?:〒?[$WS]*[$DIGIT]{3}[-ー]?[$DIGIT]{4})?[$WS]*"""
+    )
+    private val FIRST_PREFIX_REGEX = Regex("""^(?:$PREF)?(?:$CITY)?""")
+    private val CUT_PATS = listOf(
+        Regex("""(?:$PREF)(?=[^$DIGIT,]{1,12}?[市区郡町村])"""),
+        Regex(CITY),
+        Regex("""〒[$WS]*[$DIGIT]{3}"""),
+        Regex("""(?<![$DIGIT])([$DIGIT]{3})[-‐－ー―]([$DIGIT]{4})(?![$DIGIT])(?=[$WS]*[^$DIGIT])""")
+    )
+    private val CUT_OFFICE_TAIL_1 = Regex(
+        """[,;、/$WS]*[\[【(]?[^$DIGIT,;、/【\[(\-]{0,8}(?:本社|支社|支店|営業所|事業所|事業部|準備室|オフィス)[\]】)]?[$WS]*$"""
+    )
+    private val CUT_TAIL_LOOP = Regex(
+        """(?:[,;、/$WS【\[]*(?:[(【][^)】$DIGIT]{0,8}[)】]|[^$DIGIT,;、/\[(【\-]{0,8}(?:本社|支社|支店|営業所|事業所|事業部|準備室|オフィス)[\]】)]?|[,;、/][$WS]*〒?[$WS]*[$DIGIT]{3}-?[$DIGIT]{4}))+[$WS]*$"""
+    )
+    private val CUT_TRAILING_ZIP = Regex(
+        """(?<=[^$DIGIT$WS-])[$WS]*〒?[$WS]*(?<![$DIGIT])[$DIGIT]{3}-?[$DIGIT]{4}[$WS]*$"""
+    )
+    private val CUT_LEAD_PAREN = Regex("""^[$WS]*[(【][^)】$DIGIT]{0,8}[)】][$WS]*""")
+
+    private val HAS_LEADING_ZIP_REGEX = Regex("""^[$WS]*〒?[$WS]*[$DIGIT]{3}[-‐－ー―]?[$DIGIT]{4}""")
+    private val JP_ADDR_START_REGEX = Regex("""^[$WS]*(?:$PREF|[^${DIGIT}${WS}A-Za-z]{1,6}?[市区郡])""")
+    private val TRAILING_ZIP_1_REGEX = Regex("""[,$WS]*〒?[$WS]*(?<![$DIGIT])([$DIGIT]{3})[-ー]?([$DIGIT]{4})[$WS]*$""")
+    private val TRAILING_ZIP_2_REGEX = Regex("""([$DIGIT]{3})[-ー]?([$DIGIT]{4})[$WS]*$""")
+    private val OCR_ZIPH_REGEX = Regex("""(?<!\d)(\d{3})[-‐－ー―](\d{4})(?!\d)""")
+    private val PREF_START_REGEX = Regex("""^[$WS]*($PREF)""")
+
+    /** 拼进第二个地址时只保留第一个 */
+    fun cutSecond(address: String): String {
+        if (address.isEmpty()) return address
+        val head = CUT_HEAD_REGEX.find(address)?.let { it.range.last + 1 } ?: 0
+        val body = address.substring(head)
+        val first = FIRST_PREFIX_REGEX.find(body)?.let { it.range.last + 1 } ?: 0
+        val minStart = maxOf(first, 8)
+
+        var earliestHit: Int? = null
+        for (pat in CUT_PATS) {
+            for (m in pat.findAll(body)) {
+                val start = m.range.first
+                if (start >= minStart && DIGIT_REGEX.containsMatchIn(body.substring(0, start))) {
+                    if (earliestHit == null || start < earliestHit) earliestHit = start
+                }
+            }
+        }
+        if (earliestHit == null) return address
+
+        var kept = body.substring(0, earliestHit)
+        kept = CUT_OFFICE_TAIL_1.replace(kept, "")
+        kept = CUT_TAIL_LOOP.replace(kept, "")
+        kept = CUT_TRAILING_ZIP.replace(kept, "")
+        kept = CUT_TAIL_LOOP.replace(kept, "")
+        val lead = CUT_LEAD_PAREN.replace(address.substring(0, head), "")
+        return lead + kept.trimEnd(' ', ',', ';', '、', '/', '【', '[', '(')
+    }
+
+    /** 邮编归位到句首；缺失时仅在 OCR 唯一确定时补全 */
+    fun fixZip(address: String, ocrText: String): String {
+        if (address.isEmpty()) return address
+        if (HAS_LEADING_ZIP_REGEX.containsMatchIn(address)) return address
+        if (!JP_ADDR_START_REGEX.containsMatchIn(address)) return address
+
+        val trailing = TRAILING_ZIP_1_REGEX.find(address) ?: TRAILING_ZIP_2_REGEX.find(address)
+        if (trailing != null) {
+            val z1 = trailing.groupValues[1]
+            val z2 = trailing.groupValues[2]
+            return "〒$z1-$z2 " + address.substring(0, trailing.range.first)
+        }
+
+        val normOcr = Normalizer.normalize(ocrText, Normalizer.Form.NFKC)
+        var candidates = OCR_ZIPH_REGEX.findAll(normOcr)
+            .map { it.groupValues[1] to it.groupValues[2] }
+            .toSet()
+        if (candidates.isEmpty()) return address
+
+        if (candidates.size > 1) {
+            candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
+                Regex("""〒\s*$z1\D?$z2""").containsMatchIn(normOcr)
+            }
+        }
+        val prefMatch = PREF_START_REGEX.find(address)
+        if (prefMatch != null) {
+            val pref = prefMatch.groupValues[1]
+            candidates = candidates.filterTo(mutableSetOf()) { (z1, _) ->
+                PrefectureCompleter.prefectureForPrefix(z1.toInt()) == pref
+            }
+        }
+        // 电话号码片段不算邮编：前后不能紧接 '-数字'
+        candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
+            Regex("""(?<![\d-])$z1[-‐－ー―]$z2(?![\d-])""").containsMatchIn(normOcr)
+        }
+        if (candidates.size != 1) return address
+
+        val z = candidates.first()
+        return "〒${z.first}-${z.second} $address"
+    }
+
+    /** 依次截掉第二地址并归位/补全邮编 */
+    fun repair(address: String, ocrText: String): String {
+        if (address.isBlank()) return address
+        return fixZip(cutSecond(address), ocrText)
+    }
 }

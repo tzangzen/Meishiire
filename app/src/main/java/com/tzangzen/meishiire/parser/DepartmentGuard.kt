@@ -1,5 +1,7 @@
 package com.tzangzen.meishiire.parser
 
+import java.text.Normalizer
+
 object DepartmentGuard {
 
     // 截断本地AI误拼在部门尾部的职位串（取最靠前的“部门词＋职位词”切点，不含“兼”单字分支以免误伤兼任部门）
@@ -16,6 +18,19 @@ object DepartmentGuard {
     private val EXTEND_FORBIDDEN_REGEX = Regex(
         """[0-9０-９A-Za-z@:：〒.．]|株式会社|有限|様"""
     )
+
+    private val KANA_REGEX = Regex("""[ぁ-ゖァ-ヺ]""")
+    private val FIX_DOT_REGEX = Regex(
+        """(?<=[ぁ-ゖァ-ヺー一-\u9FFFA-Za-z])[·•∙](?=[ぁ-ゖァ-ヺー一-\u9FFFA-Za-z])"""
+    )
+    private const val UNIT_PATTERN =
+        """事業部|事業所|事業室|本部|支店|支社|工場|センター|グループ|チーム|部|課|室|所|科|局|係"""
+    private val UNIT_REGEX = Regex(UNIT_PATTERN)
+    private val UNIT_END_REGEX = Regex("""(?:$UNIT_PATTERN)$""")
+    private val END_REGEX = Regex(
+        """(長(代理)?兼?|リーダー?|マネ[ー]?ジャー?|担当|専任|主務|主任|主査|主事)$"""
+    )
+    private val DUP_TEAM_GROUP_REGEX = Regex("""(グループ|チーム)\1$""")
 
     fun guard(department: String): String {
         if (department.isEmpty()) return department
@@ -56,5 +71,61 @@ object DepartmentGuard {
             sb.append(normLine)
         }
         return sb.toString()
+    }
+
+    private fun nfkc(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFKC)
+
+    /** 日文名片中将半角/异常中点归一为全角「・」 */
+    fun fixDot(value: String, ocrText: String): String {
+        if (value.isEmpty() || !KANA_REGEX.containsMatchIn(ocrText)) return value
+        return FIX_DOT_REGEX.replace(value, "・")
+    }
+
+    /** 切下部门尾部误拼的职位段，返回 (新部门, 切下段) */
+    fun splitDept(department: String, title: String = ""): Pair<String, String> {
+        val s = nfkc(department).replace(" ", "")
+        val s2 = DUP_TEAM_GROUP_REGEX.replace(s, "$1")
+        val m = END_REGEX.find(s2)
+        if (m != null) {
+            val stem = s2.substring(0, m.range.first)
+            val cuts = UNIT_REGEX.findAll(stem)
+                .map { it.range.last + 1 }
+                .filter { it < stem.length }
+                .toList()
+            val unitEnd = UNIT_END_REGEX.containsMatchIn(stem)
+            val endWord = m.value
+            if (unitEnd && (endWord[0] == '専' || endWord[0] == '主')) {
+                return stem to endWord
+            }
+            if (cuts.isNotEmpty()) {
+                val cutAt = cuts.last()
+                return s2.substring(0, cutAt) to s2.substring(cutAt)
+            }
+            if (endWord.startsWith("長")) {
+                return "" to s2
+            }
+        }
+        // 与原型保持一致：原型中 UNIT.search(prefix + '$') is None 在 unitEnd 为真时恒为假，不额外剥离末尾チーム/グループ
+        return (if (s2 != s) s2 else department) to ""
+    }
+
+    /** 切下段满足职位后缀时回填或补全首行职位 */
+    fun backfill(titles: List<String>, cut: String): List<String> {
+        if (cut.isEmpty() || !END_REGEX.containsMatchIn(cut)) return titles
+        if (titles.isEmpty()) return listOf(cut)
+        val firstNorm = nfkc(titles[0]).replace(" ", "")
+        if (firstNorm.length < cut.length && cut.endsWith(firstNorm)) {
+            return listOf(cut) + titles.drop(1)
+        }
+        return titles
+    }
+
+    /** 按 fix_dot -> split_dept -> backfill 顺序处理部门与职位 */
+    fun repair(department: String, titles: List<String>, ocrText: String): Pair<String, List<String>> {
+        val dept = fixDot(department, ocrText)
+        var fixedTitles = titles.map { fixDot(it, ocrText) }
+        val (newDept, cut) = splitDept(dept, fixedTitles.firstOrNull().orEmpty())
+        fixedTitles = backfill(fixedTitles, cut)
+        return newDept to fixedTitles
     }
 }

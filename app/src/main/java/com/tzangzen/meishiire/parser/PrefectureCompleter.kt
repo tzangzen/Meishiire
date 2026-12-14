@@ -26,6 +26,8 @@ object PrefectureCompleter {
         }
     }
 
+    internal fun prefectureForPrefix(prefix3: Int): String? = prefixTable.getOrNull(prefix3)
+
     fun complete(address: String, ocrText: String): String {
         if (address.isBlank()) return address
 

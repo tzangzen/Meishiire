@@ -23,6 +23,65 @@ object PhoneCorrector {
         RegexOption.IGNORE_CASE
     )
 
+    private val MOB_REGEX = Regex("""^0[789]0\d{8}$""")
+    private val DG_EXT_CUT_REGEX = Regex("""(?:内線|内线|ext|EXT|Ext|#|x(?=\d))[\s\S]*$""")
+    private val OCR_INTL_ZERO_REGEX = Regex("""(\+\s?81)[\s\-.]*\(0\)""")
+    private val OCR_DASH_SPACE_REGEX = Regex("""(?<=\d)\s*[ー‐‑–—―−]\s*(?=\d)""")
+    private val OCR_NUM_REGEX = Regex(
+        """(?<![\d])(?:\+\s?81[\s\-.]*(?:\(0\))?[\s\-.]*|\(?0)\d(?:[\s\-.()]{0,3}\d){7,10}(?![\s\-.]?\d)"""
+    )
+    private val OCR_FAX_LABEL_REGEX = Regex(
+        """(?i)(?:fax|eax|ファックス|ファクス|传真|傳真|(?<![a-z])F(?![a-z]))[^0-9a-z]*(?:番号)?[^0-9a-z]*$"""
+    )
+    private val OCR_TEL_LABEL_REGEX = Regex(
+        """(?i)(?:tel|phone|電話|电话|代表|直通|(?<![a-z])T(?![a-z]))[^0-9]*$"""
+    )
+
+    private data class OcrNumber(val digits: String, val kind: String, val raw: String)
+
+    private fun dg(s: String): String {
+        if (s.isEmpty()) return ""
+        val cut = DG_EXT_CUT_REGEX.replace(toHalfWidthAscii(s), "")
+        val digits = cut.filter { it.isDigit() }
+        return if (digits.startsWith("81") && digits.length >= 11) {
+            "0" + digits.substring(2)
+        } else {
+            digits
+        }
+    }
+
+    private fun isFreeDial(digits: String): Boolean =
+        digits.startsWith("0120") || digits.startsWith("0800")
+
+    private fun scanOcrNumbers(ocrText: String): List<OcrNumber> {
+        var norm = java.text.Normalizer.normalize(ocrText, java.text.Normalizer.Form.NFKC)
+        norm = OCR_INTL_ZERO_REGEX.replace(norm, "$1 ")
+        norm = OCR_DASH_SPACE_REGEX.replace(norm, "-")
+        val out = mutableListOf<OcrNumber>()
+        var prev = ""
+        for (line in norm.lines()) {
+            var end = 0
+            for (m in OCR_NUM_REGEX.findAll(line)) {
+                var left = line.substring(end, m.range.first)
+                if (left.trim(' ', ':', '.', '(', '/').isEmpty() && end == 0 && !prev.any { it.isDigit() }) {
+                    left = prev
+                }
+                end = m.range.last + 1
+                val rawNum = m.value.trim()
+                val d = dg(rawNum)
+                if ((d.length != 10 && d.length != 11) || !d.startsWith("0") || isFreeDial(d)) continue
+                val kind = when {
+                    OCR_FAX_LABEL_REGEX.containsMatchIn(left) -> "fax"
+                    OCR_TEL_LABEL_REGEX.containsMatchIn(left) -> "tel"
+                    else -> ""
+                }
+                out.add(OcrNumber(d, kind, rawNum))
+            }
+            prev = line
+        }
+        return out
+    }
+
     fun toHalfWidthAscii(input: String): String {
         val sb = StringBuilder(input.length)
         for (ch in input) {
@@ -212,6 +271,82 @@ object PhoneCorrector {
             !DIRECT_LABEL_REGEX.containsMatchIn(toHalfWidthAscii(ocrText))
         ) {
             direct = ""
+        }
+
+        // R1: main/direct 里的 070/080/090 号归手机栏（直通另有固话时不动总机栏）
+        val mainDigitsR1 = dg(main)
+        val directDigitsR1 = dg(direct)
+        val guardBlocked = directDigitsR1.isNotEmpty() && !MOB_REGEX.matches(directDigitsR1)
+        if (!guardBlocked && MOB_REGEX.matches(mainDigitsR1)) {
+            if (mobile.isEmpty()) {
+                mobile = main
+                main = ""
+                if (uncertain.remove("phoneMain")) uncertain.add("phoneMobile")
+            } else if (dg(mobile) == mainDigitsR1) {
+                main = ""
+                uncertain.remove("phoneMain")
+            }
+        }
+        if (MOB_REGEX.matches(directDigitsR1)) {
+            if (mobile.isEmpty()) {
+                mobile = direct
+                direct = ""
+                if (uncertain.remove("phoneDirect")) uncertain.add("phoneMobile")
+            } else if (dg(mobile) == directDigitsR1) {
+                direct = ""
+                uncertain.remove("phoneDirect")
+            }
+        }
+
+        // R2: 空栏从 OCR 原文回填（ocrText 空白时跳过）
+        if (ocrText.isNotBlank()) {
+            val nums = scanOcrNumbers(ocrText)
+            fun pickBackfill(cands: List<OcrNumber>, allowFirst: Boolean): Pair<String, Boolean>? {
+                val used = listOf(main, direct, mobile, fax)
+                    .filter { it.isNotEmpty() }
+                    .map { dg(it) }
+                    .toSet()
+                val dedup = linkedMapOf<String, String>()
+                for (c in cands) {
+                    if (c.digits !in used) {
+                        dedup[c.digits] = c.raw
+                    }
+                }
+                if (dedup.isEmpty() || (!allowFirst && dedup.size != 1)) return null
+                val (cleaned, isUncertain) = cleanNumber(dedup.values.first())
+                return if (cleaned.isNotEmpty()) Pair(cleaned, isUncertain) else null
+            }
+
+            if (fax.isEmpty()) {
+                val picked = pickBackfill(
+                    nums.filter { it.kind == "fax" && !MOB_REGEX.matches(it.digits) },
+                    allowFirst = true
+                )
+                if (picked != null) {
+                    fax = picked.first
+                    if (picked.second) uncertain.add("fax")
+                }
+            }
+            if (mobile.isEmpty()) {
+                val picked = pickBackfill(
+                    nums.filter { MOB_REGEX.matches(it.digits) && it.kind != "fax" },
+                    allowFirst = false
+                )
+                if (picked != null) {
+                    mobile = picked.first
+                    if (picked.second) uncertain.add("phoneMobile")
+                }
+            }
+            if (main.isEmpty()) {
+                val picked = pickBackfill(
+                    nums.filter { it.kind == "tel" && !MOB_REGEX.matches(it.digits) },
+                    allowFirst = true
+                )
+                if (picked != null) {
+                    main = picked.first
+                    if (picked.second) uncertain.add("phoneMain")
+                }
+            }
         }
 
         return CorrectedPhoneGroup(main, direct, mobile, fax, uncertain)
