@@ -111,4 +111,4 @@ scripts/、.githooks/                        輔助腳本與推送前掛鉤
 
 這是個人開發的專案，已在 [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) 上架，功能和介面仍在變動。
 
-相關連結：[官方網站](https://meishiire.app/zh-hant/) / [下載指南](https://meishiire.app/zh-hant/download.html) / [裝置端 AI 辨識](https://meishiire.app/zh-hant/on-device-ai.html) / [備份與 CSV 匯入](https://meishiire.app/zh-hant/backup.html) / [Gemini API 連線](https://meishiire.app/zh-hant/gemini-api.html) / [隱私權政策](https://meishiire.app/zh-hant/privacy.html)
+相關連結：[官方網站](https://meishiire.app/zh-hant/) / [下載指南](https://meishiire.app/zh-hant/download.html) / [功能介紹](https://meishiire.app/zh-hant/guide.html) / [裝置端 AI 辨識](https://meishiire.app/zh-hant/on-device-ai.html) / [備份與 CSV 匯入](https://meishiire.app/zh-hant/backup.html) / [Gemini API 連線](https://meishiire.app/zh-hant/gemini-api.html) / [隱私權政策](https://meishiire.app/zh-hant/privacy.html)

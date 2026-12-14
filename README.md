@@ -111,4 +111,4 @@ GPL-3.0 第 7 条に基づく追加許諾として、本プログラムを Googl
 
 個人で開発しているプロジェクトです。[Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) で公開中で、機能と画面は今後も変わります。
 
-関連リンク：[公式サイト](https://meishiire.app/) / [ダウンロード](https://meishiire.app/download.html) / [端末内AI認識](https://meishiire.app/on-device-ai.html) / [バックアップとCSV取り込み](https://meishiire.app/backup.html) / [Gemini API連携](https://meishiire.app/gemini-api.html) / [プライバシーポリシー](https://meishiire.app/privacy.html)
+関連リンク：[公式サイト](https://meishiire.app/) / [ダウンロード](https://meishiire.app/download.html) / [機能紹介](https://meishiire.app/guide.html) / [端末内AI認識](https://meishiire.app/on-device-ai.html) / [バックアップとCSV取り込み](https://meishiire.app/backup.html) / [Gemini API連携](https://meishiire.app/gemini-api.html) / [プライバシーポリシー](https://meishiire.app/privacy.html)

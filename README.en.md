@@ -111,4 +111,4 @@ The app is free and ad-free. If you would like to support its development, you c
 
 This is a personal project. It is available on [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire), and features and screens are still changing.
 
-Links: [Official Website](https://meishiire.app/en/) / [Download](https://meishiire.app/en/download.html) / [On-Device AI](https://meishiire.app/en/on-device-ai.html) / [Backup & CSV Import](https://meishiire.app/en/backup.html) / [Gemini API](https://meishiire.app/en/gemini-api.html) / [Privacy Policy](https://meishiire.app/en/privacy.html)
+Links: [Official Website](https://meishiire.app/en/) / [Download](https://meishiire.app/en/download.html) / [Feature Guide](https://meishiire.app/en/guide.html) / [On-Device AI](https://meishiire.app/en/on-device-ai.html) / [Backup & CSV Import](https://meishiire.app/en/backup.html) / [Gemini API](https://meishiire.app/en/gemini-api.html) / [Privacy Policy](https://meishiire.app/en/privacy.html)

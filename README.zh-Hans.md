@@ -111,4 +111,4 @@ scripts/、.githooks/                        辅助脚本与推送前钩子
 
 这是个人开发的项目，已在 [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) 上架，功能和界面仍在变动。
 
-相关链接：[官方网站](https://meishiire.app/zh-hans/) / [下载指南](https://meishiire.app/zh-hans/download.html) / [端侧 AI 识别](https://meishiire.app/zh-hans/on-device-ai.html) / [备份与 CSV 导入](https://meishiire.app/zh-hans/backup.html) / [Gemini API 连接](https://meishiire.app/zh-hans/gemini-api.html) / [隐私政策](https://meishiire.app/zh-hans/privacy.html)
+相关链接：[官方网站](https://meishiire.app/zh-hans/) / [下载指南](https://meishiire.app/zh-hans/download.html) / [功能介绍](https://meishiire.app/zh-hans/guide.html) / [端侧 AI 识别](https://meishiire.app/zh-hans/on-device-ai.html) / [备份与 CSV 导入](https://meishiire.app/zh-hans/backup.html) / [Gemini API 连接](https://meishiire.app/zh-hans/gemini-api.html) / [隐私政策](https://meishiire.app/zh-hans/privacy.html)
