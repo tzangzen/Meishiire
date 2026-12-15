@@ -53,6 +53,30 @@ object OcrParser {
 
     private val JIMUSHO_REGEX = Regex("""^\S{2,}事務所$""")
 
+    // OCR 常见非词误读（バ/パ、ボ/ポ、ソ/ン、ブ/プ 等）与插入的杂字，仅用于公司/部门文本
+    private val OCR_WORD_FIXES = listOf(
+        "コーボレーション" to "コーポレーション", "コーボレート" to "コーポレート",
+        "バワートレ" to "パワートレ", "バワトレ" to "パワトレ", "バワーエレ" to "パワーエレ", "バワエレ" to "パワエレ",
+        "サボート" to "サポート", "バートナー" to "パートナー", "カンバニー" to "カンパニー",
+        "ゾフト" to "ソフト", "ブロジェクト" to "プロジェクト", "プロック" to "ブロック", "ロポティクス" to "ロボティクス",
+        "グルーブ" to "グループ", "ジャバン" to "ジャパン", "バシフィック" to "パシフィック", "オベレーション" to "オペレーション",
+        "営葉" to "営業", "事葉" to "事業", "ンリューション" to "ソリューション", "工ネルギ" to "エネルギ", "工ンジニア" to "エンジニア"
+    )
+    private val OCR_STRAY_BEFORE_BU = Regex("(?<=[術括])[^\\s部本第0-9一二三四五六七八九十]部")
+
+    private fun fixOcrWords(text: String, department: Boolean): String {
+        var s = text
+        for ((a, b) in OCR_WORD_FIXES) s = s.replace(a, b)
+        if (department) s = OCR_STRAY_BEFORE_BU.replace(s, "部")
+        return s
+    }
+
+    // 自治体名片：公司栏空，某行以“X県／X市”紧接局・部・課等机关内设名（无数字、非地址）起头 -> 公司取该县市名
+    private val MUNICIPALITY_REGEX = Regex("""^([一-龥]{1,4}[県市])(?![区郡町村])(?=[^0-9\d]*(?:局|部|課|室|事務所)\S*$)""")
+
+    private fun municipalityCompany(indexed: List<IndexedLine>): String =
+        indexed.firstNotNullOfOrNull { MUNICIPALITY_REGEX.find(it.norm.trim())?.groupValues?.get(1) } ?: ""
+
     private fun unifyJaMiddleDots(text: String, preferredLang: String): String =
         if (preferredLang == "ja") text.replace('\u00B7', '\u30FB').replace('\u2022', '\u30FB') else text
 
@@ -110,6 +134,7 @@ object OcrParser {
                 context.moveSourceIndex("department", "company", org[0].index)
             }
         }
+        if (preferredLang == "ja" && comp0.isEmpty()) comp0 = municipalityCompany(indexed)
         val fallbackCompany = comp0.ifEmpty { CompanyExtractor.fallback(context) }
         val (splitCompany, splitDepartment) =
             CompanyExtractor.splitDepartmentFromCompany(fallbackCompany, dep0, preferredLang)
@@ -121,8 +146,8 @@ object OcrParser {
             firstName = nameResult.firstName,
             lastNameKana = nameResult.lastNameKana,
             firstNameKana = nameResult.firstNameKana,
-            company = unifyJaMiddleDots(finalCompany, preferredLang),
-            department = unifyJaMiddleDots(finalDepartment, preferredLang),
+            company = unifyJaMiddleDots(if (preferredLang == "ja") fixOcrWords(finalCompany, false) else finalCompany, preferredLang),
+            department = unifyJaMiddleDots(if (preferredLang == "ja") fixOcrWords(finalDepartment, true) else finalDepartment, preferredLang),
             title = unifyJaMiddleDots(deptTitleResult.titles.joinToString("\n"), preferredLang),
             phoneMain = phoneResult.phoneMain,
             phoneDirect = phoneResult.phoneDirect,

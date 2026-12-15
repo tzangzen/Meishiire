@@ -10,7 +10,7 @@ object CompanyExtractor {
 
     private val GROUP_DEPT_FUNCTION_WORDS = listOf(
         "部", "課", "室", "設計", "開発", "人事", "総務", "営業", "管理", "品質",
-        "保証", "生産", "企画", "調達", "推進", "支援", "評価", "制御", "システム", "技術"
+        "保証", "生産", "研究", "企画", "調達", "推進", "支援", "評価", "制御", "システム", "技術"
     )
     private val COMPANY_DEPT_SPLIT_REGEX = Regex("""^(.+?(?:株式会社|有限会社|合同会社))\s+(.+)$""")
     private val COMPANY_LEGAL_SUFFIX_REGEX = Regex("""(?:株式会社|有限会社|合同会社)$""")
