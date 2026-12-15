@@ -112,8 +112,35 @@ object DeptTitleExtractor {
         val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
         val extractedList = mutableListOf<ExtractedDeptTitleItem>()
 
-        for (item in context.getUnconsumedLines()) {
-            val text = normalizeSpacedTitleLine(item.norm)
+        val unconsumed = context.getUnconsumedLines()
+        // OCR 把双字职位拆成两块（如“課”＋“長〈姓〉”、“主”＋“任”）：同一行、左块仅 1 字，拼起来恰是职位词
+        val splitTitle = mutableMapOf<Int, Pair<String, String>>()
+        val splitSkip = mutableSetOf<Int>()
+        if (context.preferredLang == "ja") {
+            for (x in unconsumed) {
+                val xt = x.norm.trim()
+                if (xt.isEmpty() || x.index in splitSkip || x.index in splitTitle) continue
+                val p = unconsumed.firstOrNull { p ->
+                    val pt = p.norm.trim()
+                    p.index != x.index && p.index !in splitSkip && pt.length == 1 && TextNormalizer.isHan(pt[0]) &&
+                        p.right <= x.left && x.left - p.right <= (if (xt.length == 1) 6 else 1) * maxOf(x.height, 1) &&
+                        minOf(p.bottom, x.bottom) - maxOf(p.top, x.top) > (p.bottom - p.top) / 2 &&
+                        isExactKeywordTitle(pt + xt[0]) &&
+                        (xt.length == 1 || xt.drop(1).replace(" ", "").let { r -> r.length in 1..5 && r.all { c -> TextNormalizer.isHan(c) } })
+                } ?: continue
+                splitSkip.add(p.index)
+                splitTitle[x.index] = (p.norm.trim() + xt[0]) to xt.drop(1).trim()
+            }
+        }
+        for (item in unconsumed) {
+            if (item.index in splitSkip) { context.markConsumed(item.index); continue }
+            splitTitle[item.index]?.let { (t, rest) ->
+                if (rest.isNotEmpty()) context.nameRemainder[item.index] = rest
+                extractedList.add(ExtractedDeptTitleItem(item, "", listOf(t), false))
+                return@let
+            }
+            if (item.index in splitTitle) continue
+            val text = normalizeSpacedTitleLine(item.norm).replace(Regex("グル[ーｰ]?ブ(?!グループ)"), "グループ")
             val lead = splitLeadingTitleFromName(text, context.preferredLang)
             if (lead != null) {
                 context.nameRemainder[item.index] = lead.second
@@ -587,7 +614,7 @@ object DeptTitleExtractor {
      */
     internal fun splitLeadingTitleFromName(line: String, preferredLang: String): Pair<String, String>? {
         if (preferredLang != "ja") return null
-        val tokens = line.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val tokens = line.trim().replace(Regex("^([係課部室次])\\s+(長)"), "$1$2").split(Regex("\\s+")).filter { it.isNotEmpty() }
         fun restOk(rest: List<String>): Boolean {
             val c = rest.joinToString("")
             return rest.size in 1..3 && c.length in 1..5 && rest.all { isHanName(it) } &&
@@ -610,7 +637,7 @@ object DeptTitleExtractor {
 
     private fun matchLeadingExactTitleBeforeName(line: String, preferredLang: String): String? {
         if (isEnglishLang(preferredLang)) return null
-        val tokens = line.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val tokens = line.trim().replace(Regex("^([係課部室次])\\s+(長)"), "$1$2").split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (tokens.size < 2 || !isExactKeywordTitle(tokens[0])) return null
         val rest = tokens.subList(1, tokens.size).joinToString(" ")
         val restCompact = rest.replace(" ", "")
