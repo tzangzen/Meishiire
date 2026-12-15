@@ -12,6 +12,17 @@ object AddressExtractor {
         "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     )
 
+    private val ADDRESS_PREFIX_REGEX = Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?\s*""", RegexOption.IGNORE_CASE)
+    private val BASE_LABEL_ADDRESS_START_REGEX = Regex(
+        """^(?:【[^】]{1,12}】|\S{0,10}(?:本社|本店|支社|支店|営業所|事務所|工場|センター)\s*[:：]?)\s*(?:〒\S*\s*)?(?:""" +
+            PREFECTURES.joinToString("|") +
+            """)\S*?[市区町村郡].*\d"""
+    )
+    private val BUILDING_WING_CONT_REGEX = Regex("""[A-Za-z0-9一-九東西南北]棟$""")
+    private val IN_FACILITY_CONT_REGEX = Regex(
+        """^[(（]?([^()（）]*(?:株式会社|有限会社|合同会社|工場|製作所|研究所|事業所)[^()（）]*内)[)）]?$"""
+    )
+
     private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
     private val POSTAL_T_PREFIX_REGEX = Regex("""(?<![A-Za-z0-9])T\s?(\d{3}-?\d{4})(?![\d\-])""")
 
@@ -54,20 +65,23 @@ object AddressExtractor {
                     val cItem = lines[cur]
                     val cText = cItem.norm
                     val shouldStop = context.isConsumed(cItem.index) ||
-                        (cur > startIdx && (isStopLineForAddress(cText) || !isAddressContinuationLine(cText)))
+                        (cur > startIdx && !isAddressContinuationLine(cText))
                     if (shouldStop) {
                         if (canSkip(cItem)) { skipped++; cur++; continue }
                         break
                     }
                     skipped = 0
-                    val cleaned = cText.replace(Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?\s*""", RegexOption.IGNORE_CASE), "").trim()
+                    val cleaned = cText.replace(ADDRESS_PREFIX_REGEX, "").trim()
                     if (cleaned.isNotEmpty()) {
                         blockItems.add(cItem)
                     }
                     cur++
                 }
                 if (blockItems.isNotEmpty()) {
-                    val fullText = blockItems.joinToString(" ") { it.norm.replace(Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?\s*""", RegexOption.IGNORE_CASE), "").trim() }
+                    val fullText = blockItems.joinToString(" ") { bItem ->
+                        val cleaned = bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim()
+                        matchInFacilityContinuation(cleaned) ?: cleaned
+                    }
                     val isLatin = fullText.all { it.code < 128 }
                     allBlocks.add(AddressBlock(blockItems, fullText, isLatin))
                 }
@@ -126,10 +140,22 @@ object AddressExtractor {
                 return true
             }
         }
+        if (!CompanyExtractor.containsLegalEntityKeyword(line) &&
+            BASE_LABEL_ADDRESS_START_REGEX.containsMatchIn(line)
+        ) {
+            return true
+        }
         return false
     }
 
     fun isAddressContinuationLine(line: String): Boolean {
+        if (!PhoneExtractor.hasExplicitPhoneOrFaxLabel(line) && !ContactExtractor.hasEmailOrWebsite(line)) {
+            if (PhoneExtractor.extractPhoneNumbersFromSegment(line).isEmpty() &&
+                !CompanyExtractor.containsLegalEntityKeyword(line) &&
+                BUILDING_WING_CONT_REGEX.containsMatchIn(line)
+            ) return true
+            if (IN_FACILITY_CONT_REGEX.matches(line)) return true
+        }
         if (isStopLineForAddress(line)) return false
         if (isAddressStartLine(line)) return true
         if (Regex("""(?:\d+[层層樓楼室]|[A-Za-z0-9]+座)""").containsMatchIn(line)) return true
@@ -151,5 +177,10 @@ object AddressExtractor {
         if (ContactExtractor.hasEmailOrWebsite(line)) return true
         if (CompanyExtractor.containsLegalEntityKeyword(line)) return true
         return false
+    }
+
+    private fun matchInFacilityContinuation(line: String): String? {
+        if (PhoneExtractor.hasExplicitPhoneOrFaxLabel(line) || ContactExtractor.hasEmailOrWebsite(line)) return null
+        return IN_FACILITY_CONT_REGEX.matchEntire(line)?.groupValues?.get(1)?.trim()
     }
 }

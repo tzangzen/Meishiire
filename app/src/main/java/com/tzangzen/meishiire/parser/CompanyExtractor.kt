@@ -18,6 +18,11 @@ object CompanyExtractor {
     private val COMPANY_DEPT_TRAILING_SUFFIXES = listOf("製作所", "研究所", "事業所")
     private val FALLBACK_ORG_PRIORITY_SUFFIXES = listOf("協会", "事務所", "大学", "研究所", "市", "町", "県")
     private val GROUP_ROLE_LINE_REGEX = Regex("""(?:グループ|チーム)(?:サブ)?(?:リーダ|マネ|長|専任|主任|統括|担当)""")
+    private val KATAKANA_E_BEFORE_GYO_REGEX = Regex("エ(?=業)")
+    private val LEGAL_TYPO_MULTI_SHIKI_REGEX = Regex("株式{2,}会社")
+    private val LEGAL_TYPO_KABU_CHAR_REGEX = Regex("株[武味弐]+式?会社")
+    private val LEGAL_TYPO_FIRST_KANJI_REGEX = Regex("[様稿落林]式会社")
+    private val LEGAL_TYPO_KATAKANA_PREFIX_REGEX = Regex("(?<=[ァ-ヶー])式会社")
 
     fun extract(context: ParsingContext): String {
         val unconsumed = context.getUnconsumedLines()
@@ -72,7 +77,7 @@ object CompanyExtractor {
             context.markConsumed(cand.item.index)
         }
 
-        return chosen.item.norm
+        return cleanCompanyText(chosen.item.norm)
     }
 
     /**
@@ -167,7 +172,7 @@ object CompanyExtractor {
 
         context.recordSource("company", chosen.index)
         context.markConsumed(chosen.index)
-        return chosen.norm
+        return cleanCompanyText(chosen.norm)
     }
 
     private fun isEligibleFallbackCandidate(text: String, preferredLang: String): Boolean {
@@ -201,12 +206,26 @@ object CompanyExtractor {
         return true
     }
 
+    private fun fixLegalTypos(s: String): String {
+        var res = LEGAL_TYPO_MULTI_SHIKI_REGEX.replace(s, "株式会社")
+        res = LEGAL_TYPO_KABU_CHAR_REGEX.replace(res, "株式会社")
+        res = LEGAL_TYPO_FIRST_KANJI_REGEX.replace(res, "株式会社")
+        res = LEGAL_TYPO_KATAKANA_PREFIX_REGEX.replace(res, "株式会社")
+        return res
+    }
+
+    private fun cleanCompanyText(s: String): String =
+        fixLegalTypos(s)
+            .replace("エ工業", "工業")
+            .replace(KATAKANA_E_BEFORE_GYO_REGEX, "工")
+
     fun containsLegalEntityKeyword(line: String): Boolean {
+        val normalized = fixLegalTypos(line)
         for (kw in OrgDictionaries.LEGAL_ENTITY_KEYWORDS) {
             if (kw.all { it.code < 128 }) {
-                if (Regex("""(?i)(?:^|[\s,(&])${Regex.escape(kw)}(?:$|[\s,.)])""").containsMatchIn(line)) return true
+                if (Regex("""(?i)(?:^|[\s,(&])${Regex.escape(kw)}(?:$|[\s,.)])""").containsMatchIn(normalized)) return true
             } else {
-                if (line.contains(kw)) return true
+                if (normalized.contains(kw)) return true
             }
         }
         return false
