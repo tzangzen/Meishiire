@@ -18,7 +18,7 @@ object EmailCorrector {
 
     private val MULTI_AT_REGEX = Regex("@+")
     private val MAIL_PREFIX_DOT_REGEX = Regex("""(?i)^(?:e-?)?mail\.(?=[a-z0-9._\-]+@)""")
-    private val IP_SUBDOMAIN_REGEX = Regex("""(?i)^ip\.""")
+    internal val IP_SUBDOMAIN_REGEX = Regex("""(?i)^ip\.""")
 
     fun correct(raw: String): CorrectedEmailResult {
         var s = PhoneCorrector.toHalfWidthAscii(raw).trim()

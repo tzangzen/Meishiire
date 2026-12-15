@@ -12,6 +12,56 @@ object ContactExtractor {
         """(?i)(?:(?<![a-zA-Z0-9._%+@＠-])(?:(?:e\s*-?\s*[mn]\s*a\s*i\s*[l|]|mail)(?:\s*[:：]|\s*\.\s+|\s+)|e(?:\s*[:：]|\s*\.\s+))|^\s*e-?mail(?=[a-zA-Z0-9_-]))"""
     )
     private val EMAIL_STITCH_REGEX = Regex("""(?<=[a-zA-Z0-9])\s*([._-])\s*(?=[a-zA-Z0-9])""")
+    private val NOISE_PAREN_AT_REGEX = Regex("""(?<=[a-z0-9])\s*\(\s*@""", RegexOption.IGNORE_CASE)
+    private val NOISE_AT_SYMBOL_REGEX = Regex("""(?<=[a-z0-9])\s*[ê©]\s*(?=[a-z0-9])""", RegexOption.IGNORE_CASE)
+    private val NOISE_EMAIL_COLON_LABEL_REGEX = Regex("""^\s*e\s*-?\s*[mn]\s*a\s*i\s*[l|]\s*[:：]""", RegexOption.IGNORE_CASE)
+    private val NOISE_G_AS_AT_REGEX = Regex("""(?<=[a-z0-9])G(?=[a-z0-9][a-z0-9.-]*\.[a-z]{2,})""")
+    private val NOISE_MAIL_PREFIX_DOT_REGEX = Regex("""^\s*(?:e-?)?mail\.(?=[a-z0-9._\-]+\s+@)""", RegexOption.IGNORE_CASE)
+    private val NOISE_SLD_JP_DOT_REGEX = Regex("""(?<=[a-z0-9])\s*[ ,.]\s*(co|or|ne|ac|go)\s*[ ,.]\s*jp(?![a-z0-9])""", RegexOption.IGNORE_CASE)
+    // 邮箱不含空格，此处空格是 OCR 丢掉的下划线；4 字母下限不可放宽（放宽后退步 6）
+    private val NOISE_LOCAL_SPACE_TO_UNDERSCORE_REGEX = Regex(
+        """(^\s*|[:：]\s*|\bmail\s+)(?!e-?mai|mail\b)([a-z0-9.]*[a-z]{4,}) (?=(?:[a-z]{4,}[a-z0-9.-]*|0\d)\s?@)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val NOISE_DOMAIN_AFTER_AT_CHARS_REGEX = Regex("""[a-z0-9.\- ]+""", RegexOption.IGNORE_CASE)
+    private val NOISE_DOMAIN_EXCLUDED_REGEX = Regex("""www|http|url|tel|fax""", RegexOption.IGNORE_CASE)
+    private val NOISE_COMPACT_DOMAIN_REGEX = Regex(
+        """[a-z0-9-]+(\.[a-z0-9-]+)*\.(co\.jp|or\.jp|ne\.jp|ac\.jp|go\.jp|jp|com|net|org)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val EMAIL_LABEL_NO_BARE_WEB_REGEX = Regex("""^\s*e\s*-?\s*[mn]\s*a\s*i?\s*[l|]?\s*[:：]""", RegexOption.IGNORE_CASE)
+
+    private fun repairContactNoise(s: String): String {
+        var out = NOISE_PAREN_AT_REGEX.replace(s, "@")
+        if (!out.contains('@') && !out.contains('＠')) {
+            out = NOISE_AT_SYMBOL_REGEX.replace(out, "@")
+            if (!out.contains('@') && NOISE_EMAIL_COLON_LABEL_REGEX.containsMatchIn(out)) {
+                out = NOISE_G_AS_AT_REGEX.replaceFirst(out, "@")
+            }
+        }
+        out = NOISE_MAIL_PREFIX_DOT_REGEX.replace(out, "")
+        if (out.contains('@') || out.contains('＠') ||
+            out.contains("www", ignoreCase = true) ||
+            out.contains("http", ignoreCase = true)
+        ) {
+            out = NOISE_SLD_JP_DOT_REGEX.replace(out, ".\$1.jp")
+        }
+        out = NOISE_LOCAL_SPACE_TO_UNDERSCORE_REGEX.replace(out, "\$1\$2_")
+        return out
+    }
+
+    private fun fixOcrHost(host: String): String {
+        val fixed = UrlCorrector.fixHost(host)
+        return fixed.split('.').joinToString(".") { seg ->
+            val hasLetter = seg.any { it.isLetter() }
+            val digits = seg.filter { it.isDigit() }
+            if (hasLetter && digits.length == 1 && digits[0] == '0') {
+                seg.replace('0', 'o')
+            } else {
+                seg
+            }
+        }
+    }
     private fun stitchEmailLine(s: String): String {
         val atIdx = s.indexOfAny(charArrayOf('@', '＠'))
         if (atIdx < 0) return s
@@ -85,7 +135,20 @@ object ContactExtractor {
             return Pair(email, website)
         }
 
+        working = repairContactNoise(working)
         working = stitchEmailLine(working)
+        if (working.count { it == '@' || it == '＠' } == 1 &&
+            !NOISE_DOMAIN_EXCLUDED_REGEX.containsMatchIn(working)
+        ) {
+            val atIdx = working.indexOfAny(charArrayOf('@', '＠'))
+            val afterAt = working.substring(atIdx + 1)
+            if (NOISE_DOMAIN_AFTER_AT_CHARS_REGEX.matches(afterAt) && afterAt.trim().contains(' ')) {
+                val d = afterAt.replace(" ", "")
+                if (NOISE_COMPACT_DOMAIN_REGEX.matches(d)) {
+                    working = working.substring(0, atIdx + 1) + d
+                }
+            }
+        }
 
         // 1. 邮箱提取
         val emailMatches = EMAIL_REGEX.findAll(working).toList()
@@ -98,8 +161,9 @@ object ContactExtractor {
                 cleanedEmail = cleanedEmail.trimStart('|', '｜', '/', '／')
                 val atIdx = cleanedEmail.lastIndexOf('@')
                 if (atIdx >= 0) {
+                    val fixedDomain = fixOcrHost(cleanedEmail.substring(atIdx + 1))
                     cleanedEmail = cleanedEmail.substring(0, atIdx + 1) +
-                        UrlCorrector.fixHost(cleanedEmail.substring(atIdx + 1))
+                        EmailCorrector.IP_SUBDOMAIN_REGEX.replace(fixedDomain, "jp.")
                 }
                 if (email.isEmpty()) {
                     email = cleanedEmail
@@ -132,7 +196,10 @@ object ContactExtractor {
         val webPrefixMatches = WEBSITE_PREFIX_REGEX.findAll(candidateForWeb).toList()
         val webMatches = if (webPrefixMatches.isNotEmpty()) {
             webPrefixMatches
-        } else if (!candidateForWeb.contains("@") && !candidateForWeb.contains("＠")) {
+        } else if (!candidateForWeb.contains("@") &&
+            !candidateForWeb.contains("＠") &&
+            !EMAIL_LABEL_NO_BARE_WEB_REGEX.containsMatchIn(item.norm)
+        ) {
             WEBSITE_DOMAIN_REGEX.findAll(candidateForWeb).toList()
         } else {
             emptyList()
@@ -144,7 +211,7 @@ object ContactExtractor {
                 val schemeEnd = rawWeb.indexOf("://").let { if (it >= 0) it + 3 else 0 }
                 val pathStart = rawWeb.indexOfAny(charArrayOf('/', '?', '#'), schemeEnd).let { if (it >= 0) it else rawWeb.length }
                 val cleanedWeb = rawWeb.substring(0, schemeEnd) +
-                    UrlCorrector.fixHost(rawWeb.substring(schemeEnd, pathStart)) +
+                    fixOcrHost(rawWeb.substring(schemeEnd, pathStart)) +
                     rawWeb.substring(pathStart)
                 // 彻底防止类似 co.jp、com.cn 单独作为网址被收录
                 val isPureSuffix = Regex("""(?i)^(?:co|or|ne|ac|go|ed|lg|gr|com|net|org|gov|edu)\.(?:jp|cn|tw|hk|uk)$""").matches(cleanedWeb)
