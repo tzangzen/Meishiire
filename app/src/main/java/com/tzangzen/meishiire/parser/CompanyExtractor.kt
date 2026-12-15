@@ -17,6 +17,7 @@ object CompanyExtractor {
     private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
     private val COMPANY_DEPT_TRAILING_SUFFIXES = listOf("製作所", "研究所", "事業所")
     private val FALLBACK_ORG_PRIORITY_SUFFIXES = listOf("協会", "事務所", "大学", "研究所", "市", "町", "県")
+    private val GROUP_ROLE_LINE_REGEX = Regex("""(?:グループ|チーム)(?:サブ)?(?:リーダ|マネ|長|専任|主任|統括|担当)""")
 
     fun extract(context: ParsingContext): String {
         val unconsumed = context.getUnconsumedLines()
@@ -34,6 +35,7 @@ object CompanyExtractor {
                 GROUP_DEPT_FUNCTION_WORDS.any { trimmed.contains(it) }
             // 集团词行若是整段职位或存在法人候选时的职能グループ/チーム部门行，不当公司候选
             val isGroup = !isLegal &&
+                !(context.preferredLang == "ja" && GROUP_ROLE_LINE_REGEX.containsMatchIn(text)) &&
                 !isGroupDeptLine &&
                 containsGroupEntityKeyword(text) &&
                 !DeptTitleExtractor.isSingleWholeTitle(text, context.preferredLang)

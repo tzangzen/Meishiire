@@ -7,6 +7,21 @@ data class DeptTitleParseResult(
 
 object DeptTitleExtractor {
 
+    private val KEN_PREFIX = Regex("""^(?:[(（]兼[)）]|兼)\s*""")
+    private val KEN_SUFFIX = Regex("""\s*兼務?$""")
+    private val DEGREE = Regex("""^(?:博士\s*[(（]\s*[^()（）]{1,6}[)）]|[^\s()（）]{1,3}学博士)""")
+    private val DEG_TAIL = Regex("""^(.*[^\s・·･])[\s・·･]*(博士\s*[(（][^()（）]{1,6}[)）]|[エ工理医農薬]学博士)$""")
+    private val EXEC = Regex("""取締役|役員|監査役|理事|会長|社長""")
+    private val GROUP_LEADER_TAIL_REGEX = Regex("""^(?:サブ)?(?:リーダ|マネ)""")
+    private val GROUP_LEADER_TITLE_REGEX = Regex("""(?:グループ|チーム)(?:サブ)?(?:リーダー?|マネージャー?|マネジャー)$""")
+    private val NON_TITLE_DEPT_CHAR_REGEX = Regex("""[部課室](?!長)""")
+    private val JA_COMPOUND_TITLE_SUFFIXES: List<String> by lazy {
+        OrgDictionaries.JA_BASE_TITLE_SUFFIXES + listOf("常務", "専務", "理事")
+    }
+
+    private fun degNorm(t: String) = t.replace("エ学", "工学").replace(Regex("""\s+"""), "")
+    private fun isDeg(t: String) = DEGREE.containsMatchIn(t)
+
     private val EN_HEAD_NOUN_SET: Set<String> by lazy {
         OrgDictionaries.EN_TITLE_HEAD_NOUNS.map { it.lowercase() }.toSet()
     }
@@ -91,7 +106,8 @@ object DeptTitleExtractor {
                 continue
             }
             if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight) &&
-                matchLeadingExactTitleBeforeName(text, context.preferredLang) == null
+                matchLeadingExactTitleBeforeName(text, context.preferredLang) == null &&
+                DEGREE.find(text)?.let { text.length - it.value.length <= 2 } != true
             ) {
                 continue
             }
@@ -125,8 +141,17 @@ object DeptTitleExtractor {
         var department = ""
         val titles = mutableListOf<String>()
 
-        for (tItem in targetItems) {
-            if (tItem.deptPart.isNotEmpty()) {
+        val lastT = targetItems.indexOfLast { it.titleList.any { t -> !isDeg(t) } }
+        for ((k, tItem) in targetItems.withIndex()) {
+            if (context.preferredLang == "ja" &&
+                tItem.deptPart.isNotEmpty() &&
+                k <= lastT &&
+                titles.any { !isDeg(it) } &&
+                (titles.any { EXEC.containsMatchIn(it) } || KEN_PREFIX.containsMatchIn(tItem.deptPart))
+            ) {
+                titles.add(tItem.deptPart)
+                context.recordSource("title", tItem.item.index)
+            } else if (tItem.deptPart.isNotEmpty()) {
                 if (department.isEmpty()) {
                     department = tItem.deptPart
                     context.recordSource("department", tItem.item.index)
@@ -136,7 +161,7 @@ object DeptTitleExtractor {
                 }
             }
             for (t in tItem.titleList) {
-                if (t.isNotEmpty() && !titles.contains(t)) {
+                if (t.isNotEmpty() && (!titles.contains(t) || titles.lastOrNull() == tItem.deptPart)) {
                     titles.add(t)
                     context.recordSource("title", tItem.item.index)
                 }
@@ -229,6 +254,28 @@ object DeptTitleExtractor {
             .trimEnd('、', ',', '|', '｜', '丨', '/', '／', ':', '：')
             .trim()
         if (line.isEmpty()) return null
+        if (preferredLang == "ja") {
+            val m = KEN_PREFIX.find(line)
+            if (m != null) {
+                val rest = line.substring(m.range.last + 1)
+                val q = if (rest.isEmpty()) null else parseDepartmentAndTitlesFromLine(rest, preferredLang)
+                if (q != null && q.second.isNotEmpty()) return Pair("", listOf(line))
+            }
+            val k = KEN_SUFFIX.find(line)
+            if (k != null && k.range.first > 0) {
+                val q = parseDepartmentAndTitlesFromLine(line.substring(0, k.range.first), preferredLang)
+                if (q != null && q.second.isNotEmpty()) {
+                    return Pair(q.first, q.second.dropLast(1) + (q.second.last() + " " + k.value.trim()))
+                }
+            }
+            val d = DEGREE.find(line)
+            if (d != null && line.length - d.value.length <= 2) return Pair("", listOf(degNorm(d.value)))
+            val t = DEG_TAIL.find(line)
+            if (t != null) {
+                val q = parseDepartmentAndTitlesFromLine(t.groupValues[1], preferredLang)
+                if (q != null && q.second.isNotEmpty()) return Pair(q.first, q.second + degNorm(t.groupValues[2]))
+            }
+        }
 
         // 支持管道符、斜杠、顿号、逗号混合切分部门与职务
         if (Regex("""[|｜／/、,]""").containsMatchIn(line)) {
@@ -327,6 +374,13 @@ object DeptTitleExtractor {
             if (splitPos in 1 until tokens.size) {
                 val deptCandidate = tokens.subList(0, splitPos).joinToString(" ")
                 val titleCandidates = tokens.subList(splitPos, tokens.size)
+                if (preferredLang == "ja" &&
+                    isTitleToken(tokens[0], preferredLang) &&
+                    EXEC.containsMatchIn(tokens[0]) &&
+                    isDepartmentPhrase(deptCandidate, preferredLang)
+                ) {
+                    return Pair("", tokens)
+                }
                 if (isDepartmentPhrase(deptCandidate, preferredLang)) {
                     return Pair(deptCandidate, titleCandidates)
                 }
@@ -368,7 +422,11 @@ object DeptTitleExtractor {
                 val idx = clean.indexOf(kw, searchFrom)
                 if (idx < 0) break
                 val splitIdx = idx + kw.length
-                if (splitIdx < clean.length) {
+                if (splitIdx < clean.length &&
+                    !(preferredLang == "ja" &&
+                        (kw == "グループ" || kw == "チーム") &&
+                        GROUP_LEADER_TAIL_REGEX.containsMatchIn(clean.substring(splitIdx)))
+                ) {
                     val isBuBeforeMen = kw == "部" &&
                         (clean[splitIdx] == '门' || clean[splitIdx] == '門')
                     if (!isBuBeforeMen) {
@@ -622,6 +680,15 @@ object DeptTitleExtractor {
         c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '&'
 
     private fun isJaCompoundTitle(clean: String): Boolean {
+        if (clean.length in 3..30 &&
+            GROUP_LEADER_TITLE_REGEX.containsMatchIn(clean) &&
+            !clean.startsWith("兼") &&
+            clean.all { TextNormalizer.isCjkOrKana(it) || it in "ー々・·･&" || it.isLetterOrDigit() } &&
+            !NON_TITLE_DEPT_CHAR_REGEX.containsMatchIn(clean.dropLast(6)) &&
+            !CompanyExtractor.containsLegalEntityKeyword(clean)
+        ) {
+            return true
+        }
         if (clean.length !in 3..20) return false
         if (clean.any { it == '@' || it == ':' || it == '/' }) return false
         val hasDaiPrefix = clean.startsWith('第')
@@ -644,7 +711,7 @@ object DeptTitleExtractor {
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (CJK_DEPT_KEYWORDS.any { clean.endsWith(it) }) return false
         if (clean.endsWith("コンサルタント") && (clean.contains("建設") || clean.contains("総合"))) return false
-        return OrgDictionaries.JA_BASE_TITLE_SUFFIXES.any { suffix ->
+        return JA_COMPOUND_TITLE_SUFFIXES.any { suffix ->
             clean.endsWith(suffix) && clean.length > suffix.length
         }
     }
@@ -652,6 +719,7 @@ object DeptTitleExtractor {
     fun isSingleWholeTitle(text: String, preferredLang: String = "ja"): Boolean {
         val clean = text.trim()
         if (isExactKeywordTitle(clean)) return true
+        if (preferredLang == "ja" && clean == "技師長") return true
         if (preferredLang == "ja" && isJaCompoundTitle(clean)) return true
         if (isEnglishLang(preferredLang) && isEnglishTitlePhrase(clean, strictModifiers = false)) {
             return true
