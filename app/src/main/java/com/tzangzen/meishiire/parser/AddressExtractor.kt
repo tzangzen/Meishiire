@@ -13,6 +13,7 @@ object AddressExtractor {
     )
 
     private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
+    private val POSTAL_T_PREFIX_REGEX = Regex("""(?<![A-Za-z0-9])T\s?(\d{3}-?\d{4})(?![\d\-])""")
 
     private val POSTAL_TAIL_REGEX = Regex(
         """\b(?:[A-Z]{2}\s+\d{5}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]\d[A-Z]\s?\d[A-Z]\d|[A-Za-z]+\s+\d{5,6})(?:,\s*[A-Za-z][A-Za-z\s]*)?$"""
@@ -95,7 +96,7 @@ object AddressExtractor {
             }
         }
 
-        return chosenBlock.text
+        return chosenBlock.text.replace(POSTAL_T_PREFIX_REGEX, "〒\$1")
     }
 
     fun isAddressStartLine(line: String): Boolean {

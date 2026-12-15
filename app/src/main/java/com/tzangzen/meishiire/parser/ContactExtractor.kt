@@ -96,6 +96,11 @@ object ContactExtractor {
                 cleanedEmail = cleanedEmail.trimStart('|', '｜', '/', '／', '(', '（', ':', '：', '*', '#')
                 cleanedEmail = cleanedEmail.trimEnd('.', ',', ';', ':', '：', ')', '）', ']')
                 cleanedEmail = cleanedEmail.trimStart('|', '｜', '/', '／')
+                val atIdx = cleanedEmail.lastIndexOf('@')
+                if (atIdx >= 0) {
+                    cleanedEmail = cleanedEmail.substring(0, atIdx + 1) +
+                        UrlCorrector.fixHost(cleanedEmail.substring(atIdx + 1))
+                }
                 if (email.isEmpty()) {
                     email = cleanedEmail
                     context.recordSource("email", item.index)

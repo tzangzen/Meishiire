@@ -122,7 +122,7 @@ class RB1TBatchATest {
     fun testA7PostalTOcrAndInvoiceExclusion() {
         assertTrue(AddressExtractor.isAddressStartLine("T660-0082 兵庫県尼崎市テスト1-2-3"))
         assertEquals(
-            "T660-0082 兵庫県尼崎市テスト1-2-3",
+            "〒660-0082 兵庫県尼崎市テスト1-2-3",
             AddressExtractor.extract(createContext("ja", "T660-0082 兵庫県尼崎市テスト1-2-3"))
         )
         assertFalse(AddressExtractor.isAddressStartLine("T1234567890123"))
