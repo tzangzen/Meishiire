@@ -68,12 +68,22 @@ object DeptTitleExtractor {
         val isLatinOnly: Boolean
     )
 
+    private val SPACED_SINGLE_CHAR_LINE_REGEX = Regex("""^\S(?:\s+\S)+$""")
+    private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
+
+    private fun normalizeSpacedTitleLine(line: String): String {
+        val trimmed = line.trim()
+        if (!SPACED_SINGLE_CHAR_LINE_REGEX.matches(trimmed)) return line
+        val collapsed = trimmed.replace(Regex("""\s+"""), "")
+        return if (isExactKeywordTitle(collapsed)) collapsed else line
+    }
+
     fun extract(context: ParsingContext): DeptTitleParseResult {
         val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
         val extractedList = mutableListOf<ExtractedDeptTitleItem>()
 
         for (item in context.getUnconsumedLines()) {
-            val text = item.norm
+            val text = normalizeSpacedTitleLine(item.norm)
             if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight)) {
                 continue
             }
@@ -550,6 +560,7 @@ object DeptTitleExtractor {
         if (!clean.all { TextNormalizer.isCjkOrKana(it) || it == 'ー' || it == '々' }) return false
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (CJK_DEPT_KEYWORDS.any { clean.endsWith(it) }) return false
+        if (clean.endsWith("コンサルタント") && (clean.contains("建設") || clean.contains("総合"))) return false
         return OrgDictionaries.JA_BASE_TITLE_SUFFIXES.any { suffix ->
             clean.endsWith(suffix) && clean.length > suffix.length
         }
@@ -603,7 +614,7 @@ object DeptTitleExtractor {
     private val ZH_DEPT_ALNUM_SUFFIX_REGEX = Regex("""^(.*\p{IsHan})[A-Za-z0-9]{1,2}$""")
 
     fun isDepartmentPhrase(text: String, preferredLang: String = "ja"): Boolean {
-        val clean = text.trim()
+        val clean = text.trim().replace(TRAILING_PARENS_REGEX, "").trim()
         if (clean.isEmpty() || clean.length > 35) return false
         if (isSingleWholeTitle(clean, preferredLang)) return false
         for (kw in OrgDictionaries.DEPARTMENT_KEYWORDS) {
@@ -611,6 +622,17 @@ object DeptTitleExtractor {
                 if (Regex("""(?i)\b${Regex.escape(kw)}\b""").containsMatchIn(clean)) return true
             } else {
                 if (clean.endsWith(kw) || clean.contains("${kw} ") || clean == kw) return true
+            }
+        }
+        if (preferredLang == "ja") {
+            val prevIdx = when {
+                clean.endsWith("Gr") && clean.length >= 3 -> clean.length - 3
+                clean.endsWith("G") && clean.length >= 2 -> clean.length - 2
+                else -> -1
+            }
+            if (prevIdx >= 0) {
+                val prev = clean[prevIdx]
+                if (TextNormalizer.isCjkOrKana(prev) || prev == 'ー' || prev == '々') return true
             }
         }
         if (isChineseLang(preferredLang)) {

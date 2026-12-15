@@ -12,7 +12,7 @@ object AddressExtractor {
         "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     )
 
-    private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-]))""")
+    private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
 
     private val POSTAL_TAIL_REGEX = Regex(
         """\b(?:[A-Z]{2}\s+\d{5}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]\d[A-Z]\s?\d[A-Z]\d|[A-Za-z]+\s+\d{5,6})(?:,\s*[A-Za-z][A-Za-z\s]*)?$"""

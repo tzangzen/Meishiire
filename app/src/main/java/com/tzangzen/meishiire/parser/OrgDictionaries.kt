@@ -77,7 +77,7 @@ object OrgDictionaries {
         "President & CEO", "President and CEO", "Co-Founder", "Founder", "President", "Partner", "Senior Partner", "Managing Partner",
         "Principal Engineer", "Senior Engineer", "Software Engineer", "Sales Engineer", "System Engineer", "Systems Engineer", "Chief Engineer", "Engineer",
         "Senior Consultant", "Principal Consultant", "Consultant", "Senior Advisor", "Advisor", "Specialist", "Coordinator", "Supervisor", "Representative", "Associate", "Analyst", "Architect", "Researcher", "Fellow",
-        "CEO", "COO", "CFO", "CTO", "CIO", "CMO", "CSO", "EVP", "SVP", "VP", "GM",
+        "CEO", "COO", "CFO", "CTO", "CIO", "CMO", "CSO", "EVP", "SVP", "VP", "GM", "GL",
 
         // 中文（简/繁）职衔
         "董事长", "副董事长", "总经理", "副总经理", "执行董事", "董事", "监事",

@@ -11,7 +11,7 @@ object PhoneExtractor {
 
     private val JP_POSTAL_EXPLICIT = Regex("""〒\s*\d{3}-\d{4}""")
     private val T_INVOICE_REGEX = Regex("""(?i)\bT\d{13}\b""")
-    private val ISO_NUMBER_REGEX = Regex("""(?i)\bISO\s*\d{4,5}\b""")
+    private val ISO_NUMBER_REGEX = Regex("""(?i)\bISO\s*\d{4,5}(?::?\d{4})?""")
     private val EXT_REGEX = Regex("""(?i)[(（]?\s*(?:内線|内线|Ext\.?|Extension)\s*[:：.]?\s*(\d{1,6})\s*[)）]?""")
 
     // 匹配有效电话号码候选，支持带括号区号/局号如 03 (0000) 0006、(03) 0000-0006、+86-21-... 等
@@ -57,7 +57,7 @@ object PhoneExtractor {
                 }
 
                 val segLabel = detectPhoneSegmentLabel(workingSeg) ?: pendingPhoneLabel
-                val numbers = extractPhoneNumbersFromSegment(workingSeg)
+                val numbers = extractPhoneNumbersFromSegment(workingSeg, segLabel != null)
 
                 if (numbers.isNotEmpty()) {
                     lineHadPhone = true
@@ -140,7 +140,7 @@ object PhoneExtractor {
         // 先按管道符拆分，再按显式标签拆分
         val pipeParts = line.split(Regex("""[|｜]""")).map { it.trim() }.filter { it.isNotEmpty() }
         val splitRegex = Regex(
-            """\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)\b|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:\b|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?|[TDMF]\s*[:：.]?\s*\+?\d)""",
+            """\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)\b|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:\b|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?|[TDMF]\s*[:：.]?\s*\+?\d)|(?<=[0-9)）代他/])\s*(?=(?:FAX|Fax|fax|ファックス|ファクス))|(?<=[(（](?:携帯|代表|直通|代)[)）])\s*(?=\+?\d)""",
             RegexOption.IGNORE_CASE
         )
         val parts = pipeParts.flatMap { it.split(splitRegex) }.map { it.trim() }.filter { it.isNotEmpty() }
@@ -166,23 +166,32 @@ object PhoneExtractor {
 
     private fun detectPhoneSegmentLabel(text: String): LabelCategory? {
         if (text.contains("フリーダイヤル") || text.contains("Toll Free", ignoreCase = true)) return LabelCategory.TOLL_FREE
-        if (Regex("""(?i)\b(?:FAX|F)\b|ファックス|ファクス|传真|傳真""").containsMatchIn(text)) return LabelCategory.FAX
+        if (Regex("""(?i)\b(?:FAX(?=\b|\d)|F\b)|ファックス|ファクス|传真|傳真""").containsMatchIn(text)) return LabelCategory.FAX
         if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
         if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
-        if (Regex("""(?i)\b(?:TEL|Main|Office)\b|代表電話|代表|電話|电话|(?:^|[\s:：(（])T\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MAIN
+        if (Regex("""(?i)\b(?:TEL|Main|Office)\b|代表電話|代表|電話|电话|(?:^|[\s:：(（])T(?!\s?\d{3}-?\d{4}(?![\d\-])|\d{13}\b)\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MAIN
         return null
     }
 
-    fun extractPhoneNumbersFromSegment(seg: String): List<String> {
+    fun extractPhoneNumbersFromSegment(
+        seg: String,
+        hasLabel: Boolean = detectPhoneSegmentLabel(seg) != null
+    ): List<String> {
         val preprocessed = seg.replace(Regex("""(?<=\+\d{1,4})\s*\([0O]\)\s*"""), "-")
         val cleaned = preprocessed.replace(T_INVOICE_REGEX, " ")
             .replace(ISO_NUMBER_REGEX, " ")
             .replace(JP_POSTAL_EXPLICIT, " ")
+            .replace(Regex("""(?<=\d-)\s+(?=\d)|(?<=\d)\s+(?=-\d)"""), "")
+            .replace(Regex("""(?<=\d)\s+(?=\d(?!\d))|(?<=(?<!\d)\d)\s+(?=\d)"""), "")
+            .replace(Regex("""(?<=-\d{2})\s+(?=\d{2}(?!\d))"""), "")
 
         val list = mutableListOf<String>()
         for (m in PHONE_TOKEN_REGEX.findAll(cleaned)) {
             val cand = m.value.trim()
             val digitsOnly = cand.filter { it.isDigit() }
+            if (!hasLabel && !cand.startsWith("0") && !cand.startsWith("+") && digitsOnly.length <= 8) {
+                continue
+            }
             if (cand.contains('.')) {
                 if (!cand.startsWith("+") && !cand.startsWith("0")) continue
                 if (cand.startsWith("0") && !cand.startsWith("+")) {

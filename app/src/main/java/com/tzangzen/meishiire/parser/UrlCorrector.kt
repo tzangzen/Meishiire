@@ -19,6 +19,7 @@ object UrlCorrector {
     )
 
     private val SLD_JP_REGEX = Regex("""(?i)\.(co|or|ne|ac|ad|ed|go|gr|lg)(jp)$""")
+    private val SLD_JP_OCR_REGEX = Regex("""(?i)\.(co|or|ne|ac|go)\.?(ip|j)$""")
     private val BARE_JP_END_REGEX = Regex("""(?i)\.([a-z]{2}|com)$""")
     private val MISSING_DOT_JP_REGEX = Regex("""(?i)(?<=[a-z0-9\-])(?<!\.)(jp)$""")
     private val MISSING_DOT_WWW_REGEX = Regex("""(?i)^(www)(?=[a-z])""")
@@ -28,6 +29,7 @@ object UrlCorrector {
     internal fun fixHost(host: String): String {
         var h = host.replace(',', '.')
         h = SLD_JP_REGEX.replace(h, ".$1.$2")
+        h = SLD_JP_OCR_REGEX.replace(h, ".$1.jp")
         if (!BARE_JP_END_REGEX.containsMatchIn(h)) {
             h = MISSING_DOT_JP_REGEX.replace(h, ".$1")
         }

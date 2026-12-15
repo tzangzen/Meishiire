@@ -8,12 +8,21 @@ data class ContactParseResult(
 object ContactExtractor {
     // 允许 @ 前后存在空格，纯 ASCII 字符集，显式断言边界避免吞入中文或前缀
     private val EMAIL_REGEX = Regex("""(?i)(?<![a-zA-Z0-9._%+-])[a-zA-Z0-9._%+-]+\s*[@＠]\s*[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?![a-zA-Z0-9-])""")
-    private val EMAIL_LABEL_REGEX = Regex("""(?i)(?<![a-zA-Z0-9._%+@＠-])(?:e-?mail|mail|e)\s*[.:：]""")
+    private val EMAIL_LABEL_REGEX = Regex(
+        """(?i)(?:(?<![a-zA-Z0-9._%+@＠-])(?:(?:e\s*-?\s*[mn]\s*a\s*i\s*[l|]|mail)(?:\s*[:：]|\s*\.\s+|\s+)|e(?:\s*[:：]|\s*\.\s+))|^\s*e-?mail(?=[a-zA-Z0-9_-]))"""
+    )
     private val EMAIL_STITCH_REGEX = Regex("""(?<=[a-zA-Z0-9])\s*([._-])\s*(?=[a-zA-Z0-9])""")
     private fun stitchEmailLine(s: String): String {
-        if (!s.contains('@') && !s.contains('＠')) return s
-        val cut = EMAIL_LABEL_REGEX.find(s)?.range?.last?.plus(1) ?: 0
-        return s.substring(0, cut) + s.substring(cut).replace(EMAIL_STITCH_REGEX, "\$1")
+        val atIdx = s.indexOfAny(charArrayOf('@', '＠'))
+        if (atIdx < 0) return s
+        val labelMatch = EMAIL_LABEL_REGEX.find(s.substring(0, atIdx)) ?: return s.replace(EMAIL_STITCH_REGEX, "\$1")
+        val prefix = s.substring(0, labelMatch.range.first)
+        val afterLabel = s.substring(labelMatch.range.last + 1)
+        val newAtIdx = afterLabel.indexOfAny(charArrayOf('@', '＠'))
+        val localPart = afterLabel.substring(0, newAtIdx).replace(Regex("""\s+"""), "")
+        val domainPart = afterLabel.substring(newAtIdx).replace(EMAIL_STITCH_REGEX, "\$1")
+        val sep = if (prefix.isNotEmpty() && !prefix.last().isWhitespace()) " " else ""
+        return prefix + sep + localPart + domainPart
     }
     private val SOCIAL_HANDLE_REGEX = Regex("""(?<![a-zA-Z0-9._%+-])@[a-zA-Z0-9_]{2,}""")
     private val WEBSITE_PREFIX_REGEX = Regex("""(?i)\b(?:https?://|www\.)[a-zA-Z0-9.-]+(?:\.[a-zA-Z]{2,})+(?:/[^\s]*)?""")
@@ -65,6 +74,9 @@ object ContactExtractor {
         var email = currentEmail
         var website = currentWebsite
         var working = item.norm
+        if (working.contains('®')) {
+            working = working.replace('®', '@')
+        }
         var matchedSomething = false
 
         // 丢弃 LINE ID
@@ -123,7 +135,12 @@ object ContactExtractor {
 
         if (webMatches.isNotEmpty()) {
             for (m in webMatches) {
-                val cleanedWeb = m.value.trimEnd('.', ',', ';', ')', ']')
+                val rawWeb = m.value.trimEnd('.', ',', ';', ')', ']')
+                val schemeEnd = rawWeb.indexOf("://").let { if (it >= 0) it + 3 else 0 }
+                val pathStart = rawWeb.indexOfAny(charArrayOf('/', '?', '#'), schemeEnd).let { if (it >= 0) it else rawWeb.length }
+                val cleanedWeb = rawWeb.substring(0, schemeEnd) +
+                    UrlCorrector.fixHost(rawWeb.substring(schemeEnd, pathStart)) +
+                    rawWeb.substring(pathStart)
                 // 彻底防止类似 co.jp、com.cn 单独作为网址被收录
                 val isPureSuffix = Regex("""(?i)^(?:co|or|ne|ac|go|ed|lg|gr|com|net|org|gov|edu)\.(?:jp|cn|tw|hk|uk)$""").matches(cleanedWeb)
                 if (isPureSuffix) {
