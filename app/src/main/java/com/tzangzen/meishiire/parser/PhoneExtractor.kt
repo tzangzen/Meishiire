@@ -82,7 +82,8 @@ object PhoneExtractor {
 
             // 1. 独立单标签行检查
             val standaloneLabel = matchStandalonePhoneLabel(line)
-            if (standaloneLabel != null) {
+            val nextHasDigit = context.allLines.firstOrNull { it.index > item.index }?.norm?.any { it.isDigit() } == true
+            if (standaloneLabel != null && !(line.trim() == "代表" && !nextHasDigit)) {
                 if (item.index !in pairedLabels) pendingPhoneLabel = standaloneLabel
                 context.markConsumed(item.index)
                 continue

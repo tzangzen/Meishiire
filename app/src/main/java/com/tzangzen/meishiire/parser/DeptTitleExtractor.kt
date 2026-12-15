@@ -15,6 +15,8 @@ object DeptTitleExtractor {
     private val GROUP_LEADER_TAIL_REGEX = Regex("""^(?:サブ)?(?:リーダ|マネ)""")
     private val GROUP_LEADER_TITLE_REGEX = Regex("""(?:グループ|チーム)(?:サブ)?(?:リーダー?|マネージャー?|マネジャー)$""")
     private val NON_TITLE_DEPT_CHAR_REGEX = Regex("""[部課室](?!長)""")
+    private val JA_COMPOUND_NUM_DEPT_REGEX = Regex("""[0-9](?:課|部|室|係)(?!長)""")
+    private val JA_COMPOUND_DEPT_DIGIT_REGEX = Regex("""(?:部|課|室|係)[0-9]""")
     private val JA_COMPOUND_TITLE_SUFFIXES: List<String> by lazy {
         OrgDictionaries.JA_BASE_TITLE_SUFFIXES + listOf("常務", "専務", "理事")
     }
@@ -358,6 +360,14 @@ object DeptTitleExtractor {
         }
 
         if (isExactKeywordTitle(line)) {
+            return Pair("", listOf(line))
+        }
+
+        val parenCore = line.replace(TRAILING_PARENS_REGEX, "").trim()
+        if (parenCore != line.trim() && !parenCore.endsWith("士") &&
+            !(parenCore.endsWith("コンサルタント") && !isExactKeywordTitle(parenCore)) &&
+            isTitleToken(parenCore, preferredLang)
+        ) {
             return Pair("", listOf(line))
         }
 
@@ -705,11 +715,13 @@ object DeptTitleExtractor {
             return false
         }
         for (i in idx until clean.length) {
-            if (!isJaBodyChar(clean[i])) return false
+            if (!isJaBodyChar(clean[i]) && !isJaLeadPrefixChar(clean[i])) return false
         }
         if (clean.none { TextNormalizer.isCjkOrKana(it) }) return false
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (CJK_DEPT_KEYWORDS.any { clean.endsWith(it) }) return false
+        if (JA_COMPOUND_NUM_DEPT_REGEX.containsMatchIn(clean)) return false
+        if (JA_COMPOUND_DEPT_DIGIT_REGEX.containsMatchIn(clean)) return false
         if (clean.endsWith("コンサルタント") && (clean.contains("建設") || clean.contains("総合"))) return false
         return JA_COMPOUND_TITLE_SUFFIXES.any { suffix ->
             clean.endsWith(suffix) && clean.length > suffix.length
