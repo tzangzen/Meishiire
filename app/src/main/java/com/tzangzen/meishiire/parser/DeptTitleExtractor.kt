@@ -84,7 +84,9 @@ object DeptTitleExtractor {
 
         for (item in context.getUnconsumedLines()) {
             val text = normalizeSpacedTitleLine(item.norm)
-            if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight)) {
+            if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight) &&
+                matchLeadingExactTitleBeforeName(text, context.preferredLang) == null
+            ) {
                 continue
             }
 
@@ -322,6 +324,10 @@ object DeptTitleExtractor {
                     return Pair(deptCandidate, titleCandidates)
                 }
             }
+            val leadingTitle = matchLeadingExactTitleBeforeName(line, preferredLang)
+            if (leadingTitle != null) {
+                return Pair("", listOf(leadingTitle))
+            }
         }
 
         val cjkSplit = splitCjkDeptAndTitle(line, preferredLang)
@@ -461,6 +467,23 @@ object DeptTitleExtractor {
         return null
     }
 
+    private fun matchLeadingExactTitleBeforeName(line: String, preferredLang: String): String? {
+        if (isEnglishLang(preferredLang)) return null
+        val tokens = line.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        if (tokens.size < 2 || !isExactKeywordTitle(tokens[0])) return null
+        val rest = tokens.subList(1, tokens.size).joinToString(" ")
+        val restCompact = rest.replace(" ", "")
+        return if (restCompact.length in 2..4 &&
+            restCompact.all { TextNormalizer.isHan(it) || it == '々' } &&
+            !isDepartmentPhrase(rest, preferredLang) &&
+            !isTitleToken(rest, preferredLang)
+        ) {
+            tokens[0]
+        } else {
+            null
+        }
+    }
+
     private fun isExactKeywordTitle(clean: String): Boolean {
         return OrgDictionaries.TITLE_KEYWORDS.any { kw ->
             if (kw.all { it.code < 128 }) {
@@ -555,9 +578,32 @@ object DeptTitleExtractor {
         return OrgDictionaries.ZH_TITLE_SUFFIXES.any { clean.endsWith(it) }
     }
 
+    private fun isJaBodyChar(c: Char): Boolean =
+        TextNormalizer.isCjkOrKana(c) || c == 'ー' || c == '々'
+
+    private fun isJaLeadPrefixChar(c: Char): Boolean =
+        c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '&'
+
     private fun isJaCompoundTitle(clean: String): Boolean {
-        if (clean.length !in 3..16) return false
-        if (!clean.all { TextNormalizer.isCjkOrKana(it) || it == 'ー' || it == '々' }) return false
+        if (clean.length !in 3..20) return false
+        if (clean.any { it == '@' || it == ':' || it == '/' }) return false
+        val hasDaiPrefix = clean.startsWith('第')
+        var idx = if (hasDaiPrefix) 1 else 0
+        val asciiStart = idx
+        while (idx < clean.length && isJaLeadPrefixChar(clean[idx])) {
+            idx++
+        }
+        if (idx >= clean.length) return false
+        // 无“第”前导的纯数字/符号前缀（如 splitCjkDeptAndTitle 切出的 "1課長"）不视作复合职位
+        if (!hasDaiPrefix && idx > asciiStart &&
+            (asciiStart until idx).none { clean[it] in 'A'..'Z' || clean[it] in 'a'..'z' }
+        ) {
+            return false
+        }
+        for (i in idx until clean.length) {
+            if (!isJaBodyChar(clean[i])) return false
+        }
+        if (clean.none { TextNormalizer.isCjkOrKana(it) }) return false
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (CJK_DEPT_KEYWORDS.any { clean.endsWith(it) }) return false
         if (clean.endsWith("コンサルタント") && (clean.contains("建設") || clean.contains("総合"))) return false

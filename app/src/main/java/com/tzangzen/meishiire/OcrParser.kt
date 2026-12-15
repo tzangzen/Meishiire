@@ -95,8 +95,10 @@ object OcrParser {
         // 6. 姓名与读音 (NameExtractor)
         val nameResult = NameExtractor.extract(context, company)
         val fallbackCompany = company.ifEmpty { CompanyExtractor.fallback(context) }
+        val (splitCompany, splitDepartment) =
+            CompanyExtractor.splitDepartmentFromCompany(fallbackCompany, deptTitleResult.department, preferredLang)
         val (finalCompany, finalDepartment) =
-            CompanyExtractor.backfillFromDepartment(context, fallbackCompany, deptTitleResult.department)
+            CompanyExtractor.backfillFromDepartment(context, splitCompany, splitDepartment)
 
         return context.buildResult(
             lastName = nameResult.lastName,

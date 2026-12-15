@@ -8,13 +8,33 @@ object CompanyExtractor {
         val isLatinOnly: Boolean
     )
 
+    private val GROUP_DEPT_FUNCTION_WORDS = listOf(
+        "部", "課", "室", "設計", "開発", "人事", "総務", "営業", "管理", "品質",
+        "保証", "生産", "企画", "調達", "推進", "支援", "評価", "制御", "システム", "技術"
+    )
+    private val COMPANY_DEPT_SPLIT_REGEX = Regex("""^(.+?(?:株式会社|有限会社|合同会社))\s+(.+)$""")
+    private val COMPANY_LEGAL_SUFFIX_REGEX = Regex("""(?:株式会社|有限会社|合同会社)$""")
+    private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
+    private val COMPANY_DEPT_TRAILING_SUFFIXES = listOf("製作所", "研究所", "事業所")
+    private val FALLBACK_ORG_PRIORITY_SUFFIXES = listOf("協会", "事務所", "大学", "研究所", "市", "町", "県")
+
     fun extract(context: ParsingContext): String {
+        val unconsumed = context.getUnconsumedLines()
+        val hasLegalCandidate = unconsumed.any {
+            val t = it.norm
+            containsLegalEntityKeyword(t) && !t.trim().endsWith("会社内")
+        }
         val candidates = mutableListOf<Candidate>()
-        for (item in context.getUnconsumedLines()) {
+        for (item in unconsumed) {
             val text = item.norm
-            val isLegal = containsLegalEntityKeyword(text)
-            // 集团词行若是整段职位，不当公司候选
+            val trimmed = text.trim()
+            val isLegal = containsLegalEntityKeyword(text) && !trimmed.endsWith("会社内")
+            val isGroupDeptLine = hasLegalCandidate &&
+                (trimmed.endsWith("グループ") || trimmed.endsWith("チーム")) &&
+                GROUP_DEPT_FUNCTION_WORDS.any { trimmed.contains(it) }
+            // 集团词行若是整段职位或存在法人候选时的职能グループ/チーム部门行，不当公司候选
             val isGroup = !isLegal &&
+                !isGroupDeptLine &&
                 containsGroupEntityKeyword(text) &&
                 !DeptTitleExtractor.isSingleWholeTitle(text, context.preferredLang)
             if (isLegal || isGroup) {
@@ -101,6 +121,27 @@ object CompanyExtractor {
         return Pair(chosen.value.first, restDept)
     }
 
+    fun splitDepartmentFromCompany(
+        company: String,
+        department: String,
+        preferredLang: String
+    ): Pair<String, String> {
+        val keep = Pair(company, department)
+        if (department.isNotEmpty() || company.isEmpty()) return keep
+        val match = COMPANY_DEPT_SPLIT_REGEX.matchEntire(company.trim()) ?: return keep
+        val companyPart = match.groupValues[1].trim()
+        val prefixBeforeLegal = companyPart.replace(COMPANY_LEGAL_SUFFIX_REGEX, "").trim()
+        val letterCount = prefixBeforeLegal.count {
+            TextNormalizer.isCjkOrKana(it) || it in 'A'..'Z' || it in 'a'..'z'
+        }
+        if (letterCount < 2 || prefixBeforeLegal.all { it.isDigit() }) return keep
+        val deptPart = match.groupValues[2].trim()
+        val strippedDept = deptPart.replace(TRAILING_PARENS_REGEX, "").trim()
+        val isDept = DeptTitleExtractor.isDepartmentPhrase(deptPart, preferredLang) ||
+            COMPANY_DEPT_TRAILING_SUFFIXES.any { strippedDept.endsWith(it) }
+        return if (isDept) Pair(companyPart, deptPart) else keep
+    }
+
     /**
      * 当无法通过法人后缀或集团词提取公司名时，在所有其他字段提取完成后兜底选择公司名行。
      */
@@ -111,7 +152,11 @@ object CompanyExtractor {
         if (candidates.isEmpty()) return ""
 
         val chosen = candidates.sortedWith(
-            compareByDescending<IndexedLine> { it.height }
+            compareByDescending<IndexedLine> { line ->
+                val t = line.norm.trim()
+                FALLBACK_ORG_PRIORITY_SUFFIXES.any { t.endsWith(it) }
+            }
+                .thenByDescending { it.height }
                 .thenBy { if (it.height > 0) it.top else Int.MAX_VALUE }
                 .thenBy { it.index }
         ).first()
@@ -139,9 +184,12 @@ object CompanyExtractor {
         if (text.all { it.code < 128 } && text.split(Regex("""\s+""")).count { it.isNotEmpty() } > 5) {
             return false
         }
+        val hasPriorityOrgSuffix = FALLBACK_ORG_PRIORITY_SUFFIXES.any {
+            text.endsWith(it) && text.length > it.length
+        }
         if (DeptTitleExtractor.isSingleWholeTitle(text, preferredLang) ||
             DeptTitleExtractor.isSingleWholeTitle(text, "en") ||
-            DeptTitleExtractor.isDepartmentPhrase(text, "en")
+            (!hasPriorityOrgSuffix && DeptTitleExtractor.isDepartmentPhrase(text, "en"))
         ) {
             return false
         }
