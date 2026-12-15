@@ -84,6 +84,12 @@ object DeptTitleExtractor {
 
         for (item in context.getUnconsumedLines()) {
             val text = normalizeSpacedTitleLine(item.norm)
+            val lead = splitLeadingTitleFromName(text, context.preferredLang)
+            if (lead != null) {
+                context.nameRemainder[item.index] = lead.second
+                extractedList.add(ExtractedDeptTitleItem(item, "", listOf(lead.first), false))
+                continue
+            }
             if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight) &&
                 matchLeadingExactTitleBeforeName(text, context.preferredLang) == null
             ) {
@@ -139,6 +145,7 @@ object DeptTitleExtractor {
 
         // 所有命中部门/头衔的行均标记为已消费
         for (e in extractedList) {
+            if (e.item.index in context.nameRemainder) continue
             context.markConsumed(e.item.index)
         }
 
@@ -465,6 +472,36 @@ object DeptTitleExtractor {
         }
 
         return null
+    }
+
+    private fun isHanName(s: String) = s.isNotEmpty() && s.all { TextNormalizer.isHan(it) || it == '々' || it == 'ヶ' }
+
+    /**
+     * 行首职位＋姓名：“部長 〈姓〉〈名〉”或无空格粘连的“部長〈姓〉”。
+     * 返回 (职位, 留给姓名的剩余文字)；剩余须为 1–5 个汉字（最多 3 段），且不是职位／部门。
+     * 粘连形态另要求剩余以词典姓氏开头。
+     */
+    internal fun splitLeadingTitleFromName(line: String, preferredLang: String): Pair<String, String>? {
+        if (preferredLang != "ja") return null
+        val tokens = line.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        fun restOk(rest: List<String>): Boolean {
+            val c = rest.joinToString("")
+            return rest.size in 1..3 && c.length in 1..5 && rest.all { isHanName(it) } &&
+                !isTitleToken(c, preferredLang) && !isDepartmentPhrase(rest.joinToString(" "), preferredLang)
+        }
+        if (tokens.size >= 2 && isTitleToken(tokens[0], preferredLang) && restOk(tokens.drop(1)) &&
+            tokens.drop(1).joinToString("").length >= 2) {
+            return tokens[0] to tokens.drop(1).joinToString(" ")
+        }
+        val head = tokens.firstOrNull() ?: return null
+        val kw = OrgDictionaries.TITLE_KEYWORDS
+            .filter { it.length >= 2 && it.any { c -> c.code >= 128 } && head.startsWith(it) && head.length > it.length }
+            .maxByOrNull { it.length } ?: return null
+        val rest = listOf(head.substring(kw.length)) + tokens.drop(1)
+        if (!restOk(rest)) return null
+        val r0 = rest[0]
+        if ((1..minOf(3, r0.length)).none { NameExtractor.JA_SURNAMES.contains(r0.substring(0, it)) }) return null
+        return kw to rest.joinToString(" ")
     }
 
     private fun matchLeadingExactTitleBeforeName(line: String, preferredLang: String): String? {

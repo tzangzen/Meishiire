@@ -44,7 +44,7 @@ object NameExtractor {
     )
 
     fun extract(context: ParsingContext, company: String = ""): NameParseResult {
-        val unconsumed = context.getUnconsumedLines()
+        val unconsumed = context.getUnconsumedLines().map { context.nameView(it) }
         if (unconsumed.isEmpty()) return NameParseResult()
 
         val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
@@ -61,34 +61,12 @@ object NameExtractor {
         var rawKana = ""
         var nameText = nameItem.norm
 
-        // 处理大字间距导致的同行单字拆分合并（如 "朱" 与 "瑛"）
-        // 严格限制垂直对齐与字高相近度，水平间距不得超过 2.5 倍字高，防止版面散落单字被误合并
-        val cleanFirst = nameText.trim()
-        if (cleanFirst.length == 1 && (TextNormalizer.isHan(cleanFirst[0]) || cleanFirst[0].code in 0x4E00..0x9FFF)) {
-            val partnerCandidate = unconsumed.filter { it.index != nameItem.index }.firstOrNull { other ->
-                val otherText = other.norm.trim()
-                if (otherText.length == 1 && (TextNormalizer.isHan(otherText[0]) || otherText[0].code in 0x4E00..0x9FFF)) {
-                    val heightRatio = if (nameItem.height > 0) Math.abs(other.height - nameItem.height).toDouble() / nameItem.height else 1.0
-                    val vCenterDiff = Math.abs((other.top + other.bottom) / 2 - (nameItem.top + nameItem.bottom) / 2)
-                    val maxAllowedVCenterDiff = (nameItem.height * 0.4).toInt()
-                    val isHorizontalAligned = vCenterDiff <= maxAllowedVCenterDiff && heightRatio <= 0.25
-                    val isNearRight = other.left >= nameItem.left && (other.left - nameItem.right) <= (nameItem.height * 2.5)
-                    val isNearLeft = other.left < nameItem.left && (nameItem.left - other.right) <= (nameItem.height * 2.5)
-                    isHorizontalAligned && (isNearRight || isNearLeft)
-                } else {
-                    false
-                }
-            }
-            if (partnerCandidate != null) {
-                if (partnerCandidate.left > nameItem.left) {
-                    nameText = "$cleanFirst ${partnerCandidate.norm.trim()}"
-                } else {
-                    nameText = "${partnerCandidate.norm.trim()} $cleanFirst"
-                }
-                context.recordSource("name", partnerCandidate.index)
-                context.markConsumed(partnerCandidate.index)
-            }
+        val mergedPieces = mergeSameRowPieces(nameItem, unconsumed, context)
+        for (m in mergedPieces) if (m.index != nameItem.index) {
+            context.recordSource("name", m.index)
+            context.markConsumed(m.index)
         }
+        if (mergedPieces.size > 1) nameText = joinPieces(mergedPieces)
 
         // 读音提取（仅在日文优先时提取）
 
@@ -137,7 +115,7 @@ object NameExtractor {
         }
 
         val splitOutcome = splitPersonNameWithAllEvidence(
-            nameItem = nameItem,
+            nameItem = if (mergedPieces.size > 1) nameItem.copy(charBoxes = null) else nameItem,
             text = nameText,
             lastNameKana = lastNameKana,
             firstNameKana = firstNameKana,
@@ -151,6 +129,46 @@ object NameExtractor {
             firstNameKana = firstNameKana,
             nameConfidence = splitOutcome.confidence
         )
+    }
+
+    // 同排拆片合并阈值：间隙倍数、字高差比、垂直中心差比、片段最大字数
+    private const val G = 3.5
+    private const val HR = 0.25
+    private const val VC = 0.25
+    private const val P = 3
+
+    private fun isNamePiece(l: IndexedLine): Boolean {
+        val t = l.norm.replace(" ", "")
+        return t.length in 1..P &&
+            t.all { TextNormalizer.isHan(it) || it == '々' || it == 'ヶ' } &&
+            !DeptTitleExtractor.isSingleWholeTitle(t) && (l.norm.contains(" ") || t.length < 2 || !DeptTitleExtractor.isDepartmentPhrase(t))
+    }
+
+    private fun mergeSameRowPieces(seed: IndexedLine, pool: List<IndexedLine>, context: ParsingContext): List<IndexedLine> {
+        if (context.preferredLang == "en" || seed.height <= 0 || !isNamePiece(seed)) return listOf(seed)
+        val row = pool.filter {
+            it.index != seed.index && isNamePiece(it) &&
+                Math.abs(it.height - seed.height) <= HR * maxOf(it.height, seed.height) &&
+                Math.abs((it.top + it.bottom) - (seed.top + seed.bottom)) / 2.0 <= VC * seed.height
+        }
+        val out = mutableListOf(seed)
+        while (out.size < 3) {
+            val l = out.first(); val r = out.last()
+            val next = row.filter { it !in out }.map { c ->
+                c to (if (c.left >= r.left) c.left - r.right else l.left - c.right)
+            }.filter { it.second >= -0.2 * seed.height && it.second <= G * seed.height }.minByOrNull { it.second }?.first ?: break
+            if ((out + next).sumOf { it.norm.replace(" ", "").length } > 6) break
+            if (next.left >= r.left) out.add(next) else out.add(0, next)
+        }
+        return out
+    }
+
+    /** 拆行的最大间隙即姓名分界；左片内部有空格且不是已知姓氏时，交给后面的词典拆分。 */
+    private fun joinPieces(ps: List<IndexedLine>): String {
+        val t = ps.map { it.norm.replace(" ", "") }
+        val cut = (1 until ps.size).maxByOrNull { ps[it].left - ps[it - 1].right }!!
+        val last = t.take(cut).joinToString(""); val first = t.drop(cut).joinToString("")
+        return if (ps.none { it.norm.contains(" ") } || last in JA_SURNAMES) "$last $first" else last + first
     }
 
     fun isLikelyStandalonePersonName(text: String, height: Int, maxHeight: Int): Boolean {
