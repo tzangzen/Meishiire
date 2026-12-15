@@ -51,6 +51,11 @@ data class OcrResult(
 
 object OcrParser {
 
+    private val JIMUSHO_REGEX = Regex("""^\S{2,}事務所$""")
+
+    private fun unifyJaMiddleDots(text: String, preferredLang: String): String =
+        if (preferredLang == "ja") text.replace('\u00B7', '\u30FB').replace('\u2022', '\u30FB') else text
+
     fun parse(rawText: String, preferredLang: String = "ja"): OcrResult {
         val rawLines = rawText.lines()
         val ocrLines = rawLines.map { OcrLine(text = it) }
@@ -94,9 +99,20 @@ object OcrParser {
         val deptTitleResult = DeptTitleExtractor.extract(context)
         // 6. 姓名与读音 (NameExtractor)
         val nameResult = NameExtractor.extract(context, company)
-        val fallbackCompany = company.ifEmpty { CompanyExtractor.fallback(context) }
+        var dep0 = deptTitleResult.department
+        var comp0 = company
+        if (preferredLang == "ja" && company.isEmpty()) {
+            val org = context.sourceLineItems("department")
+                .filter { it.norm.matches(JIMUSHO_REGEX) && !it.norm.contains("工事") }
+            if (org.size == 1 && org[0].height >= indexed.maxOf { it.height } * 0.5) {
+                comp0 = org[0].norm
+                dep0 = dep0.replace(org[0].norm, "").trim()
+                context.moveSourceIndex("department", "company", org[0].index)
+            }
+        }
+        val fallbackCompany = comp0.ifEmpty { CompanyExtractor.fallback(context) }
         val (splitCompany, splitDepartment) =
-            CompanyExtractor.splitDepartmentFromCompany(fallbackCompany, deptTitleResult.department, preferredLang)
+            CompanyExtractor.splitDepartmentFromCompany(fallbackCompany, dep0, preferredLang)
         val (finalCompany, finalDepartment) =
             CompanyExtractor.backfillFromDepartment(context, splitCompany, splitDepartment)
 
@@ -105,16 +121,16 @@ object OcrParser {
             firstName = nameResult.firstName,
             lastNameKana = nameResult.lastNameKana,
             firstNameKana = nameResult.firstNameKana,
-            company = finalCompany,
-            department = finalDepartment,
-            title = deptTitleResult.titles.joinToString("\n"),
+            company = unifyJaMiddleDots(finalCompany, preferredLang),
+            department = unifyJaMiddleDots(finalDepartment, preferredLang),
+            title = unifyJaMiddleDots(deptTitleResult.titles.joinToString("\n"), preferredLang),
             phoneMain = phoneResult.phoneMain,
             phoneDirect = phoneResult.phoneDirect,
             phoneMobile = phoneResult.phoneMobile,
             fax = phoneResult.fax,
             email = contactResult.email,
             website = contactResult.website,
-            address = address,
+            address = unifyJaMiddleDots(address, preferredLang),
             nameConfidence = nameResult.nameConfidence
         )
     }

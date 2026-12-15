@@ -21,21 +21,23 @@ object CompanyExtractor {
 
     fun extract(context: ParsingContext): String {
         val unconsumed = context.getUnconsumedLines()
-        val hasLegalCandidate = unconsumed.any {
-            val t = it.norm
-            containsLegalEntityKeyword(t) && !t.trim().endsWith("会社内")
-        }
         val candidates = mutableListOf<Candidate>()
         for (item in unconsumed) {
             val text = item.norm
             val trimmed = text.trim()
             val isLegal = containsLegalEntityKeyword(text) && !trimmed.endsWith("会社内")
-            val isGroupDeptLine = hasLegalCandidate &&
+            val isGroupDeptLine =
                 (trimmed.endsWith("グループ") || trimmed.endsWith("チーム")) &&
                 GROUP_DEPT_FUNCTION_WORDS.any { trimmed.contains(it) }
-            // 集团词行若是整段职位或存在法人候选时的职能グループ/チーム部门行，不当公司候选
+            // 集团词行若是整段职位或职能グループ/チーム部门行，不当公司候选
+            val parsedDt = if (!isLegal && context.preferredLang == "ja") {
+                DeptTitleExtractor.parseDepartmentAndTitlesFromLine(text, "ja")
+            } else {
+                null
+            }
             val isGroup = !isLegal &&
                 !(context.preferredLang == "ja" && GROUP_ROLE_LINE_REGEX.containsMatchIn(text)) &&
+                !(parsedDt != null && parsedDt.second.isNotEmpty()) &&
                 !isGroupDeptLine &&
                 containsGroupEntityKeyword(text) &&
                 !DeptTitleExtractor.isSingleWholeTitle(text, context.preferredLang)

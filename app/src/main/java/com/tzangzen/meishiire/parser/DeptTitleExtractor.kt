@@ -7,6 +7,10 @@ data class DeptTitleParseResult(
 
 object DeptTitleExtractor {
 
+    private val OFFICE_LABEL = Regex("""^[^0-9〒]{0,12}?(?:本社|本店|支社|支店|営業所|事業所|工場|出張所|分室|センター|本部)(?:\s*\([^)]*\))?(?:[·・、\s/].*(?:本社|本店|支社|支店|工場|営業所)(?:\s*\([^)]*\))?)?$""")
+    private val HEAD_OFFICE = Regex("""(?:本社|分室)(?:[·・]工場)?$""")
+    private val HEAD_OFFICE_EXACT = Regex("""^本社(?:[·・]工場)?$""")
+    private val ADDR_HINT = Regex("""〒|^[TI]?\s?\d{3}-\d{4}|[都道府県市区].*\d""")
     private val KEN_PREFIX = Regex("""^(?:[(（]兼[)）]|兼)\s*""")
     private val KEN_SUFFIX = Regex("""\s*兼務?$""")
     private val DEGREE = Regex("""^(?:博士\s*[(（]\s*[^()（）]{1,6}[)）]|[^\s()（）]{1,3}学博士)""")
@@ -23,6 +27,15 @@ object DeptTitleExtractor {
 
     private fun degNorm(t: String) = t.replace("エ学", "工学").replace(Regex("""\s+"""), "")
     private fun isDeg(t: String) = DEGREE.containsMatchIn(t)
+
+    private fun isOfficeAddressLabel(item: IndexedLine, ctx: ParsingContext): Boolean {
+        if (!OFFICE_LABEL.matches(item.norm)) return false
+        val h = item.bottom - item.top
+        if (h <= 0) return false
+        val below = ctx.allLines.filter { it.index != item.index && it.top >= item.top + h * 0.5 && it.left < item.right && it.right > item.left }
+            .minByOrNull { it.top } ?: return false
+        return below.top - item.bottom < h * 1.5 && (ADDR_HINT.containsMatchIn(below.norm) || AddressExtractor.isAddressStartLine(below.norm))
+    }
 
     private val EN_HEAD_NOUN_SET: Set<String> by lazy {
         OrgDictionaries.EN_TITLE_HEAD_NOUNS.map { it.lowercase() }.toSet()
@@ -142,9 +155,32 @@ object DeptTitleExtractor {
 
         var department = ""
         val titles = mutableListOf<String>()
+        var finalItems: List<ExtractedDeptTitleItem> = targetItems
+        val labels = finalItems.filter { it.titleList.isEmpty() && isOfficeAddressLabel(it.item, context) }
+        val hasOther = finalItems.any { it.deptPart.isNotEmpty() && it !in labels }
+        if (labels.isNotEmpty()) {
+            finalItems = if (hasOther) {
+                val front = labels.filter { !HEAD_OFFICE.containsMatchIn(it.item.norm) }
+                front + finalItems.filter { it !in labels }
+            } else if (labels.size >= 2 || HEAD_OFFICE_EXACT.matches(labels[0].item.norm)) {
+                finalItems.filter { it !in labels }
+            } else {
+                finalItems
+            }
+        }
+        // 已有部门之后、以「兼」「(兼)」起头的部门行是兼任职务的一部分，整行归职位
+        var seen = false
+        finalItems = finalItems.map { x ->
+            if (seen && x.deptPart.isNotEmpty() && Regex("""^[(（]?兼""").containsMatchIn(x.item.norm)) {
+                x.copy(deptPart = "", titleList = listOf(x.item.norm))
+            } else {
+                if (x.deptPart.isNotEmpty()) seen = true
+                x
+            }
+        }
 
-        val lastT = targetItems.indexOfLast { it.titleList.any { t -> !isDeg(t) } }
-        for ((k, tItem) in targetItems.withIndex()) {
+        val lastT = finalItems.indexOfLast { it.titleList.any { t -> !isDeg(t) } }
+        for ((k, tItem) in finalItems.withIndex()) {
             if (context.preferredLang == "ja" &&
                 tItem.deptPart.isNotEmpty() &&
                 k <= lastT &&
@@ -779,6 +815,7 @@ object DeptTitleExtractor {
     fun isDepartmentPhrase(text: String, preferredLang: String = "ja"): Boolean {
         val clean = text.trim().replace(TRAILING_PARENS_REGEX, "").trim()
         if (clean.isEmpty() || clean.length > 35) return false
+        if (preferredLang == "ja" && clean.endsWith("作業所")) return true
         if (isSingleWholeTitle(clean, preferredLang)) return false
         for (kw in OrgDictionaries.DEPARTMENT_KEYWORDS) {
             if (kw.all { it.code < 128 }) {
