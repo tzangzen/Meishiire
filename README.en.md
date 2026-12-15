@@ -2,7 +2,7 @@
 
 # Meishiire (名刺入れ)
 
-An Android app for managing business cards. Photograph a paper card with your phone and the name, company, phone number, email and more are read and organized for you. Recognition runs on the device, and your card data does not leave it.
+An Android app for managing business cards. Photograph a paper card with your phone and the name, company, phone number, email and more are read and organized for you. Recognition runs on the device, and by default your card data does not leave it.
 
 [**Get it on Google Play**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [Official Website (meishiire.app)](https://meishiire.app/en/)
 
@@ -46,7 +46,7 @@ An Android app for managing business cards. Photograph a paper card with your ph
 
 There are three recognition methods. They are used in the order below, and the first one that succeeds fills in the form.
 
-1. **Connect Gemini API** (optional, off by default): uses Google's Gemini API with your own API key. An explanation is shown before you can turn it on
+1. **External AI** (optional, off by default): uses one of Google's Gemini, Anthropic or an OpenAI-compatible service with your own API key. An explanation is shown before you can turn it on
 2. **On-device AI direct image reading** (turn on in Settings): on-device AI (Gemini Nano) reads the image directly. Only some devices support it, and it uses no network
 3. **Rule-based parsing** (always on): on-device text recognition (ML Kit) plus rules. It works on every device
 
@@ -54,21 +54,21 @@ There are three recognition methods. They are used in the order below, and the f
 
 - Android 8.0 (API 26) or later
 - Scanning uses Google Play services; on first use the system may download the components it needs
-- "Connect Gemini API" needs an internet connection and your own API key
+- "External AI" needs an internet connection and your own API key
 
 ## Privacy
 
 - Card data and card images are stored only on your phone. The developer has no server and the app has no accounts, so your card data never reaches the developer
 - Scanning, text recognition and "On-device AI direct image reading" run on the phone, and card content is not sent anywhere
 - Google Play services and ML Kit may collect technical information such as diagnostics and performance, under Google's privacy policy
-- Only after you turn on "Connect Gemini API" yourself are the card image and recognized text sent to Google with your own key. The key is stored encrypted and excluded from system backups
+- Only after you turn on "External AI" yourself are the card image and recognized text sent, with your own key, to the service you chose (Google's Gemini, Anthropic, or an OpenAI-compatible service you specify). The key is stored encrypted and excluded from system backups
 - The app itself uses no analytics and sends no crash reports automatically
 - The app does not take part in Android cloud backup or device-to-device transfer; use the app's ZIP backup when you change phones
 - Privacy policy (Japanese, English, Simplified Chinese, Traditional Chinese): https://meishiire.app/privacy.html , also linked from the app's About page
 
 ## For developers
 
-**Tech stack**: Kotlin 2.0.21, XML layouts (Material Components), SQLite (SQLiteOpenHelper), ML Kit (text recognition, Document Scanner, GenAI Prompt API), Gemini API (REST), ZXing, AndroidX Biometric. minSdk 26, compile/target 36. Gradle 8.12, Android Gradle Plugin 8.9.1, JDK 21. CI runs on GitHub Actions.
+**Tech stack**: Kotlin 2.0.21, XML layouts (Material Components), SQLite (SQLiteOpenHelper), ML Kit (text recognition, Document Scanner, GenAI Prompt API), Gemini, Anthropic and OpenAI-compatible APIs (REST), ZXing, AndroidX Biometric. minSdk 26, compile/target 36. Gradle 8.12, Android Gradle Plugin 8.9.1, JDK 21. CI runs on GitHub Actions.
 
 **Build**: you need JDK 21 and the Android SDK (`platforms;android-36`, `build-tools;36.0.0`). Set `JAVA_HOME` and `ANDROID_HOME` (or `sdk.dir` in `local.properties`), then from the project root:
 
@@ -84,7 +84,7 @@ The application ID is `com.tzangzen.meishiire`; the debug build adds a `.debug` 
 ```
 app/src/main/java/com/tzangzen/meishiire/   main code (database, screens, backup and restore, etc.)
   parser/                                   rule-based parsing pipeline and AI output correction layer
-  recognition/                              recognition dispatch (Gemini, on-device AI, rule-based)
+  recognition/                              recognition dispatch (external AI, on-device AI, rule-based)
 app/src/main/res/                           layouts and resources (Japanese, English, Traditional and Simplified Chinese text)
 app/src/test/                               unit tests and test cases
 scripts/, .githooks/                        helper scripts and the pre-push hook

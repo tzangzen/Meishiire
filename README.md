@@ -2,7 +2,7 @@
 
 # Meishiire（名刺入れ）
 
-紙の名刺をスマートフォンで撮るだけで、氏名・会社・電話・メールなどを読み取って整理できる、Android 向けの名刺管理アプリです。認識は端末の中で行い、名刺のデータは端末の外に出ません。
+紙の名刺をスマートフォンで撮るだけで、氏名・会社・電話・メールなどを読み取って整理できる、Android 向けの名刺管理アプリです。認識は端末の中で行い、初期設定では名刺のデータは端末の外に出ません。
 
 [**Google Play で入手**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [公式サイト (meishiire.app)](https://meishiire.app/)
 
@@ -46,7 +46,7 @@
 
 認識方式は 3 種類で、上から順に使い、最初に成功したものをフォームに反映します。
 
-1. **Gemini API の連携**（任意、既定はオフ）：ご自身の API キーで Google の Gemini API を使います。有効にする前に説明が表示されます
+1. **外部AI連携**（任意、既定はオフ）：ご自身の API キーで、Google の Gemini、Anthropic、OpenAI 互換サービスのうち 1 つを使います。有効にする前に説明が表示されます
 2. **端末内AI画像直接読み取り**（設定でオン）：端末内の AI（Gemini Nano）が画像を直接読みます。対応機種は一部のみで、通信はしません
 3. **ルール解析**（常にオン）：端末内の文字認識（ML Kit）とルールの組み合わせです。すべての端末で使えます
 
@@ -54,21 +54,21 @@
 
 - Android 8.0（API 26）以上
 - スキャンには Google Play 開発者サービスを使います。初回に、システムが必要なコンポーネントをダウンロードすることがあります
-- 「Gemini API の連携」には、インターネット接続とご自身の API キーが必要です
+- 「外部AI連携」には、インターネット接続とご自身の API キーが必要です
 
 ## プライバシー
 
 - 名刺データと名刺画像は端末内にのみ保存されます。開発者のサーバーはなく、アプリにアカウントもないため、名刺データが開発者に届くことはありません
 - スキャン、文字認識、「端末内AI画像直接読み取り」は端末上で完結し、名刺の内容は送信されません
 - Google Play 開発者サービスと ML Kit は、Google のプライバシーポリシーに従って、診断や性能などの技術情報を収集することがあります
-- ご自身で「Gemini API の連携」を有効にしたときに限り、名刺画像と認識した文字が、ご自身のキーを使って Google に送信されます。キーは暗号化して保存され、システムバックアップには含まれません
+- ご自身で「外部AI連携」を有効にしたときに限り、名刺画像と認識した文字が、ご自身のキーを使って、選択したサービス（Google の Gemini、Anthropic、またはご自身が指定した OpenAI 互換サービス）に送信されます。キーは暗号化して保存され、システムバックアップには含まれません
 - アプリ自体は解析ツールを使わず、クラッシュレポートも自動送信しません
 - アプリは Android のクラウドバックアップや端末間の移行に参加しません。機種変更にはアプリ内の ZIP バックアップを使います
 - プライバシーポリシー（日・英・簡中・繁中）：https://meishiire.app/privacy.html 。アプリの「アプリについて」からも開けます
 
 ## 開発者向け
 
-**技術スタック**：Kotlin 2.0.21、XML レイアウト（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字認識、Document Scanner、GenAI Prompt API）、Gemini API（REST）、ZXing、AndroidX Biometric。minSdk 26、compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI は GitHub Actions。
+**技術スタック**：Kotlin 2.0.21、XML レイアウト（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字認識、Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 互換 API（REST）、ZXing、AndroidX Biometric。minSdk 26、compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI は GitHub Actions。
 
 **ビルド**：JDK 21 と Android SDK（`platforms;android-36`、`build-tools;36.0.0`）が必要です。`JAVA_HOME` と `ANDROID_HOME`（または `local.properties` の `sdk.dir`）を設定して、ルートで実行します。
 
@@ -84,7 +84,7 @@
 ```
 app/src/main/java/com/tzangzen/meishiire/   主なコード（データベース、各画面、バックアップと復元など）
   parser/                                   ルール解析のパイプラインと AI 出力の補正レイヤー
-  recognition/                              認識方式の切り替え（Gemini 接続、端末内AI、ルール解析）
+  recognition/                              認識方式の切り替え（外部AI、端末内AI、ルール解析）
 app/src/main/res/                           レイアウトとリソース（日・英・繁・簡の文言）
 app/src/test/                               単体テストとテストケース
 scripts/、.githooks/                        補助スクリプトとプッシュ前フック

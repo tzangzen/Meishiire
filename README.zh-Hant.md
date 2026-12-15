@@ -2,7 +2,7 @@
 
 # Meishiire（名刺入れ，名片夾）
 
-一款 Android 名片管理應用程式。用手機拍下紙本名片，就能讀出姓名、公司、電話、電子郵件等資訊並整理好。辨識在手機上完成，名片資料不會離開手機。
+一款 Android 名片管理應用程式。用手機拍下紙本名片，就能讀出姓名、公司、電話、電子郵件等資訊並整理好。辨識在手機上完成，在預設設定下名片資料不會離開手機。
 
 [**在 Google Play 取得**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [官方網站 (meishiire.app)](https://meishiire.app/zh-hant/)
 
@@ -46,7 +46,7 @@
 
 辨識有三種方式，依下面的順序使用，最先成功的那個會填入表單。
 
-1. **連接 Gemini API**（可選，預設關閉）：用你自己的 API 金鑰使用 Google 的 Gemini API。開啟前會先顯示說明
+1. **外接 AI**（可選，預設關閉）：用你自己的 API 金鑰，從 Google 的 Gemini、Anthropic、OpenAI 相容服務中擇一使用。開啟前會先顯示說明
 2. **本機AI直接讀取影像**（在設定中開啟）：手機內的 AI（Gemini Nano）直接讀取影像。只有部分機型支援，不使用網路
 3. **規則解析**（永遠開啟）：手機內的文字辨識（ML Kit）加規則，所有手機都能用
 
@@ -54,21 +54,21 @@
 
 - Android 8.0（API 26）及以上
 - 掃描功能使用 Google Play 服務；首次使用時，系統可能會下載所需元件
-- 「連接 Gemini API」需要連網和你自己的 API 金鑰
+- 「外接 AI」需要連網和你自己的 API 金鑰
 
 ## 隱私
 
 - 名片資料和名片圖片只儲存在手機上。開發者沒有伺服器，應用程式也沒有帳號系統，開發者不會收到你的名片資料
 - 掃描、文字辨識和「本機AI直接讀取影像」都在手機上完成，名片內容不會傳出
 - Google Play 服務和 ML Kit 可能依照 Google 的隱私權政策收集診斷、效能等技術資訊
-- 只有在你自己開啟「連接 Gemini API」之後，名片影像和辨識出的文字才會透過你自己的金鑰傳給 Google。金鑰加密儲存，不進入系統備份
+- 只有在你自己開啟「外接 AI」之後，名片影像和辨識出的文字才會透過你自己的金鑰傳給所選的服務（Google 的 Gemini、Anthropic，或你自行指定的 OpenAI 相容服務）。金鑰加密儲存，不進入系統備份
 - 應用程式本身不使用統計工具，也不會自動傳送當機報告
 - 應用程式不參與 Android 系統的雲端備份和裝置間遷移；換手機請使用應用程式內的 ZIP 備份
 - 隱私權政策（日、英、簡中、繁中）：https://meishiire.app/privacy.html ，應用程式「關於」頁裡也有連結
 
 ## 給開發者
 
-**技術堆疊**：Kotlin 2.0.21、XML 版面配置（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字辨識、Document Scanner、GenAI Prompt API）、Gemini API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
+**技術堆疊**：Kotlin 2.0.21、XML 版面配置（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字辨識、Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 相容 API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
 
 **建置**：需要 JDK 21 和 Android SDK（`platforms;android-36`、`build-tools;36.0.0`）。設定好 `JAVA_HOME` 和 `ANDROID_HOME`（或 `local.properties` 裡的 `sdk.dir`），在專案根目錄執行：
 
@@ -84,7 +84,7 @@
 ```
 app/src/main/java/com/tzangzen/meishiire/   主要程式碼（資料庫、各頁面、備份還原等）
   parser/                                   規則解析流水線與 AI 輸出修正層
-  recognition/                              辨識方式調度（連接 Gemini、本機AI、規則解析）
+  recognition/                              辨識方式調度（外接 AI、本機AI、規則解析）
 app/src/main/res/                           版面配置與資源（日、英、繁、簡四套文字）
 app/src/test/                               單元測試與測試案例
 scripts/、.githooks/                        輔助腳本與推送前掛鉤

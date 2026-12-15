@@ -2,7 +2,7 @@
 
 # Meishiire（名刺入れ，名片夹）
 
-一款 Android 名片管理应用。用手机拍下纸质名片，就能读出姓名、公司、电话、邮箱等信息并整理好。识别在手机上完成，名片数据不会离开手机。
+一款 Android 名片管理应用。用手机拍下纸质名片，就能读出姓名、公司、电话、邮箱等信息并整理好。识别在手机上完成，在默认设置下名片数据不会离开手机。
 
 [**在 Google Play 获取**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [官方网站 (meishiire.app)](https://meishiire.app/zh-hans/)
 
@@ -46,7 +46,7 @@
 
 识别有三种方式，按下面的顺序使用，最先成功的那个会填入表单。
 
-1. **连接 Gemini API**（可选，默认关闭）：用你自己的 API 密钥使用 Google 的 Gemini API。开启前会先显示说明
+1. **外接 AI**（可选，默认关闭）：用你自己的 API 密钥，从 Google 的 Gemini、Anthropic、OpenAI 兼容服务中选一个使用。开启前会先显示说明
 2. **本地AI直接读取图像**（在设置中开启）：手机内的 AI（Gemini Nano）直接读取图像。只有部分机型支持，不使用网络
 3. **规则解析**（始终开启）：手机内的文字识别（ML Kit）加规则，所有手机都能用
 
@@ -54,21 +54,21 @@
 
 - Android 8.0（API 26）及以上
 - 扫描功能使用 Google Play 服务；首次使用时，系统可能会下载所需组件
-- “连接 Gemini API”需要联网和你自己的 API 密钥
+- “外接 AI”需要联网和你自己的 API 密钥
 
 ## 隐私
 
 - 名片数据和名片图片只保存在手机上。开发者没有服务器，应用也没有账号系统，开发者不会收到你的名片数据
 - 扫描、文字识别和“本地AI直接读取图像”都在手机上完成，名片内容不会传出
 - Google Play 服务和 ML Kit 可能按照 Google 的隐私政策收集诊断、性能等技术信息
-- 只有在你自己开启“连接 Gemini API”之后，名片图像和识别出的文字才会通过你自己的密钥发给 Google。密钥加密保存，不进入系统备份
+- 只有在你自己开启“外接 AI”之后，名片图像和识别出的文字才会通过你自己的密钥发给所选的服务（Google 的 Gemini、Anthropic，或你自行指定的 OpenAI 兼容服务）。密钥加密保存，不进入系统备份
 - 应用本身不使用统计工具，也不会自动发送崩溃报告
 - 应用不参与 Android 系统的云备份和设备间迁移；换手机请使用应用内的 ZIP 备份
 - 隐私政策（日、英、简中、繁中）：https://meishiire.app/privacy.html ，应用“关于”页里也有链接
 
 ## 面向开发者
 
-**技术栈**：Kotlin 2.0.21、XML 布局（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字识别、Document Scanner、GenAI Prompt API）、Gemini API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
+**技术栈**：Kotlin 2.0.21、XML 布局（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字识别、Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 兼容 API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
 
 **构建**：需要 JDK 21 和 Android SDK（`platforms;android-36`、`build-tools;36.0.0`）。设置好 `JAVA_HOME` 和 `ANDROID_HOME`（或 `local.properties` 里的 `sdk.dir`），在项目根目录执行：
 
@@ -84,7 +84,7 @@
 ```
 app/src/main/java/com/tzangzen/meishiire/   主要代码（数据库、各页面、备份恢复等）
   parser/                                   规则解析流水线与 AI 输出修正层
-  recognition/                              识别方式调度（连接 Gemini、本地AI、规则解析）
+  recognition/                              识别方式调度（外接 AI、本地AI、规则解析）
 app/src/main/res/                           布局与资源（日、英、繁、简四套文字）
 app/src/test/                               单元测试与测试用例
 scripts/、.githooks/                        辅助脚本与推送前钩子
