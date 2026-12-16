@@ -917,6 +917,7 @@ class AddMeishiActivity : AppCompatActivity() {
             imagePath = currentFrontImagePath,
             backImagePath = currentBackImagePath,
             createdAt = createdAtValue,
+            cardLang = existingCardLang.ifBlank { null },
         )
     }
 

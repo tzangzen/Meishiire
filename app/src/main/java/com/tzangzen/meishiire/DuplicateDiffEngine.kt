@@ -205,8 +205,10 @@ object DuplicateDiffEngine {
             email = pickStr("email", existing.email, incoming.email, R.string.field_email),
             website = pickStr("website", existing.website, incoming.website, R.string.field_website),
             address = pickStr("address", existing.address, incoming.address, R.string.field_address),
+            notes = existing.notes.ifBlank { incoming.notes },
             imagePath = finalImagePath,
-            backImagePath = finalBackImagePath
+            backImagePath = finalBackImagePath,
+            cardLang = existing.cardLang?.ifBlank { null } ?: incoming.cardLang
         )
         return Pair(merged, updatedFieldLabels.distinct())
     }

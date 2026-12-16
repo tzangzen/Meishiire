@@ -44,7 +44,7 @@ class EncryptedBackupPasswordRequiredException : IllegalStateException("Encrypte
 sealed class RestoreDecision {
     data class DirectInsert(val obj: JSONObject, val card: Meishi) : RestoreDecision()
     data class Merge(val obj: JSONObject, val targetCard: Meishi, val updatedCard: Meishi) : RestoreDecision()
-    data class Skip(val obj: JSONObject) : RestoreDecision()
+    data class Skip(val obj: JSONObject, val matchedId: Long?) : RestoreDecision()
 }
 
 object BackupRestoreManager {
@@ -102,27 +102,7 @@ object BackupRestoreManager {
                 backFile.name
             } else ""
 
-            val cardObj = JSONObject().apply {
-                put("id", card.id)
-                put("lastName", card.lastName)
-                put("firstName", card.firstName)
-                put("lastNameKana", card.lastNameKana)
-                put("firstNameKana", card.firstNameKana)
-                put("company", card.company)
-                put("department", card.department)
-                put("title", card.title)
-                put("phoneMain", card.phoneMain)
-                put("phoneDirect", card.phoneDirect)
-                put("phoneMobile", card.phoneMobile)
-                put("fax", card.fax)
-                put("email", card.email)
-                put("website", card.website)
-                put("address", card.address)
-                put("notes", card.notes)
-                put("imageRelativePath", frontRelative)
-                put("backImageRelativePath", backRelative)
-                put("createdAt", card.createdAt)
-                put("tags", JSONArray(card.tags))
+            val cardObj = meishiToBackupJson(card, frontRelative, backRelative).apply {
                 val memos = dbHelper.getMeetingMemosForMeishi(card.id)
                 val memosArr = JSONArray()
                 memos.forEach { m ->
@@ -404,44 +384,7 @@ object BackupRestoreManager {
             val pendingCards = mutableListOf<Pair<JSONObject, Meishi>>()
             for (i in 0 until dataArray.length()) {
                 val obj = dataArray.optJSONObject(i) ?: continue
-                val tagsList = mutableListOf<String>()
-                val tagsArr = obj.optJSONArray("tags")
-                if (tagsArr != null) {
-                    for (tIdx in 0 until tagsArr.length()) {
-                        val t = tagsArr.optString(tIdx, "").trim()
-                        if (t.isNotBlank()) tagsList.add(t)
-                    }
-                }
-
-                val card = Meishi(
-                    id = 0,
-                    lastName = obj.optString("lastName", ""),
-                    firstName = obj.optString("firstName", ""),
-                    lastNameKana = obj.optString("lastNameKana", ""),
-                    firstNameKana = obj.optString("firstNameKana", ""),
-                    company = obj.optString("company", ""),
-                    department = obj.optString("department", ""),
-                    title = obj.optString("title", ""),
-                    phoneMain = obj.optString("phoneMain", ""),
-                    phoneDirect = obj.optString("phoneDirect", ""),
-                    phoneMobile = obj.optString("phoneMobile", ""),
-                    fax = obj.optString("fax", ""),
-                    email = obj.optString("email", ""),
-                    website = obj.optString("website", ""),
-                    address = obj.optString("address", ""),
-                    notes = "",
-                    imagePath = run {
-                        val key = obj.optString("imageRelativePath").ifBlank { obj.optString("imageFileName", "") }
-                        extractedFileMap[key] ?: ""
-                    },
-                    backImagePath = run {
-                        val key = obj.optString("backImageRelativePath").ifBlank { obj.optString("imageBackFileName", "") }
-                        extractedFileMap[key] ?: ""
-                    },
-                    createdAt = obj.optString("createdAt", ""),
-                    tags = tagsList,
-                    cardLang = obj.optString("cardLang", "ja")
-                )
+                val card = meishiFromBackupJson(obj, extractedFileMap)
                 if (card.lastName.isBlank()) {
                     skipped++
                 } else {
@@ -480,7 +423,7 @@ object BackupRestoreManager {
                     for ((idx, suspectItem) in suspectList.withIndex()) {
                         val (obj, incomingCard, dupResult) = suspectItem
                         val matchedCard = dupResult.matchedCard
-                        val isNameOnly = dupResult.reasons.size == 1 && dupResult.reasons[0].contains("氏名")
+                        val isNameOnly = dupResult.reasons.size == 1 && dupResult.reasons[0] == context.getString(R.string.dup_reason_name)
 
                         // 批量策略（仅姓名相同项必须弹窗确认）
                         if (!isNameOnly && batchPolicy != null) {
@@ -498,7 +441,7 @@ object BackupRestoreManager {
                                     continue
                                 }
                                 "SKIP" -> {
-                                    plannedOperations.add(RestoreDecision.Skip(obj))
+                                    plannedOperations.add(RestoreDecision.Skip(obj, matchedCard.id))
                                     continue
                                 }
                             }
@@ -539,7 +482,7 @@ object BackupRestoreManager {
                                 if (userChoice.applyToRest) batchPolicy = "KEEP"
                             }
                             is DuplicateUserChoice.Skip -> {
-                                plannedOperations.add(RestoreDecision.Skip(obj))
+                                plannedOperations.add(RestoreDecision.Skip(obj, if (isNameOnly) null else matchedCard.id))
                                 if (userChoice.applyToRest) batchPolicy = "SKIP"
                             }
                             is DuplicateUserChoice.Abort -> {
@@ -610,6 +553,11 @@ object BackupRestoreManager {
                         }
                         is RestoreDecision.Skip -> {
                             skipped++
+                            val originalId = op.obj.optLong("id", -1L)
+                            val matchedId = op.matchedId
+                            if (originalId > 0 && matchedId != null && matchedId > 0) {
+                                idMap[originalId] = matchedId
+                            }
                         }
                     }
                     onProgress?.invoke(4, n + j + 1, 2 * n)
@@ -623,16 +571,13 @@ object BackupRestoreManager {
                     val rObj = relsArr.optJSONObject(rIdx) ?: continue
                     val oldFrom = rObj.optLong("fromMeishiId", -1L)
                     val oldTo = rObj.optLong("toMeishiId", -1L)
-                    val newFrom = idMap[oldFrom] ?: oldFrom
-                    val newTo = idMap[oldTo] ?: oldTo
-                    if (newFrom > 0 && newTo > 0 && newFrom != newTo) {
-                        dbHelper.insertRelation(
-                            fromId = newFrom,
-                            toId = newTo,
-                            relationType = rObj.optString("relationType", ""),
-                            createdAt = rObj.optString("createdAt", "")
-                        )
-                    }
+                    val mapped = mapBackupRelation(oldFrom, oldTo, idMap) ?: continue
+                    dbHelper.insertRelation(
+                        fromId = mapped.first,
+                        toId = mapped.second,
+                        relationType = rObj.optString("relationType", ""),
+                        createdAt = rObj.optString("createdAt", "")
+                    )
                 }
             }
 
@@ -721,6 +666,83 @@ private class CountingInputStream(input: InputStream, private val onBytes: (Long
     private var total = 0L
     override fun read(): Int { val b = super.read(); if (b >= 0) { total++; onBytes(total) }; return b }
     override fun read(b: ByteArray, off: Int, len: Int): Int { val n = super.read(b, off, len); if (n > 0) { total += n; onBytes(total) }; return n }
+}
+
+internal fun meishiToBackupJson(card: Meishi, frontRelative: String, backRelative: String): JSONObject {
+    return JSONObject().apply {
+        put("id", card.id)
+        put("lastName", card.lastName)
+        put("firstName", card.firstName)
+        put("lastNameKana", card.lastNameKana)
+        put("firstNameKana", card.firstNameKana)
+        put("company", card.company)
+        put("department", card.department)
+        put("title", card.title)
+        put("phoneMain", card.phoneMain)
+        put("phoneDirect", card.phoneDirect)
+        put("phoneMobile", card.phoneMobile)
+        put("fax", card.fax)
+        put("email", card.email)
+        put("website", card.website)
+        put("address", card.address)
+        put("notes", card.notes)
+        put("imageRelativePath", frontRelative)
+        put("backImageRelativePath", backRelative)
+        put("createdAt", card.createdAt)
+        put("tags", JSONArray(card.tags))
+        put("cardLang", card.cardLang.orEmpty())
+    }
+}
+
+internal fun meishiFromBackupJson(obj: JSONObject, extractedFileMap: Map<String, String>): Meishi {
+    val tagsList = mutableListOf<String>()
+    val tagsArr = obj.optJSONArray("tags")
+    if (tagsArr != null) {
+        for (tIdx in 0 until tagsArr.length()) {
+            val t = tagsArr.optString(tIdx, "").trim()
+            if (t.isNotBlank()) tagsList.add(t)
+        }
+    }
+
+    return Meishi(
+        id = 0,
+        lastName = obj.optString("lastName", ""),
+        firstName = obj.optString("firstName", ""),
+        lastNameKana = obj.optString("lastNameKana", ""),
+        firstNameKana = obj.optString("firstNameKana", ""),
+        company = obj.optString("company", ""),
+        department = obj.optString("department", ""),
+        title = obj.optString("title", ""),
+        phoneMain = obj.optString("phoneMain", ""),
+        phoneDirect = obj.optString("phoneDirect", ""),
+        phoneMobile = obj.optString("phoneMobile", ""),
+        fax = obj.optString("fax", ""),
+        email = obj.optString("email", ""),
+        website = obj.optString("website", ""),
+        address = obj.optString("address", ""),
+        notes = obj.optString("notes", ""),
+        imagePath = run {
+            val key = obj.optString("imageRelativePath").ifBlank { obj.optString("imageFileName", "") }
+            extractedFileMap[key] ?: ""
+        },
+        backImagePath = run {
+            val key = obj.optString("backImageRelativePath").ifBlank { obj.optString("imageBackFileName", "") }
+            extractedFileMap[key] ?: ""
+        },
+        createdAt = obj.optString("createdAt", ""),
+        tags = tagsList,
+        cardLang = if (obj.isNull("cardLang")) null else obj.optString("cardLang", "").ifBlank { null }
+    )
+}
+
+internal fun mapBackupRelation(oldFrom: Long, oldTo: Long, idMap: Map<Long, Long>): Pair<Long, Long>? {
+    val newFrom = idMap[oldFrom] ?: return null
+    val newTo = idMap[oldTo] ?: return null
+    return if (newFrom > 0 && newTo > 0 && newFrom != newTo) {
+        Pair(newFrom, newTo)
+    } else {
+        null
+    }
 }
 
 internal fun findOrphanImagePaths(extractedPaths: Collection<String>, keptCards: List<Meishi>): List<String> {
