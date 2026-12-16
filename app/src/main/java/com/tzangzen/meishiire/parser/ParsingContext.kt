@@ -70,15 +70,21 @@ class ParsingContext(
             }
     }
 
-    /** 行首职位已被职位字段取走后，该行留给姓名的剩余部分（行号 -> 文字）。 */
+    /** 行首/行尾职位已被职位字段取走后，该行留给姓名的剩余部分（行号 -> 文字）。 */
     val nameRemainder = mutableMapOf<Int, String>()
+    /** 姓名在行首（职位在行尾）的行号；nameView 据此左移右边界而非右移左边界。 */
+    val nameRemainderAtStart = mutableSetOf<Int>()
 
-    /** 姓名步骤看到的行：有剩余部分时只看剩余部分，左边界按字数比例右移。 */
+    /** 姓名步骤看到的行：有剩余部分时只看剩余部分，按字数比例缩减被取走一侧的边界。 */
     fun nameView(l: IndexedLine): IndexedLine {
         val rest = nameRemainder[l.index] ?: return l
         val total = l.norm.replace(" ", "").length.coerceAtLeast(1)
-        val cut = total - rest.replace(" ", "").length
-        return l.copy(norm = rest, left = l.left + (l.right - l.left) * cut / total, charBoxes = null)
+        val cut = (total - rest.replace(" ", "").length).coerceAtLeast(0)
+        return if (l.index in nameRemainderAtStart) {
+            l.copy(norm = rest, right = l.right - (l.right - l.left) * cut / total, charBoxes = null)
+        } else {
+            l.copy(norm = rest, left = l.left + (l.right - l.left) * cut / total, charBoxes = null)
+        }
     }
 
     fun isConsumed(index: Int): Boolean = index in consumed

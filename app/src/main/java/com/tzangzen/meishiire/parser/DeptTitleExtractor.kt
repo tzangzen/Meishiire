@@ -142,10 +142,12 @@ object DeptTitleExtractor {
             }
             if (item.index in splitTitle) continue
             val text = normalizeSpacedTitleLine(item.norm).replace(Regex("グル[ーｰ]?ブ(?!グループ)"), "グループ")
-            val lead = splitLeadingTitleFromName(text, context.preferredLang)
+            val lead = splitLeadingTitleFromName(text, context.preferredLang)?.let { Triple(it.first, it.second, false) }
+                ?: if (item.height >= maxHeight * 0.7) splitTitleAndNameWithPos(text, context.preferredLang) else null
             if (lead != null) {
                 context.nameRemainder[item.index] = lead.second
-                extractedList.add(ExtractedDeptTitleItem(item, "", listOf(lead.first), false))
+                if (lead.third) context.nameRemainderAtStart.add(item.index)
+                extractedList.add(ExtractedDeptTitleItem(item, "", listOf(lead.first), text.all { it.code < 128 }))
                 continue
             }
             if (!(context.preferredLang == "en" && isSingleWholeTitle(text, "en")) &&
@@ -639,6 +641,64 @@ object DeptTitleExtractor {
         val r0 = rest[0]
         if ((1..minOf(3, r0.length)).none { NameExtractor.JA_SURNAMES.contains(r0.substring(0, it)) }) return null
         return kw to rest.joinToString(" ")
+    }
+
+    private val EN_NAME_TOKEN = Regex("""\p{Lu}[\p{L}'’.\-]*""")
+    private val ZH_SURNAMES = "王李张張刘劉陈陳杨楊黄黃赵趙吴吳周徐孙孫马馬朱胡郭何高林罗羅郑鄭梁谢謝宋唐许許邓鄧韩韓冯馮曹彭曾肖蕭萧田董袁潘于蒋蔣蔡余杜叶葉程苏蘇魏吕呂丁任沈姚卢盧姜崔钟鍾鐘谭譚陆陸汪范金石廖贾賈夏韦韋付方白邹鄒孟熊秦邱江尹薛闫閻段雷侯龙龍史陶黎贺賀顾顧毛郝龚龔邵万萬钱錢严嚴覃武戴莫孔向汤湯赖賴頼温溫康施文洪游簡詹柯".toSet()
+    private val ZH_COMPOUND_SURNAMES = setOf("欧阳", "歐陽", "司马", "司馬", "上官", "诸葛", "諸葛")
+    private val CJK_JA_GLUED_TITLES: List<String> by lazy {
+        OrgDictionaries.TITLE_KEYWORDS.filter { it.length >= 2 && it[0].code >= 128 }.sortedByDescending { it.length }
+    }
+    private val CJK_ZH_GLUED_TITLES: List<String> by lazy {
+        (OrgDictionaries.TITLE_KEYWORDS + OrgDictionaries.ZH_TITLE_SUFFIXES)
+            .filter { it.length >= 2 && it[0].code >= 128 }
+            .distinct()
+            .sortedByDescending { it.length }
+    }
+
+    private fun nameOk(n: String, lang: String, glued: Boolean): Boolean {
+        if (isTitleToken(n, lang) || isDepartmentPhrase(n, lang) || CompanyExtractor.containsLegalEntityKeyword(n)) return false
+        if (lang == "en") {
+            val t = n.split(" ")
+            return t.size in 2..4 && t.all { EN_NAME_TOKEN.matches(it) && it.lowercase().let { w -> w !in EN_MODIFIER_SET && w !in EN_FUNCTION_WORD_SET && w !in EN_HEAD_NOUN_SET } }
+        }
+        val c = n.replace(" ", "")
+        if (isChineseLang(lang)) return c.length in 2..4 && isHanName(c) && c.none { it in "级級兼副总總区區" } && (!glued || c[0] in ZH_SURNAMES || c.take(2) in ZH_COMPOUND_SURNAMES)
+        if (c.length !in 2..14 || !c.all { TextNormalizer.isCjkOrKana(it) || it in "々ヶー・·" }) return false
+        if (c.all { TextNormalizer.isKatakana(it) || it in "ー・·" }) return !glued && c.any { it in "・·" }
+        if (!glued && c.length in 3..5 && isHanName(c)) return true
+        return c.length <= 7 && (1..minOf(3, c.length - 1)).any { NameExtractor.JA_SURNAMES.contains(c.take(it)) }
+    }
+
+    private fun titleOk(t: String, lang: String): Boolean {
+        if (lang == "en") return isExactKeywordTitle(t) || isEnglishTitlePhrase(t, strictModifiers = true) ||
+            (isEnglishTitlePhrase(t) && t.split(" ").dropLast(1).all { it.lowercase().let { w -> w in EN_MODIFIER_SET || w in EN_FUNCTION_WORD_SET } })
+        val c = t.replace(TRAILING_PARENS_REGEX, "").trim()
+        return isTitleToken(c, lang)
+    }
+
+    internal fun splitTitleAndName(line: String, lang: String): Pair<String, String>? =
+        splitTitleAndNameWithPos(line, lang)?.let { it.first to it.second }
+
+    private fun splitTitleAndNameWithPos(line: String, lang: String): Triple<String, String, Boolean>? {
+        val trimmed = line.trim()
+        val k = trimmed.split(Regex("\\s+"))
+        for (n in k.size - 1 downTo 1) {
+            fun j(x: List<String>) = x.joinToString(" ")
+            if (titleOk(j(k.take(n)), lang) && nameOk(j(k.drop(n)), lang, false)) return Triple(j(k.take(n)), j(k.drop(n)), false)
+            if (titleOk(j(k.takeLast(n)), lang) && nameOk(j(k.dropLast(n)), lang, false)) return Triple(j(k.takeLast(n)), j(k.dropLast(n)), true)
+        }
+        if (lang == "en" || isExactKeywordTitle(trimmed)) return null
+        val kws = if (lang == "ja") CJK_JA_GLUED_TITLES else CJK_ZH_GLUED_TITLES
+        kws.firstOrNull { trimmed.startsWith(it) && trimmed.length > it.length }?.let {
+            val rest = trimmed.drop(it.length).trim()
+            if (nameOk(rest, lang, true)) return Triple(it, rest, false)
+        }
+        kws.firstOrNull { trimmed.endsWith(it) && trimmed.length > it.length }?.let {
+            val rest = trimmed.dropLast(it.length).trim()
+            if (nameOk(rest, lang, true)) return Triple(it, rest, true)
+        }
+        return null
     }
 
     private fun matchLeadingExactTitleBeforeName(line: String, preferredLang: String): String? {
