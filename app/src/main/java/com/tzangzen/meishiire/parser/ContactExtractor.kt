@@ -30,6 +30,11 @@ object ContactExtractor {
         RegexOption.IGNORE_CASE
     )
     private val EMAIL_LABEL_NO_BARE_WEB_REGEX = Regex("""^\s*e\s*-?\s*[mn]\s*a\s*i?\s*[l|]?\s*[:：]""", RegexOption.IGNORE_CASE)
+    private val GENERIC_EMAIL_LOCAL_REGEX = Regex(
+        """^(?:info|contact|sales|support|office|enquiry|inquiry|soumu|somu|admin|service|webmaster|postmaster|hello|eigyo|recruit|mail)\d*$""",
+        RegexOption.IGNORE_CASE
+    )
+    private fun isGenericEmail(email: String): Boolean = GENERIC_EMAIL_LOCAL_REGEX.matches(email.substringBefore('@'))
 
     private fun repairContactNoise(s: String): String {
         var out = NOISE_PAREN_AT_REGEX.replace(s, "@")
@@ -105,7 +110,7 @@ object ContactExtractor {
         }
 
         for (item in consumedCandidates) {
-            if (email.isNotEmpty() && website.isNotEmpty()) break
+            if (email.isNotEmpty() && !isGenericEmail(email) && website.isNotEmpty()) break
             val (nextEmail, nextWebsite) = extractFromLine(item, context, email, website, allowConsume = false)
             email = nextEmail
             website = nextWebsite
@@ -171,7 +176,7 @@ object ContactExtractor {
                     cleanedEmail = cleanedEmail.substring(0, atIdx + 1) +
                         EmailCorrector.IP_SUBDOMAIN_REGEX.replace(fixedDomain, "jp.")
                 }
-                if (email.isEmpty()) {
+                if (email.isEmpty() || (isGenericEmail(email) && !isGenericEmail(cleanedEmail))) {
                     email = cleanedEmail
                     context.recordSource("email", item.index)
                 }

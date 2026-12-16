@@ -844,6 +844,20 @@ object DeptTitleExtractor {
         if (clean.isEmpty() || clean.length > 35) return false
         if (preferredLang == "ja" && clean.endsWith("作業所")) return true
         if (isSingleWholeTitle(clean, preferredLang)) return false
+        if (preferredLang == "ja") {
+            if (clean in NameExtractor.JA_SURNAMES) return false
+            val parts = clean.split(' ')
+            if (parts.size == 2 &&
+                parts[0] in NameExtractor.JA_SURNAMES &&
+                (parts[0].endsWith("部") || parts[0].endsWith("科")) &&
+                parts[1].length in 1..4 &&
+                parts[1].all { isJaBodyChar(it) } &&
+                !isTitleToken(parts[1], preferredLang) &&
+                OrgDictionaries.DEPARTMENT_KEYWORDS.none { kw -> kw.any { it.code >= 128 } && parts[1].endsWith(kw) }
+            ) {
+                return false
+            }
+        }
         for (kw in OrgDictionaries.DEPARTMENT_KEYWORDS) {
             if (kw.all { it.code < 128 }) {
                 if (Regex("""(?i)\b${Regex.escape(kw)}\b""").containsMatchIn(clean)) return true

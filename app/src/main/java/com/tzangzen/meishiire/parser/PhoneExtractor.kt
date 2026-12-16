@@ -72,6 +72,7 @@ object PhoneExtractor {
 
         val (paired, pairedLabels) = pairLabels(context.getUnconsumedLines())
         val lone = mutableListOf<Pair<String, Int>>()
+        var tollFreeFallback: Pair<String, Int>? = null
         for (item in context.getUnconsumedLines()) {
             val line = item.norm
 
@@ -113,13 +114,15 @@ object PhoneExtractor {
                         val normNum = normalizePhoneNumber(rawNum)
                         val morphKind = classifyPhoneByMorphology(normNum)
 
+                        var isParallelInSeg = false
                         if (morphKind == LabelCategory.MAIN && segLabel != LabelCategory.FAX && segLabel != LabelCategory.MOBILE && segLabel != LabelCategory.TOLL_FREE && !normNum.startsWith("050-")) {
                             fixedInSeg++
-                            if (fixedInSeg == 2) {
+                            if (fixedInSeg >= 2) {
                                 val rawDigitsPos = workingSeg.lastIndexOf(rawNum)
                                 val tail = if (rawDigitsPos >= 0) workingSeg.substring(0, rawDigitsPos).takeLastWhile { !it.isDigit() } else ""
                                 val after = if (rawDigitsPos >= 0) workingSeg.substring(rawDigitsPos + rawNum.length) else ""
-                                if (!Regex("(?i)代表|直通|TEL|電話|~|～").containsMatchIn(tail) && !Regex("代表|直通|代\\)").containsMatchIn(after)) {
+                                isParallelInSeg = Regex("""[/／、,，]""").containsMatchIn(tail)
+                                if (fixedInSeg == 2 && !isParallelInSeg && !Regex("(?i)代表|直通|TEL|電話|~|～").containsMatchIn(tail) && !Regex("代表|直通|代\\)").containsMatchIn(after)) {
                                     if (fax.isEmpty()) {
                                         fax = normNum
                                         context.recordSource("fax", item.index)
@@ -129,8 +132,16 @@ object PhoneExtractor {
                             }
                         }
 
-                        // 规则 C：0120/0800 免费电话丢弃
+                        // 规则 C：0120/0800 免费电话丢弃；仅由新增热线标签丢弃的非 0120/0800 号码记第一个作兜底
                         if (segLabel == LabelCategory.TOLL_FREE || morphKind == LabelCategory.TOLL_FREE) {
+                            if (tollFreeFallback == null &&
+                                morphKind != LabelCategory.TOLL_FREE &&
+                                !workingSeg.contains("フリーダイヤル") &&
+                                !workingSeg.contains("Toll Free", ignoreCase = true) &&
+                                isNewTollFreePrefix(workingSeg)
+                            ) {
+                                tollFreeFallback = normNum to item.index
+                            }
                             continue
                         }
 
@@ -156,7 +167,7 @@ object PhoneExtractor {
 
                         when (finalKind) {
                             LabelCategory.MAIN -> {
-                                if (segLabel == null && morphKind == LabelCategory.MAIN && phoneMain.isNotEmpty() && normNum != phoneMain && normNum != phoneDirect && normNum.filter { it.isDigit() }.length == 10) {
+                                if (!isParallelInSeg && segLabel == null && morphKind == LabelCategory.MAIN && phoneMain.isNotEmpty() && normNum != phoneMain && normNum != phoneDirect && normNum.filter { it.isDigit() }.length == 10) {
                                     lone.add(normNum to item.index)
                                 }
                                 if (phoneMain.isEmpty()) {
@@ -197,6 +208,10 @@ object PhoneExtractor {
         if (fax.isEmpty() && lone.distinctBy { it.first }.size == 1) {
             fax = lone[0].first
             context.recordSource("fax", lone[0].second)
+        }
+        if (phoneMain.isEmpty() && phoneDirect.isEmpty() && phoneMobile.isEmpty() && tollFreeFallback != null) {
+            phoneMain = tollFreeFallback.first
+            context.recordSource("phoneMain", tollFreeFallback.second)
         }
         return PhoneParseResult(phoneMain, phoneDirect, phoneMobile, fax)
     }
@@ -239,7 +254,15 @@ object PhoneExtractor {
         return text.contains("代表") || text.contains("Main", ignoreCase = true) || text.contains("Office", ignoreCase = true)
     }
 
+    private val NEW_TOLL_FREE_RE = Regex("""(?i)toll[- ]?free|hotline|热线|熱線|免付費|免費|免费|フリーコール|通話無料""")
+
+    private fun isNewTollFreePrefix(text: String): Boolean {
+        val firstDigit = text.indexOfFirst { it.isDigit() }
+        return NEW_TOLL_FREE_RE.containsMatchIn(if (firstDigit >= 0) text.substring(0, firstDigit) else text)
+    }
+
     private fun detectPhoneSegmentLabel(text: String): LabelCategory? {
+        if (isNewTollFreePrefix(text)) return LabelCategory.TOLL_FREE
         if (text.contains("フリーダイヤル") || text.contains("Toll Free", ignoreCase = true)) return LabelCategory.TOLL_FREE
         if (FAX_RE.containsMatchIn(text)) return LabelCategory.FAX
         if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
