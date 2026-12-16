@@ -348,7 +348,7 @@ class CsvMappingActivity : AppCompatActivity() {
                 if (isAborted) break
 
                 val incomingCard = suspect.candidate.card
-                val existingCard = suspect.existingCard
+                val existingCard = existingById[suspect.existingCard.id] ?: suspect.existingCard
                 val cardDisplayName = "${incomingCard.lastName} ${incomingCard.firstName}".trim()
 
                 if (batchPolicy != null && !suspect.isNameOnly) {
@@ -358,6 +358,7 @@ class CsvMappingActivity : AppCompatActivity() {
                             val defaultChoices = diffs.associate { it.fieldKey to it.selectedSide }
                             val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, defaultChoices, labelOf = { getString(it) })
                             dbHelper.updateMeishi(mergedCard)
+                            existingById[mergedCard.id] = mergedCard
                             mergedRecords.add(ImportMergedRecord(cardDisplayName, updatedFields))
                             totalProcessed++
                         }
@@ -397,6 +398,7 @@ class CsvMappingActivity : AppCompatActivity() {
                     is DuplicateUserChoice.Merge -> {
                         val (mergedCard, updatedFields) = DuplicateDiffEngine.createMergedMeishi(existingCard, incomingCard, userChoice.fieldChoices, labelOf = { getString(it) })
                         dbHelper.updateMeishi(mergedCard)
+                        existingById[mergedCard.id] = mergedCard
                         mergedRecords.add(ImportMergedRecord(cardDisplayName, updatedFields))
                         totalProcessed++
                         if (userChoice.applyToRest) {

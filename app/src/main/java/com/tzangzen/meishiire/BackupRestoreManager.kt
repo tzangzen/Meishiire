@@ -402,15 +402,18 @@ object BackupRestoreManager {
                     onProgress?.invoke(4, 0, 0)
                 }
                 val existingCards = dbHelper.getAllMeishi().toMutableList()
+                val latestById = existingCards.associateBy { it.id }.toMutableMap()
                 val suspectList = mutableListOf<Triple<JSONObject, Meishi, DuplicateCheckResult>>()
 
                 for ((i, item) in pendingCards.withIndex()) {
-                    val dupResult = MeishiDuplicateDetector.findTopDuplicate(context, item.second, existingCards)
+                    val tempCard = item.second.copy(id = -(i + 1L))
+                    val dupResult = MeishiDuplicateDetector.findTopDuplicate(context, tempCard, existingCards)
                     if (dupResult != null) {
-                        suspectList.add(Triple(item.first, item.second, dupResult))
+                        suspectList.add(Triple(item.first, tempCard, dupResult))
                     } else {
-                        plannedOperations.add(RestoreDecision.DirectInsert(item.first, item.second))
-                        existingCards.add(item.second)
+                        plannedOperations.add(RestoreDecision.DirectInsert(item.first, tempCard))
+                        existingCards.add(tempCard)
+                        latestById[tempCard.id] = tempCard
                     }
                     onProgress?.invoke(4, i + 1, 2 * n)
                 }
@@ -422,22 +425,20 @@ object BackupRestoreManager {
 
                     for ((idx, suspectItem) in suspectList.withIndex()) {
                         val (obj, incomingCard, dupResult) = suspectItem
-                        val matchedCard = dupResult.matchedCard
+                        val matchedCard = latestById[dupResult.matchedCard.id] ?: dupResult.matchedCard
                         val isNameOnly = dupResult.reasons.size == 1 && dupResult.reasons[0] == context.getString(R.string.dup_reason_name)
 
                         // 批量策略（仅姓名相同项必须弹窗确认）
                         if (!isNameOnly && batchPolicy != null) {
                             when (batchPolicy) {
                                 "MERGE" -> {
-                                    val (mergedCard, _) = DuplicateDiffEngine.createMergedMeishi(matchedCard, incomingCard, emptyMap())
+                                    val mergedCard = mergeRestoredCard(matchedCard, incomingCard, emptyMap())
                                     plannedOperations.add(RestoreDecision.Merge(obj, matchedCard, mergedCard))
-                                    val mIdx = existingCards.indexOfFirst { it.id == matchedCard.id }
-                                    if (mIdx != -1) existingCards[mIdx] = mergedCard
+                                    latestById[matchedCard.id] = mergedCard
                                     continue
                                 }
                                 "KEEP" -> {
                                     plannedOperations.add(RestoreDecision.DirectInsert(obj, incomingCard))
-                                    existingCards.add(incomingCard)
                                     continue
                                 }
                                 "SKIP" -> {
@@ -447,7 +448,7 @@ object BackupRestoreManager {
                             }
                         }
 
-                        val (reasonItems, _) = DuplicateDiffEngine.analyzeDuplicateReasons(context, matchedCard, incomingCard)
+                        val (reasonItems, _) = DuplicateDiffEngine.analyzeDuplicateReasons(context, dupResult.matchedCard, incomingCard)
 
                         val userChoice = withContext(Dispatchers.Main) {
                             suspendCancellableCoroutine<DuplicateUserChoice> { cont ->
@@ -470,15 +471,13 @@ object BackupRestoreManager {
 
                         when (userChoice) {
                             is DuplicateUserChoice.Merge -> {
-                                val (mergedCard, _) = DuplicateDiffEngine.createMergedMeishi(matchedCard, incomingCard, userChoice.fieldChoices)
+                                val mergedCard = mergeRestoredCard(matchedCard, incomingCard, userChoice.fieldChoices)
                                 plannedOperations.add(RestoreDecision.Merge(obj, matchedCard, mergedCard))
-                                val mIdx = existingCards.indexOfFirst { it.id == matchedCard.id }
-                                if (mIdx != -1) existingCards[mIdx] = mergedCard
+                                latestById[matchedCard.id] = mergedCard
                                 if (userChoice.applyToRest) batchPolicy = "MERGE"
                             }
                             is DuplicateUserChoice.KeepBoth -> {
                                 plannedOperations.add(RestoreDecision.DirectInsert(obj, incomingCard))
-                                existingCards.add(incomingCard)
                                 if (userChoice.applyToRest) batchPolicy = "KEEP"
                             }
                             is DuplicateUserChoice.Skip -> {
@@ -534,19 +533,24 @@ object BackupRestoreManager {
                     onProgress?.invoke(4, added, pendingCards.size)
                 }
             } else {
+                val tempToNew = mutableMapOf<Long, Long>()
                 for ((j, op) in plannedOperations.withIndex()) {
                     when (op) {
                         is RestoreDecision.DirectInsert -> {
                             val newId = dbHelper.insertMeishi(op.card)
                             added++
+                            if (newId > 0) {
+                                tempToNew[op.card.id] = newId
+                            }
                             val originalId = op.obj.optLong("id", -1L)
                             if (originalId > 0 && newId > 0) { idMap[originalId] = newId }
                             insertMemosForCard(dbHelper, op.obj, newId)
                         }
                         is RestoreDecision.Merge -> {
-                            dbHelper.updateMeishi(op.updatedCard)
+                            val targetId = resolveRestoredId(op.updatedCard.id, tempToNew)
+                                ?: throw IllegalStateException("Merge target was not restored")
+                            dbHelper.updateMeishi(op.updatedCard.copy(id = targetId))
                             merged++
-                            val targetId = op.updatedCard.id
                             val originalId = op.obj.optLong("id", -1L)
                             if (originalId > 0 && targetId > 0) { idMap[originalId] = targetId }
                             insertMemosForCard(dbHelper, op.obj, targetId)
@@ -554,7 +558,7 @@ object BackupRestoreManager {
                         is RestoreDecision.Skip -> {
                             skipped++
                             val originalId = op.obj.optLong("id", -1L)
-                            val matchedId = op.matchedId
+                            val matchedId = op.matchedId?.let { resolveRestoredId(it, tempToNew) }
                             if (originalId > 0 && matchedId != null && matchedId > 0) {
                                 idMap[originalId] = matchedId
                             }
@@ -734,6 +738,23 @@ internal fun meishiFromBackupJson(obj: JSONObject, extractedFileMap: Map<String,
         cardLang = if (obj.isNull("cardLang")) null else obj.optString("cardLang", "").ifBlank { null }
     )
 }
+
+internal fun mergeRestoredCard(matched: Meishi, incoming: Meishi, choices: Map<String, PickSide>): Meishi {
+    val base = DuplicateDiffEngine.createMergedMeishi(matched, incoming, choices).first
+    if (matched.id >= 0) return base
+    val mergedTags = CsvUpdateMatcher.mergeTags(matched.tags, incoming.tags)
+    val mNotes = matched.notes.trim()
+    val iNotes = incoming.notes.trim()
+    val mergedNotes = if (mNotes.isNotEmpty() && iNotes.isNotEmpty() && mNotes != iNotes && !mNotes.contains(iNotes)) {
+        matched.notes + "\n" + incoming.notes
+    } else {
+        base.notes
+    }
+    return base.copy(tags = mergedTags, notes = mergedNotes)
+}
+
+internal fun resolveRestoredId(id: Long, tempToNew: Map<Long, Long>): Long? =
+    if (id > 0L) id else tempToNew[id]
 
 internal fun mapBackupRelation(oldFrom: Long, oldTo: Long, idMap: Map<Long, Long>): Pair<Long, Long>? {
     val newFrom = idMap[oldFrom] ?: return null
