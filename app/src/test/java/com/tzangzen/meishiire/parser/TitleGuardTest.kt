@@ -52,4 +52,48 @@ class TitleGuardTest {
             TitleGuard.guard(listOf("代表"), "システム部")
         )
     }
+
+    @Test
+    fun guard_qualificationFallbackWhenOcrHasUniquePositionLine() {
+        val ocr = "架空株式会社\n技術士(建設部門)\n課長\n山田 太郎"
+        assertEquals(
+            listOf("課長"),
+            TitleGuard.guard(listOf("技術士(建設部門)"), "", ocr)
+        )
+    }
+
+    @Test
+    fun guard_qualificationKeepsOriginalWhenOcrHasMultiplePositionLines() {
+        val ocr = "架空株式会社\n営業部長\n課長\n山田 太郎"
+        assertEquals(
+            listOf("技術士(建設部門)"),
+            TitleGuard.guard(listOf("技術士(建設部門)"), "", ocr)
+        )
+    }
+
+    @Test
+    fun guard_doesNotFallbackWhenTitleAlreadyContainsPositionWord() {
+        val ocr = "架空株式会社\n課長\n山田 太郎"
+        assertEquals(
+            listOf("部長 技術士"),
+            TitleGuard.guard(listOf("部長 技術士"), "", ocr)
+        )
+    }
+
+    @Test
+    fun guard_qualificationKeepsOriginalWhenOcrHasNoPositionCandidate() {
+        val ocr = "架空株式会社\n1級建築士\n2025年度課長\n山田 太郎"
+        assertEquals(
+            listOf("技術士(建設部門)"),
+            TitleGuard.guard(listOf("技術士(建設部門)"), "", ocr)
+        )
+    }
+
+    @Test
+    fun guard_qualificationKeepsOriginalWhenOcrIsDefaultEmpty() {
+        assertEquals(
+            listOf("技術士(建設部門)"),
+            TitleGuard.guard(listOf("技術士(建設部門)"), "")
+        )
+    }
 }

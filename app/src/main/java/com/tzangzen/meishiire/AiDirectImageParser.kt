@@ -175,7 +175,17 @@ Output null for missing fields (titles as empty array). No Markdown, no explanat
                 val res = model.generateContent(fallbackReq)
                 rawResponse = res.candidates.firstOrNull()?.text
             } catch (_: Exception) {
-                return null
+                // 纯文本无图，质量低于带图，仅用于原本会失败的卡
+                if (ocrText.isBlank()) return null
+                try {
+                    val textOnlyReq = generateContentRequest(
+                        TextPart("$systemInstructionText\n\n$userPrompt")
+                    ) {}
+                    val res = model.generateContent(textOnlyReq)
+                    rawResponse = res.candidates.firstOrNull()?.text
+                } catch (_: Exception) {
+                    return null
+                }
             }
         }
 

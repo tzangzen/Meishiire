@@ -143,6 +143,10 @@ object AddressCorrector {
     private val TRAILING_ZIP_2_REGEX = Regex("""([$DIGIT]{3})[-ー]?([$DIGIT]{4})[$WS]*$""")
     private val OCR_ZIPH_REGEX = Regex("""(?<!\d)(\d{3})[-‐－ー―](\d{4})(?!\d)""")
     private val PREF_START_REGEX = Regex("""^[$WS]*($PREF)""")
+    private val PHONE_PREFIX_BEFORE_ZIP_REGEX = Regex(
+        """(?:(?:\b(?:Tel|Fax)|電話)[:. \t]*(?:\(?\d{1,3}\)?[-‐－ー― \t]*)?|\(\d{1,3}\)[ \t]*)$""",
+        RegexOption.IGNORE_CASE
+    )
 
     /** 拼进第二个地址时只保留第一个 */
     fun cutSecond(address: String): String {
@@ -191,9 +195,10 @@ object AddressCorrector {
             .toSet()
         if (candidates.isEmpty()) return address
 
-        if (candidates.size > 1) {
-            candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
-                Regex("""〒\s*$z1\D?$z2""").containsMatchIn(normOcr)
+        // 电话号码片段不算邮编：前后不能紧接 '-数字'，且前面不能紧邻电话标签或 (区号)
+        candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
+            Regex("""(?<![\d-])$z1[-‐－ー―]$z2(?![\d-])""").findAll(normOcr).any { m ->
+                !PHONE_PREFIX_BEFORE_ZIP_REGEX.containsMatchIn(normOcr.substring(0, m.range.first))
             }
         }
         val prefMatch = PREF_START_REGEX.find(address)
@@ -203,9 +208,10 @@ object AddressCorrector {
                 PrefectureCompleter.prefectureForPrefix(z1.toInt()) == pref
             }
         }
-        // 电话号码片段不算邮编：前后不能紧接 '-数字'
-        candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
-            Regex("""(?<![\d-])$z1[-‐－ー―]$z2(?![\d-])""").containsMatchIn(normOcr)
+        if (candidates.size > 1) {
+            candidates = candidates.filterTo(mutableSetOf()) { (z1, z2) ->
+                Regex("""[〒T]\s*$z1\D?$z2""", RegexOption.IGNORE_CASE).containsMatchIn(normOcr)
+            }
         }
         if (candidates.size != 1) return address
 

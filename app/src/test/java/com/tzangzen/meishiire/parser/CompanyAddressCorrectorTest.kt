@@ -141,4 +141,42 @@ class CompanyAddressCorrectorTest {
     fun testChomeToHyphen_roomNumberNotConverted() {
         assertEquals("東京都港区1-2-3 404号室", AddressCorrector.chomeToHyphen("東京都港区1丁目2番3号 404号室"))
     }
+
+    @Test
+    fun fixZip_fillsZipWithTMarker() {
+        val address = "神奈川県横浜市都筑区中川中央1-1-1"
+        val ocr = "神奈川県横浜市都筑区中川中央1-1-1\nT224-8501\n220-0001"
+        assertEquals("〒224-8501 $address", AddressCorrector.fixZip(address, ocr))
+    }
+
+    @Test
+    fun fixZip_excludesPhoneFragmentsButPreservesParenthesizedZip() {
+        val address = "神奈川県横浜市都筑区中川中央1-1-1"
+        val ocr1 = "神奈川県横浜市都筑区中川中央1-1-1\n224-8501\nTel 045-912-8910"
+        assertEquals("〒224-8501 $address", AddressCorrector.fixZip(address, ocr1))
+
+        val ocr2 = "神奈川県横浜市都筑区中川中央1-1-1\n(224-8501)\n(045)912-8910"
+        assertEquals("〒224-8501 $address", AddressCorrector.fixZip(address, ocr2))
+    }
+
+    @Test
+    fun fixZip_excludesCandidateMismatchedWithPrefecture() {
+        val address = "神奈川県横浜市都筑区中川中央1-1-1"
+        val ocr = "本社 100-0001\n支社 224-8501"
+        assertEquals("〒224-8501 $address", AddressCorrector.fixZip(address, ocr))
+    }
+
+    @Test
+    fun fixZip_keepsExistingZipUnchanged() {
+        val address = "〒224-8501 神奈川県横浜市都筑区中川中央1-1-1"
+        val ocr = "〒100-0001 東京都千代田区1-1-1"
+        assertEquals(address, AddressCorrector.fixZip(address, ocr))
+    }
+
+    @Test
+    fun fixZip_skipsWhenMultipleSamePrefectureCandidatesLackMarker() {
+        val address = "神奈川県横浜市都筑区中川中央1-1-1"
+        val ocr = "224-8501\n220-0001"
+        assertEquals(address, AddressCorrector.fixZip(address, ocr))
+    }
 }

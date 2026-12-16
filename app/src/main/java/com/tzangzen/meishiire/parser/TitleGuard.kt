@@ -11,13 +11,21 @@ object TitleGuard {
     private val DEPT_SUFFIX_REGEX = Regex(
         """(?:部|課|室|所|グループ|チーム|センター|本部|Gr|係|科|支店|支社|営業)$"""
     )
+    private val QUALIFICATION_REGEX = Regex(
+        """士|技術者|管理者|資格|検定|認定|免許|アドバイザー|プランナー|アナリスト|診断士|マイスター"""
+    )
+    private val FALLBACK_DIGIT_REGEX = Regex("""[0-9０-９]""")
+    private val FALLBACK_CORP_REGEX = Regex("""株式会社|有限会社|合同会社""")
+    private val FALLBACK_TITLE_SUFFIX_REGEX = Regex(
+        """(?:取締役|部長|次長|課長|所長|室長|店長|係長|班長|主任|主査|主幹|代表|社長|会長|理事|顧問|担当部長|担当課長|マネージャー?|マネジャー|リーダー?)$"""
+    )
 
     private fun norm(s: String): String = NORM_REGEX.replace(s, "")
 
-    fun guard(titles: List<String>, department: String): List<String> {
+    fun guard(titles: List<String>, department: String, ocrText: String = ""): List<String> {
         if (titles.isEmpty()) return emptyList()
         val normDept = norm(department)
-        return titles.filter { t ->
+        val filtered = titles.filter { t ->
             val nt = norm(t)
             when {
                 nt.isEmpty() -> true
@@ -27,5 +35,26 @@ object TitleGuard {
                 else -> true
             }
         }
+        if (
+            filtered.isNotEmpty() &&
+            ocrText.isNotBlank() &&
+            filtered.none { TITLE_WORD_REGEX.containsMatchIn(norm(it)) } &&
+            filtered.all { QUALIFICATION_REGEX.containsMatchIn(norm(it)) }
+        ) {
+            val candidates = ocrText.lineSequence()
+                .map { it.trim() }
+                .filter { line ->
+                    line.isNotEmpty() &&
+                        line.length <= 14 &&
+                        !FALLBACK_DIGIT_REGEX.containsMatchIn(line) &&
+                        !FALLBACK_CORP_REGEX.containsMatchIn(line) &&
+                        !QUALIFICATION_REGEX.containsMatchIn(line) &&
+                        FALLBACK_TITLE_SUFFIX_REGEX.containsMatchIn(line)
+                }
+                .distinct()
+                .toList()
+            if (candidates.size == 1) return candidates
+        }
+        return filtered
     }
 }

@@ -40,10 +40,11 @@ class DeptCutReplayTest {
 
         val deptStats = mapOf("tune" to mutableMapOf<String, Int>(), "val" to mutableMapOf())
         val titleStats = mapOf("tune" to mutableMapOf<String, Int>(), "val" to mutableMapOf())
+        val addressStats = mapOf("tune" to mutableMapOf<String, Int>(), "val" to mutableMapOf())
         val nullCounts = mutableMapOf("tune" to 0, "val" to 0)
         val tailCounts = mutableMapOf("tune" to 0, "val" to 0)
         val outRows = if (outPath != null) {
-            mutableListOf("id\tsplit\tdept_db\tdept_new\ttitle_db\ttitle_new\tdept_cat\ttitle_cat\ttail")
+            mutableListOf("id\tsplit\tdept_db\tdept_new\ttitle_db\ttitle_new\tdept_cat\ttitle_cat\ttail\taddress_db\taddress_new\taddress_cat")
         } else null
 
         var processed = 0
@@ -59,6 +60,7 @@ class DeptCutReplayTest {
             val raw = col(cols, "raw").replace("⏎", "\n")
             val deptDb = col(cols, "department_db")
             val titleDb = col(cols, "title_db")
+            val addressDb = col(cols, "address_db")
 
             val l = raw.indexOf('{')
             val r = raw.lastIndexOf('}')
@@ -67,23 +69,30 @@ class DeptCutReplayTest {
 
             val deptNew: String
             val titleNew: String
+            val addressNew: String
             val deptCat: String
             val titleCat: String
+            val addressCat: String
             val tail: Int
             if (parsed == null) {
                 deptNew = ""
                 titleNew = ""
+                addressNew = ""
                 deptCat = "PARSE_NULL"
                 titleCat = "PARSE_NULL"
+                addressCat = "PARSE_NULL"
                 tail = 0
                 nullCounts[split] = (nullCounts[split] ?: 0) + 1
             } else {
                 deptNew = parsed.ocrResult.department
                 titleNew = parsed.ocrResult.title
+                addressNew = parsed.ocrResult.address
                 deptCat = classify(deptDb, deptNew)
                 titleCat = classify(titleDb, titleNew)
+                addressCat = classify(addressDb, addressNew)
                 deptStats.getValue(split)[deptCat] = (deptStats.getValue(split)[deptCat] ?: 0) + 1
                 titleStats.getValue(split)[titleCat] = (titleStats.getValue(split)[titleCat] ?: 0) + 1
+                addressStats.getValue(split)[addressCat] = (addressStats.getValue(split)[addressCat] ?: 0) + 1
 
                 val dbNorm = norm(deptDb)
                 val newNorm = norm(deptNew)
@@ -95,7 +104,7 @@ class DeptCutReplayTest {
             }
 
             outRows?.add(
-                listOf(id, split, deptDb, deptNew, titleDb, titleNew, deptCat, titleCat, tail.toString())
+                listOf(id, split, deptDb, deptNew, titleDb, titleNew, deptCat, titleCat, tail.toString(), addressDb, addressNew, addressCat)
                     .joinToString("\t") { it.replace("\r\n", "\n").replace('\n', '⏎').replace('\t', ' ') }
             )
         }
@@ -103,13 +112,17 @@ class DeptCutReplayTest {
         for (split in listOf("tune", "val")) {
             val dMap = deptStats.getValue(split)
             val tMap = titleStats.getValue(split)
+            val aMap = addressStats.getValue(split)
             val dTotal = cats.sumOf { dMap[it] ?: 0 }
             val tTotal = cats.sumOf { tMap[it] ?: 0 }
+            val aTotal = cats.sumOf { aMap[it] ?: 0 }
             val dRate = if (dTotal > 0) 100.0 * (dMap["MATCH"] ?: 0) / dTotal else 0.0
             val tRate = if (tTotal > 0) 100.0 * (tMap["MATCH"] ?: 0) / tTotal else 0.0
+            val aRate = if (aTotal > 0) 100.0 * (aMap["MATCH"] ?: 0) / aTotal else 0.0
             println(String.format(Locale.US, "[%s] PARSE_NULL=%d TAIL=%d", split, nullCounts[split] ?: 0, tailCounts[split] ?: 0))
             println(String.format(Locale.US, "[%s][dept]  %s MATCH_RATE=%.2f%%", split, cats.joinToString(" ") { "$it=${dMap[it] ?: 0}" }, dRate))
             println(String.format(Locale.US, "[%s][title] %s MATCH_RATE=%.2f%%", split, cats.joinToString(" ") { "$it=${tMap[it] ?: 0}" }, tRate))
+            println(String.format(Locale.US, "[%s][address] %s MATCH_RATE=%.2f%%", split, cats.joinToString(" ") { "$it=${aMap[it] ?: 0}" }, aRate))
         }
 
         if (outPath != null && outRows != null) {
