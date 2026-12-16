@@ -103,8 +103,8 @@ class RB2TBatchBTest {
         assertEquals("土木国際支店 土木部", r2.department)
 
         val r3 = OcrParser.parse("サンプル株式会社 西日本営業部\n総務部\n山田太郎", "ja")
-        assertEquals("サンプル株式会社 西日本営業部", r3.company)
-        assertEquals("総務部", r3.department)
+        assertEquals("サンプル株式会社", r3.company)
+        assertEquals("西日本営業部 総務部", r3.department)
 
         val r4 = OcrParser.parse("サンプル株式会社\n山田太郎", "ja")
         assertEquals("サンプル株式会社", r4.company)
