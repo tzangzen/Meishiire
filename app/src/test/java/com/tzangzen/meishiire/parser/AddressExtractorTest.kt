@@ -1,0 +1,49 @@
+package com.tzangzen.meishiire.parser
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AddressExtractorTest {
+
+    private fun makeContext(vararg lines: String, preferredLang: String = "ja"): ParsingContext {
+        val indexed = lines.mapIndexed { idx, text ->
+            IndexedLine(index = idx, raw = text, norm = text, height = 18)
+        }
+        return ParsingContext(allLines = indexed, preferredLang = preferredLang)
+    }
+
+    @Test
+    fun testBuildingLineWithHalfWidthParensRemovesParens() {
+        val ctx = makeContext(
+            "〒100-0001 東京都千代田区丸の内1-1-1",
+            "(サンプルビル5F)"
+        )
+        assertEquals(
+            "〒100-0001 東京都千代田区丸の内1-1-1 サンプルビル5F",
+            AddressExtractor.extract(ctx)
+        )
+    }
+
+    @Test
+    fun testBuildingLineWithFullWidthParensCollapsesSpaces() {
+        val ctx = makeContext(
+            "東京都港区六本木1-2-3 （ サンプルビル ） 3F"
+        )
+        assertEquals(
+            "東京都港区六本木1-2-3 サンプルビル 3F",
+            AddressExtractor.extract(ctx)
+        )
+    }
+
+    @Test
+    fun testAddressWithoutParensUnchanged() {
+        val ctx = makeContext(
+            "〒105-0001 東京都港区虎ノ門1-2-3",
+            "サンプルビル5F"
+        )
+        assertEquals(
+            "〒105-0001 東京都港区虎ノ門1-2-3 サンプルビル5F",
+            AddressExtractor.extract(ctx)
+        )
+    }
+}

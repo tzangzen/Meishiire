@@ -114,6 +114,8 @@ object NameExtractor {
             Pair("", "")
         }
 
+        nameText = fixHanNameKatakanaLookalikes(nameText)
+
         val splitOutcome = splitPersonNameWithAllEvidence(
             nameItem = if (mergedPieces.size > 1) nameItem.copy(charBoxes = null) else nameItem,
             text = nameText,
@@ -129,6 +131,26 @@ object NameExtractor {
             firstNameKana = firstNameKana,
             nameConfidence = splitOutcome.confidence
         )
+    }
+
+    /** 汉字姓名中夹在汉字间或位于词尾的形近片假名（ニ/ロ/ー）回正为二/口/一。 */
+    private fun fixHanNameKatakanaLookalikes(nameText: String): String {
+        val compact = nameText.filter { !it.isWhitespace() }
+        if (compact.length < 2 || compact[0] in "ニロー") return nameText
+        if (!compact.any { it in "ニロー" }) return nameText
+        if (!compact.all { TextNormalizer.isHan(it) || it in "ニロー" }) return nameText
+        return buildString(nameText.length) {
+            for (ch in nameText) {
+                append(
+                    when (ch) {
+                        'ニ' -> '二'
+                        'ロ' -> '口'
+                        'ー' -> '一'
+                        else -> ch
+                    }
+                )
+            }
+        }
     }
 
     // 同排拆片合并阈值：间隙倍数、字高差比、垂直中心差比、片段最大字数
