@@ -493,6 +493,12 @@ object DeptTitleExtractor {
             return Pair("", listOf(line))
         }
 
+        // “取締役兼CTO”：兼 两边都是职位时整行归职位
+        if (preferredLang == "ja" && line.contains("兼")) {
+            val sides = line.split("兼").map { it.trim() }
+            if (sides.size >= 2 && sides.all { it.isNotEmpty() && isTitleToken(it, preferredLang) }) return Pair("", listOf(line))
+        }
+
         if (isDepartmentPhrase(line, preferredLang) && !isTitleToken(line, preferredLang)) {
             return Pair(line, emptyList())
         }
@@ -877,7 +883,7 @@ object DeptTitleExtractor {
     fun isSingleWholeTitle(text: String, preferredLang: String = "ja"): Boolean {
         val clean = text.trim()
         if (isExactKeywordTitle(clean)) return true
-        if (preferredLang == "ja" && clean == "技師長") return true
+        if (preferredLang == "ja" && clean in OrgDictionaries.JA_STANDALONE_TITLES) return true
         if (preferredLang == "ja" && isJaCompoundTitle(clean)) return true
         if (isEnglishLang(preferredLang) && isEnglishTitlePhrase(clean, strictModifiers = false)) {
             return true

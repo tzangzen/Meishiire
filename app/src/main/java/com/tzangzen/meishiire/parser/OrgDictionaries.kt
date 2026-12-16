@@ -167,6 +167,13 @@ object OrgDictionaries {
         "队", "隊", "站", "办", "辦", "科室", "办公厅", "辦公廳"
     )
 
+    // 单独成行的日文常用职位词（仅在 preferredLang == "ja" 时由 DeptTitleExtractor 使用）
+    val JA_STANDALONE_TITLES = setOf(
+        "技師長", "技師", "店長", "副店長", "館長", "校長", "教頭", "組長", "部長心得", "課長心得", "部長代行", "課長代行",
+        "スーパーバイザー", "アシスタント", "プランナー", "デザイナー", "支配人", "事務長", "事務員",
+        "看護師", "看護師長", "薬剤師", "管理薬剤師", "通訳"
+    )
+
     // 日文复合职衔通用词尾（仅在 preferredLang == "ja" 时由 DeptTitleExtractor 使用，长词在前）
     val JA_BASE_TITLE_SUFFIXES = listOf(
         "スーパーバイザー", "コーディネーター",

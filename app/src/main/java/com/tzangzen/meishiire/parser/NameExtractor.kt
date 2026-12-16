@@ -153,10 +153,12 @@ object NameExtractor {
         }
     }
 
+    private val FOREIGN_NAME_REGEX = Regex("""([ァ-ヶー]{2,})\s*[·・･]\s*([ァ-ヶー]{2,})""")
+
     // 同排拆片合并阈值：间隙倍数、字高差比、垂直中心差比、片段最大字数
     private const val G = 3.5
-    private const val HR = 0.25
-    private const val VC = 0.25
+    private const val HR = 0.32
+    private const val VC = 0.32
     private const val P = 3
 
     private fun isNamePiece(l: IndexedLine): Boolean {
@@ -174,7 +176,7 @@ object NameExtractor {
                 Math.abs((it.top + it.bottom) - (seed.top + seed.bottom)) / 2.0 <= VC * seed.height
         }
         val out = mutableListOf(seed)
-        while (out.size < 3) {
+        while (out.size < 4) {
             val l = out.first(); val r = out.last()
             val next = row.filter { it !in out }.map { c ->
                 c to (if (c.left >= r.left) c.left - r.right else l.left - c.right)
@@ -348,6 +350,9 @@ object NameExtractor {
                 }
             }
         }
+
+        // 片假名外国人名“名・姓”
+        FOREIGN_NAME_REGEX.matchEntire(clean)?.let { return NameSplitOutcome(it.groupValues[2], it.groupValues[1], "low") }
 
         val charsWithoutSpace = clean.replace(" ", "")
 

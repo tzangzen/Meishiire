@@ -13,6 +13,7 @@ object CompanyExtractor {
         "保証", "生産", "研究", "企画", "調達", "推進", "支援", "評価", "制御", "システム", "技術"
     )
     private val COMPANY_DEPT_SPLIT_REGEX = Regex("""^(.+?(?:株式会社|有限会社|合同会社))\s*(.+)$""")
+    private val PREFIX_LEGAL_DEPT_REGEX = Regex("""^((?:株式会社|有限会社|合同会社|\(株\)|\(有\)|㈱|㈲)\s*\S{2,})\s+(\S.+)$""")
     private val COMPANY_LEGAL_SUFFIX_REGEX = Regex("""(?:株式会社|有限会社|合同会社)$""")
     private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
     private val COMPANY_DEPT_TRAILING_SUFFIXES = listOf("製作所", "研究所", "事業所")
@@ -137,7 +138,8 @@ object CompanyExtractor {
     ): Pair<String, String> {
         val keep = Pair(company, department)
         if (company.isEmpty()) return keep
-        val match = COMPANY_DEPT_SPLIT_REGEX.matchEntire(company.trim()) ?: return keep
+        val match = COMPANY_DEPT_SPLIT_REGEX.matchEntire(company.trim())
+            ?: (if (preferredLang == "ja" && department.isEmpty()) PREFIX_LEGAL_DEPT_REGEX.matchEntire(company.trim()) else null) ?: return keep
         val companyPart = match.groupValues[1].trim()
         val prefixBeforeLegal = companyPart.replace(COMPANY_LEGAL_SUFFIX_REGEX, "").trim()
         val letterCount = prefixBeforeLegal.count {
