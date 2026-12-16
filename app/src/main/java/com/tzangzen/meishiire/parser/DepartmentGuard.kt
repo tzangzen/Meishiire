@@ -94,7 +94,7 @@ object DepartmentGuard {
                 .toList()
             val unitEnd = UNIT_END_REGEX.containsMatchIn(stem)
             val endWord = m.value
-            if (unitEnd && (endWord[0] == '専' || endWord[0] == '主')) {
+            if (unitEnd && (endWord[0] in "専主" || (endWord[0] in "リマ担" && !stem.endsWith("チーム") && !stem.endsWith("グループ")))) {
                 return stem to endWord
             }
             if (cuts.isNotEmpty()) {
@@ -120,12 +120,28 @@ object DepartmentGuard {
         return titles
     }
 
-    /** 按 fix_dot -> split_dept -> backfill 顺序处理部门与职位 */
+    /** 剥离部门尾部重复的职位前缀（从单位词后起算且以 チーム/グループ/Gr 结尾） */
+    private fun dedupeTail(dept: String, titles: List<String>): String {
+        if (dept.isEmpty() || titles.isEmpty()) return dept
+        val s = nfkc(dept).replace(" ", "")
+        if (!s.endsWith("チーム") && !s.endsWith("グループ") && !s.endsWith("Gr")) return dept
+        val normTitles = titles.map { nfkc(it).replace(" ", "") }
+        for (i in 1 until s.length) {
+            val x = s.substring(i)
+            if (!x.endsWith("チーム") && !x.endsWith("グループ") && !x.endsWith("Gr")) continue
+            if (normTitles.none { it.startsWith(x) }) continue
+            val p = s.substring(0, i)
+            if (UNIT_END_REGEX.containsMatchIn(p)) return p
+        }
+        return dept
+    }
+
+    /** 按 fix_dot -> split_dept -> backfill -> dedupeTail 顺序处理部门与职位 */
     fun repair(department: String, titles: List<String>, ocrText: String): Pair<String, List<String>> {
         val dept = fixDot(department, ocrText)
         var fixedTitles = titles.map { fixDot(it, ocrText) }
         val (newDept, cut) = splitDept(dept, fixedTitles.firstOrNull().orEmpty())
         fixedTitles = backfill(fixedTitles, cut)
-        return newDept to fixedTitles
+        return dedupeTail(newDept, fixedTitles) to fixedTitles
     }
 }

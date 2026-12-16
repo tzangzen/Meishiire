@@ -72,4 +72,40 @@ class DepartmentGuardTest {
             DepartmentGuard.extend("本店営業部", "総務部\n総務課")
         )
     }
+
+    @Test
+    fun repair_dedupesTrailingTitlePrefixAfterUnitWord() {
+        assertEquals(
+            "AE技術本部制御システム技術部次世代向け開発グループ" to listOf("チームリーダー"),
+            DepartmentGuard.repair(
+                "AE技術本部制御システム技術部次世代向け開発グループ チーム",
+                listOf("チームリーダー"),
+                ""
+            )
+        )
+    }
+
+    @Test
+    fun splitDept_splitsManagerAfterTrailingUnitWord() {
+        assertEquals(
+            "オープンイノベーション部" to "マネジャー",
+            DepartmentGuard.splitDept("オープンイノベーション部 マネジャー")
+        )
+    }
+
+    @Test
+    fun repair_keepsGroupSuffixWhenPrefixDoesNotEndWithUnitWord() {
+        assertEquals(
+            "新規開発グループ" to listOf("グループ長"),
+            DepartmentGuard.repair("新規開発グループ", listOf("グループ長"), "")
+        )
+    }
+
+    @Test
+    fun splitDept_keepsTeamWithLeaderInTitleViaCuts() {
+        assertEquals(
+            "VICT技術本部第三技術部" to "アルゴ開発チームリーダ",
+            DepartmentGuard.splitDept("VICT技術本部第三技術部アルゴ開発チームリーダ")
+        )
+    }
 }
