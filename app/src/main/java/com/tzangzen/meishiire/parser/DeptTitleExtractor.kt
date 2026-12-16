@@ -100,6 +100,7 @@ object DeptTitleExtractor {
 
     private val SPACED_SINGLE_CHAR_LINE_REGEX = Regex("""^\S(?:\s+\S)+$""")
     private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
+    private val EN_TITLE_AND_JOIN_REGEX = Regex("""(?i)\s+(?:&|and)\s+""")
 
     private fun normalizeSpacedTitleLine(line: String): String {
         val trimmed = line.trim()
@@ -147,7 +148,8 @@ object DeptTitleExtractor {
                 extractedList.add(ExtractedDeptTitleItem(item, "", listOf(lead.first), false))
                 continue
             }
-            if (NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight) &&
+            if (!(context.preferredLang == "en" && isSingleWholeTitle(text, "en")) &&
+                NameExtractor.isLikelyStandalonePersonName(text, item.height, maxHeight) &&
                 matchLeadingExactTitleBeforeName(text, context.preferredLang) == null &&
                 DEGREE.find(text)?.let { text.length - it.value.length <= 2 } != true
             ) {
@@ -674,8 +676,13 @@ object DeptTitleExtractor {
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (ContactExtractor.hasEmailOrWebsite(clean)) return false
 
+        val joined = clean.split(EN_TITLE_AND_JOIN_REGEX)
+        if (joined.size == 2 && joined.all { isExactKeywordTitle(it) || isEnglishTitlePhrase(it, strictModifiers = true) }) return true
+
         val words = clean.split(Regex("""\s+""")).filter { it.isNotEmpty() }
         if (words.isEmpty() || words.size > 6) return false
+        // Regional Sales Manager：修饰词＋词典里的完整职位
+        if (words.size >= 3 && words[0].lowercase() in EN_MODIFIER_SET && isExactKeywordTitle(words.drop(1).joinToString(" "))) return true
         val lowerWords = words.map { it.lowercase() }
 
         var modStart = 0

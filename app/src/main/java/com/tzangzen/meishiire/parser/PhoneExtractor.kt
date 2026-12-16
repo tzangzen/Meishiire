@@ -76,9 +76,12 @@ object PhoneExtractor {
     )
 
     private val ZIP4_REGEX = Regex("""(?<![\d-])[1-9]\d{4}-\d{4}(?![\d-])""")
+    private val FIVE_FIVE_REGEX = Regex("""(?<![\d+-])[1-9]\d{4}[ -]\d{5}(?![\d-])""")
     private val NANP_PAREN_REGEX = Regex("""\(([1-9]\d{2})\)\s*(?=\d{3}[-. ]\d{4}(?!\d))""")
     private val OCR_PLUS_REGEX = Regex("""(?<=[:：]\s?)t(?=[1-9]\d[ -]?\d)""")
     private val INTL_SPACED_REGEX = Regex("""\+(?!81|86|886)\d{1,3}(?:[ .-]?(?:\(0\) ?)?\d{1,5}){2,6}(?!\d)""")
+
+    private val OFFICE_ADDRESS_LABEL = Regex("""(?i)^(?:(?:[A-Z]+\s+)+Office|(?:[A-Z]+\s+)?(?:H\.?Q\.?|Headquarters|Branch))\s*[:：]""")
 
     fun extract(context: ParsingContext): PhoneParseResult {
         var phoneMain = ""
@@ -93,8 +96,8 @@ object PhoneExtractor {
         for (item in context.getUnconsumedLines()) {
             val line = canonLabels(item.norm)
 
-            // 0. 通用防冲突：如果该行无显式电话/传真标签，且具有明确地址特征，属于地址行，电话解析器不得消费
-            if (!hasExplicitPhoneOrFaxLabel(line) && AddressExtractor.isAddressStartLine(line)) {
+            // 0. 通用防冲突：如果该行无显式电话/传真标签（或为英文办公地址标签），且具有明确地址特征，属于地址行，电话解析器不得消费
+            if ((!hasExplicitPhoneOrFaxLabel(line) || OFFICE_ADDRESS_LABEL.containsMatchIn(line)) && AddressExtractor.isAddressStartLine(line)) {
                 continue
             }
 
@@ -299,7 +302,8 @@ object PhoneExtractor {
         val fixedSeg = if (!hasLabel) fixedSeg0 else INTL_SPACED_REGEX.replace(fixedSeg0) { m ->
             if (m.value.count { it.isDigit() } in 9..14) { list.add(m.value.replace(Regex("""\s*\(0\)\s*"""), " ").trim()); " " } else m.value
         }
-        val preprocessed = fixedSeg.replace(Regex("""(?<=\+\d{1,4})\s*\([0O]\)\s*"""), "-")
+        val rest = if (!hasLabel) fixedSeg else FIVE_FIVE_REGEX.replace(fixedSeg) { list.add(it.value); " " }
+        val preprocessed = rest.replace(Regex("""(?<=\+\d{1,4})\s*\([0O]\)\s*"""), "-")
         val cleaned0 = preprocessed.replace(T_INVOICE_REGEX, " ")
             .replace(ISO_NUMBER_REGEX, " ")
             .replace(JP_POSTAL_EXPLICIT, " ")

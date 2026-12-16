@@ -42,6 +42,33 @@ object AddressExtractor {
 
     private val NO_SPACE_HOUSE_NUMBER_START_REGEX = Regex("""^\d+(?=[A-Z][a-z])""")
 
+    private val EN_OFFICE_LABEL_REGEX = Regex("""(?i)^(?:(?:[A-Z]+\s+)+Office|(?:[A-Z]+\s+)?(?:H\.?Q\.?|Headquarters|Branch))\s*[:：]\s*(?=.*[A-Za-z]{3})""")
+    private val EN_UNIT_START_REGEX = Regex("""(?i)^(?:(?:Suite|Unit|Level|Floor|Room|Flat|Plot|Lot|Shop|Sector|Survey|Blk|Block)\s+(?:No\.?\s*)?[A-Z]?-?\d+[A-Z]?|No\.\s*\d+[A-Z]?|[A-Z]-?\d{1,4})\s*,\s*\S|^P\.?\s?O\.?\s*Box\s+\d|^Blk\s+\d+\s+\S""")
+    private val EN_DIGIT_START_POSTAL_REGEX = Regex("""^\d+\s+\p{L}.*\s(?:[A-Z]{2}\s+\d{5}|\d{5}\s+\p{Lu}\p{L}+)""")
+    private const val EN_COUNTRY = "USA|U\\.S\\.A\\.|United States|United Kingdom|UK|Canada|Australia|New Zealand|Germany|France|The Netherlands|Netherlands|Belgium|Ireland|India|Malaysia|Singapore|Korea|South Korea|Hong Kong|UAE|Thailand|Indonesia|Vietnam|Philippines|Taiwan|China|Japan"
+    private val EN_COUNTRY_LINE_REGEX = Regex("""(?i)^(?:$EN_COUNTRY)\.?$""")
+    private val EN_POSTAL_LINE_REGEX = Regex(
+        """^(?!(?i:since|est|established|founded|iso|room|floor|no|tel|fax|ext|extension|license|licence|reg)\b)(?:[A-Za-z][A-Za-z .'-]*[,.]?\s+(?:[A-Z]{2}\s+\d{5}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]{2}\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d|(?:NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\s+\d{4}|\d{6}|\d{3} \d{3}|\d{4,5})|\d{4,5}(?:\s+[A-Z]{2})?\s+\p{Lu}[\p{L} .-]+)(?:,\s*[A-Za-z][A-Za-z\s]*)?$"""
+    )
+
+    private fun stripOfficeLabel(line: String): String =
+        if (line.any { TextNormalizer.isCjkOrKana(it) }) line else line.replace(EN_OFFICE_LABEL_REGEX, "").trimStart('-', ' ')
+
+    private fun isPlainLatin(line: String): Boolean =
+        line.none { TextNormalizer.isCjkOrKana(it) || it == '@' } &&
+            !ContactExtractor.hasEmailOrWebsite(line) && !CompanyExtractor.containsLegalEntityKeyword(line)
+
+    /** 英文地址首行本身没有街道词时，靠“下一行是 城市＋邮编”认出来 */
+    private fun isStartBeforePostalLine(line: String, next: String?): Boolean =
+        next != null && isPlainLatin(line) && EN_POSTAL_LINE_REGEX.matches(next) &&
+            !(next[0].isDigit() && LATIN_STREET_FLOOR_WORD_REGEX.containsMatchIn(next)) &&
+            (line.any { it.isDigit() } || line.contains(',') && LATIN_STREET_FLOOR_WORD_REGEX.containsMatchIn(line)) &&
+            !PhoneExtractor.isPurePhoneLine(line) && line.any { it.isLetter() }
+
+    private val ZH_POSTAL_PREFIX_REGEX = Regex("""^(?:(?:邮政编码|邮编|郵編|郵遞區號|PC)[:：.]?\s*)?(?:新加坡\s*)?S?\d{3,6}\s*(?![号號弄巷楼樓室层層座栋棟大])(?=[一-龥]{2})""")
+    private val SG_MY_START_REGEX = Regex("""^(?:新加坡|马来西亚|馬來西亞).*(?:[路街道].*\d|\d+[号號])""")
+    private val SG_UNIT_LINE_REGEX = Regex("""^#\d{1,2}-\d{1,4}\b""")
+
     data class AddressBlock(
         val lines: List<IndexedLine>,
         val text: String,
@@ -55,7 +82,8 @@ object AddressExtractor {
 
         while (cur < lines.size) {
             val item = lines[cur]
-            if (!context.isConsumed(item.index) && isAddressStartLine(item.norm) && !PhoneExtractor.isPurePhoneLine(item.norm)) {
+            if (!context.isConsumed(item.index) && (isAddressStartLine(item.norm) && !PhoneExtractor.isPurePhoneLine(stripOfficeLabel(item.norm)) ||
+                    isStartBeforePostalLine(stripOfficeLabel(item.norm), lines.getOrNull(cur + 1)?.takeIf { !context.isConsumed(it.index) }?.norm))) {
                 val blockItems = mutableListOf<IndexedLine>()
                 val startIdx = cur
                 val isZh = context.preferredLang == "zh-CN" || context.preferredLang == "zh-TW"
@@ -73,7 +101,7 @@ object AddressExtractor {
                         break
                     }
                     skipped = 0
-                    val cleaned = cText.replace(ADDRESS_PREFIX_REGEX, "").trim()
+                    val cleaned = stripOfficeLabel(cText.replace(ADDRESS_PREFIX_REGEX, "").trim())
                     if (cleaned.isNotEmpty()) {
                         blockItems.add(cItem)
                     }
@@ -81,7 +109,7 @@ object AddressExtractor {
                 }
                 if (blockItems.isNotEmpty()) {
                     val fullText = blockItems.joinToString(" ") { bItem ->
-                        val cleaned = bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim()
+                        val cleaned = stripOfficeLabel(bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim())
                         matchInFacilityContinuation(cleaned) ?: cleaned
                     }
                     val isLatin = fullText.all { it.code < 128 }
@@ -113,6 +141,7 @@ object AddressExtractor {
         }
 
         return chosenBlock.text
+            .let { if (pref == "zh-CN" || pref == "zh-TW") it.replace(ZH_POSTAL_PREFIX_REGEX, "") else it }
             .replace(POSTAL_T_PREFIX_REGEX, "〒\$1")
             .replace(PARENS_REGEX, "")
             .replace(MULTI_SPACE_REGEX, " ")
@@ -120,6 +149,11 @@ object AddressExtractor {
     }
 
     fun isAddressStartLine(line: String): Boolean {
+        if (!CompanyExtractor.containsLegalEntityKeyword(line) && SG_MY_START_REGEX.containsMatchIn(line.replace(ZH_POSTAL_PREFIX_REGEX, ""))) return true
+        val body = stripOfficeLabel(line)
+        if (body != line && isAddressStartLine(body)) return true
+        if (isPlainLatin(line) && (EN_UNIT_START_REGEX.containsMatchIn(line) ||
+                line.isNotEmpty() && line[0].isDigit() && EN_DIGIT_START_POSTAL_REGEX.containsMatchIn(line))) return true
         if (line.startsWith("〒") || JP_POSTAL_REGEX.containsMatchIn(line)) return true
         if (Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?""", RegexOption.IGNORE_CASE).containsMatchIn(line)) return true
         if (PREFECTURES.any { line.startsWith(it) }) return true
@@ -163,16 +197,14 @@ object AddressExtractor {
             if (IN_FACILITY_CONT_REGEX.matches(line)) return true
         }
         if (isStopLineForAddress(line)) return false
+        if (EN_COUNTRY_LINE_REGEX.matches(line) || isPlainLatin(line) && EN_POSTAL_LINE_REGEX.matches(line)) return true
+        if (SG_UNIT_LINE_REGEX.containsMatchIn(line)) return true
         if (isAddressStartLine(line)) return true
         if (Regex("""(?:\d+[层層樓楼室]|[A-Za-z0-9]+座)""").containsMatchIn(line)) return true
         if (line.any { it.isDigit() } && Regex("""(?:大厦|大廈|大樓|大楼|广场|廣場)$""").containsMatchIn(line)) return true
         if (Regex("""(?:ビル|タワー|マンション|ハイツ|コーポ|スクエア|プラザ|センター|ビルディング|号館|本館|別館|[0-9]+F|[0-9]+階|[0-9]+号室|[0-9]+丁目)""").containsMatchIn(line)) {
             if (!CompanyExtractor.containsLegalEntityKeyword(line) && !PhoneExtractor.hasExplicitPhoneOrFaxLabel(line)) return true
         }
-        if (Regex("""^[A-Za-z\s.]+,\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?(?:,\s*[A-Za-z][A-Za-z\s]*)?$""").matches(line)) return true
-        if (Regex("""^[A-Za-z][A-Za-z\s.]*\s+\d{5,6}$""").matches(line)) return true
-        if (Regex("""^[A-Za-z][A-Za-z\s.]*\s+[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}(?:,\s*[A-Za-z][A-Za-z\s]*)?$""").matches(line)) return true
-        if (Regex("""^[A-Za-z][A-Za-z\s.]*,\s*[A-Z]{2}\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d(?:,\s*[A-Za-z][A-Za-z\s]*)?$""").matches(line)) return true
         return false
     }
 

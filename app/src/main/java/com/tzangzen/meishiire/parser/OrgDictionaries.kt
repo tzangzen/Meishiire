@@ -80,6 +80,9 @@ object OrgDictionaries {
         "President & CEO", "President and CEO", "Co-Founder", "Founder", "President", "Partner", "Senior Partner", "Managing Partner",
         "Principal Engineer", "Senior Engineer", "Software Engineer", "Sales Engineer", "System Engineer", "Systems Engineer", "Chief Engineer", "Engineer",
         "Senior Consultant", "Principal Consultant", "Consultant", "Senior Advisor", "Advisor", "Specialist", "Coordinator", "Supervisor", "Representative", "Associate", "Analyst", "Architect", "Researcher", "Fellow",
+        "Office Manager", "Operations Manager", "Regional Manager", "Creative Director", "Nurse Practitioner", "Registered Nurse",
+        "Technical Support Specialist", "Customer Service Representative", "HR Business Partner", "Quality Assurance Engineer",
+        "Attorney at Law", "Notary Public", "Financial Adviser", "Adviser", "Realtor", "Conveyancer", "Solicitor", "Barrister", "Chairman",
         "CEO", "COO", "CFO", "CTO", "CIO", "CMO", "CSO", "EVP", "SVP", "VP", "GM", "GL",
 
         // 中文（简/繁）职衔
