@@ -30,7 +30,16 @@ object DebugDirectParser {
             } catch (e2: CancellationException) {
                 throw e2
             } catch (_: Exception) {
-                return Outcome(null, null, ocrText)
+                // 纯文本无图，质量低于带图，仅用于原本会失败的卡
+                if (ocrText.isBlank()) return Outcome(null, null, ocrText)
+                try {
+                    val textOnlyReq = generateContentRequest(TextPart("$systemText\n\n$userPrompt")) {}
+                    raw = model.generateContent(textOnlyReq).candidates.firstOrNull()?.text
+                } catch (e3: CancellationException) {
+                    throw e3
+                } catch (_: Exception) {
+                    return Outcome(null, null, ocrText)
+                }
             }
         }
         if (raw.isNullOrBlank()) return Outcome(null, raw, ocrText)

@@ -46,9 +46,9 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val offset = intent.getIntExtra("offset", 0).coerceAtLeast(0)
         val limit = intent.getIntExtra("limit", 0).coerceAtLeast(0)
         val ocrDump = intent.getBooleanExtra("ocrDump", false)
+        val idsRaw = intent.getStringExtra("ids").orEmpty()
+        val ids = idsRaw.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
         if (ocrDump) {
-            val idsRaw = intent.getStringExtra("ids").orEmpty()
-            val ids = idsRaw.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
             lifecycleScope.launch { runOcrDump(offset, limit, ids, idsRaw.isNotBlank()) }
         } else {
             val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
@@ -57,11 +57,11 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
             val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
             val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
             NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
-            lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant) }
+            lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant, ids) }
         }
     }
 
-    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String) {
+    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String, ids: Set<Long> = emptySet()) {
         val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
         val summaryFile = File(outDir, "summary.txt")
@@ -79,7 +79,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         fun writeSummary(end: String, total: Int) {
             summaryFile.writeText(buildString {
                 appendLine("start=$startStr  end=$end")
-                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec promptVariant=$variant promptChars=${systemText?.length ?: 0}")
+                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec promptVariant=$variant promptChars=${systemText?.length ?: 0}" + if (ids.isNotEmpty()) " ids=${ids.size}" else "")
                 appendLine("status: " + statusCounts.entries.joinToString(" ") { "${it.key}=${it.value}" })
                 appendLine("retry: retried=$retried retryOK=$retryOK")
                 if (okLatencies.isEmpty()) appendLine("okLatencyMs: N/A") else {
@@ -125,7 +125,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         }
 
         val cards = withContext(Dispatchers.IO) {
-            MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi().sortedBy { it.id }.drop(offset).let { if (limit > 0) it.take(limit) else it }
+            MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi().sortedBy { it.id }.let { if (ids.isNotEmpty()) it.filter { c -> c.id in ids } else it }.drop(offset).let { if (limit > 0) it.take(limit) else it }
         }
         val model = Generation.getClient()
         val header = (listOf("id", "lang", "status", "elapsedMs") + FIELDS.flatMap { f ->
