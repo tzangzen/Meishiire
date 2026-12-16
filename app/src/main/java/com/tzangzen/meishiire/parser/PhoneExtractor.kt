@@ -14,6 +14,18 @@ object PhoneExtractor {
     private val DASHY = Regex("""\(?0(?:[\s\-().]{0,4}\d){9,10}(?![\s\-]?\d)""")
     private val DASHY_OK = Regex("""\(?0\d{1,4}[-)]{1,2}\(?\d{1,4}[-)]\d{3,4}""")
 
+    private val NUM_AHEAD = """\s*(?=[(+]?\d)"""
+    private val LABEL_SYNONYMS = listOf(
+        Regex("""(?i)(?<![A-Za-z0-9])(?:(?:O|P|Ph)\s*[:：.]|(?:Office\s+)?Phone\s*[:：.]?)$NUM_AHEAD""") to "TEL: ",
+        Regex("""(?i)(?<![A-Za-z0-9])(?:(?:C|HP|H/P)\s*[:：.]|(?:(?:Hand|Cell)\s?|Mobile\s)phone\s*[:：.]?)$NUM_AHEAD""") to "Mobile: ",
+        Regex("""(?i)(?<![A-Za-z0-9])(?:DDI|Direct\s+Line)\s*[:：.]?$NUM_AHEAD""") to "Direct: ",
+        Regex("""(?i)(?<![A-Za-z0-9])Facsimile\s*[:：.]?$NUM_AHEAD""") to "FAX: ",
+        Regex("""(?:手提|流動電話|流动电话|移动电话|移動電話|行動電話)\s*[:：.,]?$NUM_AHEAD""") to "手機: ",
+        Regex("""(?:直撥|直拨|直線|直綫)\s*[:：.,]?$NUM_AHEAD""") to "直通: "
+    )
+    private fun canonLabels(x: String): String =
+        LABEL_SYNONYMS.fold(x.replace(OCR_PLUS_REGEX, "+")) { s, (re, to) -> re.replace(s, to) }
+
     private fun fixSep(x: String): String {
         var s = x
         s = s.replace(Regex("""(?<![A-Za-z0-9])[Oo](?=\d{1,3}[)\-])"""), "0")
@@ -63,6 +75,11 @@ object PhoneExtractor {
         """(?:\+\d{1,3}[- .]?)?(?:\(?0?\d{1,4}\)?[- .]?)(?:\(?\d{2,4}\)?[- .]?)\d{3,4}"""
     )
 
+    private val ZIP4_REGEX = Regex("""(?<![\d-])[1-9]\d{4}-\d{4}(?![\d-])""")
+    private val NANP_PAREN_REGEX = Regex("""\(([1-9]\d{2})\)\s*(?=\d{3}[-. ]\d{4}(?!\d))""")
+    private val OCR_PLUS_REGEX = Regex("""(?<=[:：]\s?)t(?=[1-9]\d[ -]?\d)""")
+    private val INTL_SPACED_REGEX = Regex("""\+(?!81|86|886)\d{1,3}(?:[ .-]?(?:\(0\) ?)?\d{1,5}){2,6}(?!\d)""")
+
     fun extract(context: ParsingContext): PhoneParseResult {
         var phoneMain = ""
         var phoneDirect = ""
@@ -74,7 +91,7 @@ object PhoneExtractor {
         val lone = mutableListOf<Pair<String, Int>>()
         var tollFreeFallback: Pair<String, Int>? = null
         for (item in context.getUnconsumedLines()) {
-            val line = item.norm
+            val line = canonLabels(item.norm)
 
             // 0. 通用防冲突：如果该行无显式电话/传真标签，且具有明确地址特征，属于地址行，电话解析器不得消费
             if (!hasExplicitPhoneOrFaxLabel(line) && AddressExtractor.isAddressStartLine(line)) {
@@ -112,7 +129,7 @@ object PhoneExtractor {
                     var fixedInSeg = 0
                     for (rawNum in numbers) {
                         val normNum = normalizePhoneNumber(rawNum)
-                        val morphKind = classifyPhoneByMorphology(normNum)
+                        val morphKind = classifyPhoneByMorphology(normNum, context.preferredLang)
 
                         var isParallelInSeg = false
                         if (morphKind == LabelCategory.MAIN && segLabel != LabelCategory.FAX && segLabel != LabelCategory.MOBILE && segLabel != LabelCategory.TOLL_FREE && !normNum.startsWith("050-")) {
@@ -216,7 +233,7 @@ object PhoneExtractor {
         return PhoneParseResult(phoneMain, phoneDirect, phoneMobile, fax)
     }
 
-    private val TEL_REST = "代表電話|代表|電話|电话|(?:^|[\\s:：(（])T(?!\\s?\\d{3}-?\\d{4}(?![\\d\\-])|\\d{13}\\b)\\s*[:：.]?\\s*(?=\\+?\\d)"
+    private val TEL_REST = "代表電話|代表|電話|电话|(?:^|[\\s:：(（])T(?!\\s?\\d{3}-?\\d{4}(?![\\d\\-])|\\d{13}\\b)\\s*[:：.]?\\s*(?=[(+]?\\d)"
 
     fun hasExplicitPhoneOrFaxLabel(line: String): Boolean = detectPhoneSegmentLabel(line) != null
 
@@ -235,7 +252,7 @@ object PhoneExtractor {
         return if (parts.isNotEmpty()) parts else listOf(line)
     }
 
-    private val SPLIT2 = Regex("""\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)\b|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:\b|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?(?![)）\s:：.]*$)|[TDMF]\s*[:：.]?\s*\+?\d)|(?<=[0-9)）代他/·・])\s*(?=(?:FAX|ファックス|ファクス|Mobile|携帯))|(?<=[(（](?:携帯|代表|直通|代)[)）])\s*(?=\+?\d)""", RegexOption.IGNORE_CASE)
+    private val SPLIT2 = Regex("""\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)\b|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:\b|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?(?![)）\s:：.]*$)|[TDMF]\s*[:：.]?\s*[(+]?\d)|(?<=[0-9)）代他/·・])\s*(?=(?:FAX|传真|傳真|ファックス|ファクス|Mobile|携帯))|(?<=[(（](?:携帯|代表|直通|代)[)）])\s*(?=\+?\d)""", RegexOption.IGNORE_CASE)
 
     private fun matchStandalonePhoneLabel(line: String): LabelCategory? {
         val clean = line.replace(Regex("""[:：.()\s]+$"""), "").trim()
@@ -265,8 +282,8 @@ object PhoneExtractor {
         if (isNewTollFreePrefix(text)) return LabelCategory.TOLL_FREE
         if (text.contains("フリーダイヤル") || text.contains("Toll Free", ignoreCase = true)) return LabelCategory.TOLL_FREE
         if (FAX_RE.containsMatchIn(text)) return LabelCategory.FAX
-        if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
-        if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M\s*[:：.]?\s*(?=\+?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
+        if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=[(+]?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
+        if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M\s*[:：.]?\s*(?=[(+]?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
         if (Regex("(?i)\\b(?:TEL(?=\\b|\\d)|Main\\b|Office\\b)|" + TEL_REST).containsMatchIn(text)) return LabelCategory.MAIN
         return null
     }
@@ -275,7 +292,13 @@ object PhoneExtractor {
         seg: String,
         hasLabel: Boolean = detectPhoneSegmentLabel(seg) != null
     ): List<String> {
-        val fixedSeg = if (hasLabel) fixSep(seg) else seg
+        val fixedSeg0 = (if (hasLabel) fixSep(seg) else seg)
+            .replace(ZIP4_REGEX, " ")
+            .replace(NANP_PAREN_REGEX, "$1-")
+        val list = mutableListOf<String>()
+        val fixedSeg = if (!hasLabel) fixedSeg0 else INTL_SPACED_REGEX.replace(fixedSeg0) { m ->
+            if (m.value.count { it.isDigit() } in 9..14) { list.add(m.value.replace(Regex("""\s*\(0\)\s*"""), " ").trim()); " " } else m.value
+        }
         val preprocessed = fixedSeg.replace(Regex("""(?<=\+\d{1,4})\s*\([0O]\)\s*"""), "-")
         val cleaned0 = preprocessed.replace(T_INVOICE_REGEX, " ")
             .replace(ISO_NUMBER_REGEX, " ")
@@ -286,7 +309,6 @@ object PhoneExtractor {
 
         val cleaned = if (hasLabel) joinSpaced(cleaned0) else cleaned0
 
-        val list = mutableListOf<String>()
         for (m in PHONE_TOKEN_REGEX.findAll(cleaned)) {
             val cand = m.value.trim()
             val digitsOnly = cand.filter { it.isDigit() }
@@ -294,7 +316,7 @@ object PhoneExtractor {
                 continue
             }
             if (cand.contains('.')) {
-                if (!cand.startsWith("+") && !cand.startsWith("0")) continue
+                if (!cand.startsWith("+") && !cand.startsWith("0") && !(hasLabel && digitsOnly.length == 10)) continue
                 if (cand.startsWith("0") && !cand.startsWith("+")) {
                     if (digitsOnly.length != 10 && digitsOnly.length != 11) continue
                 }
@@ -328,7 +350,7 @@ object PhoneExtractor {
         return s
     }
 
-    private fun classifyPhoneByMorphology(normNum: String): LabelCategory? {
+    private fun classifyPhoneByMorphology(normNum: String, lang: String): LabelCategory? {
         val digitsOnly = normNum.filter { it.isDigit() }
         return when {
             normNum.startsWith("0120-") || normNum.startsWith("0800-") ||
@@ -340,7 +362,8 @@ object PhoneExtractor {
             normNum.startsWith("+86-1") && digitsOnly.length == 13 -> LabelCategory.MOBILE
             !normNum.startsWith("+") && digitsOnly.length == 11 && digitsOnly.startsWith("1") && digitsOnly[1] in '3'..'9' -> LabelCategory.MOBILE
             normNum.startsWith("+886-9") -> LabelCategory.MOBILE
-            !normNum.startsWith("+") && digitsOnly.length == 10 && digitsOnly.startsWith("09") -> LabelCategory.MOBILE
+            !normNum.startsWith("+") && digitsOnly.length == 10 && digitsOnly.startsWith("09") &&
+                (lang != "ja" || Regex("""09\d{2}-?\d{3}-?\d{3}""").matches(normNum)) -> LabelCategory.MOBILE
             // 日本主要城市固话前缀识别（03东京, 06大阪, 052名古屋, 092福冈, 011札幌等）
             digitsOnly.startsWith("0") && (digitsOnly.length == 10 || digitsOnly.length == 11) -> LabelCategory.MAIN
             // 国际或中国固话 (010, 021, 0755 等)

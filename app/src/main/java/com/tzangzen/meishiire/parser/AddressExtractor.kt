@@ -23,7 +23,7 @@ object AddressExtractor {
         """^[(（]?([^()（）]*(?:株式会社|有限会社|合同会社|工場|製作所|研究所|事業所)[^()（）]*内)[)）]?$"""
     )
 
-    private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
+    private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])(?<!\d\))(?<!\d\)\s)\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
     private val POSTAL_T_PREFIX_REGEX = Regex("""(?<![A-Za-z0-9])T\s?(\d{3}-?\d{4})(?![\d\-])""")
     private val PARENS_REGEX = Regex("""[()（）]""")
     private val MULTI_SPACE_REGEX = Regex("""\s+""")

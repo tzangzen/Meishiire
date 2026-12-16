@@ -180,9 +180,13 @@ object DeptTitleExtractor {
             else -> latinItems
         }
 
+        // 选中语言组里没有职位时，用另一语言组里“整行就是职位”的行补上（日文部门＋单独一行 CTO／Manager）
+        val titleFallback = if (targetItems.any { it.titleList.isNotEmpty() }) emptyList() else
+            extractedList.filter { it !in targetItems && it.deptPart.isEmpty() && it.titleList.isNotEmpty() && it.item.norm.trim().length >= 3 }
+
         var department = ""
         val titles = mutableListOf<String>()
-        var finalItems: List<ExtractedDeptTitleItem> = targetItems
+        var finalItems: List<ExtractedDeptTitleItem> = targetItems + titleFallback
         val labels = finalItems.filter { it.titleList.isEmpty() && isOfficeAddressLabel(it.item, context) }
         val hasOther = finalItems.any { it.deptPart.isNotEmpty() && it !in labels }
         if (labels.isNotEmpty()) {
