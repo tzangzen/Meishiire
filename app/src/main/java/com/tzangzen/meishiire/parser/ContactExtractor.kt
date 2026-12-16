@@ -29,7 +29,7 @@ object ContactExtractor {
         """[a-z0-9-]+(\.[a-z0-9-]+)*\.(co\.jp|or\.jp|ne\.jp|ac\.jp|go\.jp|jp|com|net|org)""",
         RegexOption.IGNORE_CASE
     )
-    private val EMAIL_LABEL_NO_BARE_WEB_REGEX = Regex("""^\s*e\s*-?\s*[mn]\s*a\s*i?\s*[l|]?\s*[:：]""", RegexOption.IGNORE_CASE)
+    private val EMAIL_LABEL_NO_BARE_WEB_REGEX = Regex("""^\s*(?:e\s*-?\s*[mn]\s*a\s*i?\s*[l|]?\s*[:：]|(?:e\s*-?\s*)?mail(?:\s*[:：.]|\s+))""", RegexOption.IGNORE_CASE)
     private val GENERIC_EMAIL_LOCAL_REGEX = Regex(
         """^(?:info|contact|sales|support|office|enquiry|inquiry|soumu|somu|admin|service|webmaster|postmaster|hello|eigyo|recruit|mail)\d*$""",
         RegexOption.IGNORE_CASE
@@ -229,7 +229,7 @@ object ContactExtractor {
                 if (isPureSuffix) {
                     continue
                 }
-                if (website.isEmpty()) {
+                if (website.isEmpty() || webPrefixMatches.isNotEmpty() && !WEBSITE_PREFIX_REGEX.containsMatchIn(website)) {
                     website = cleanedWeb
                     context.recordSource("website", item.index)
                 }

@@ -9,7 +9,7 @@ data class PhoneParseResult(
 
 object PhoneExtractor {
 
-    private val ZH = "[传傳侍使博停傅][真員](?=\\s*[:：]?\\s*[(+\\d])"
+    private val ZH = "[传傳侍使博停傅][真員頁页](?=\\s*[:：]?\\s*[(+\\d])"
     private val FAX_RE = Regex("""(?i)\b(?:F ?A ?X(?=\b|\d)|F\b)|ファックス|ファクス|传真|傳真|""" + ZH)
     private val DASHY = Regex("""\(?0(?:[\s\-().]{0,4}\d){9,10}(?![\s\-]?\d)""")
     private val DASHY_OK = Regex("""\(?0\d{1,4}[-)]{1,2}\(?\d{1,4}[-)]\d{3,4}""")
@@ -23,8 +23,10 @@ object PhoneExtractor {
         Regex("""(?:手提|流動電話|流动电话|移动电话|移動電話|行動電話)\s*[:：.,]?$NUM_AHEAD""") to "手機: ",
         Regex("""(?:直撥|直拨|直線|直綫)\s*[:：.,]?$NUM_AHEAD""") to "直通: "
     )
+    // 电话标签后的 0 被读成 O（FO552-11-1304）；须是完整三段号码，免得动到 〒 误读成 T 的邮编
+    private val LABEL_O_AS_ZERO_REGEX = Regex("""(?i)(?<![A-Za-z0-9])(TEL|FAX|T|F)\s*[:：.]?\s*O(?=\d{1,3}[-)(]\s?\d{1,4}[-)]\s?\d{3,4}(?!\d))""")
     private fun canonLabels(x: String): String =
-        LABEL_SYNONYMS.fold(x.replace(OCR_PLUS_REGEX, "+")) { s, (re, to) -> re.replace(s, to) }
+        LABEL_SYNONYMS.fold(x.replace(OCR_PLUS_REGEX, "+").replace(LABEL_O_AS_ZERO_REGEX, "$1 0")) { s, (re, to) -> re.replace(s, to) }
 
     private fun fixSep(x: String): String {
         var s = x
