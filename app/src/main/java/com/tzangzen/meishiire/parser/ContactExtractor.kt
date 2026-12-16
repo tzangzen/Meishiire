@@ -69,7 +69,13 @@ object ContactExtractor {
         val prefix = s.substring(0, labelMatch.range.first)
         val afterLabel = s.substring(labelMatch.range.last + 1)
         val newAtIdx = afterLabel.indexOfAny(charArrayOf('@', '＠'))
-        val localPart = afterLabel.substring(0, newAtIdx).replace(Regex("""\s+"""), "")
+        val rawLocal = afterLabel.substring(0, newAtIdx)
+        val strippedLocal = if (labelMatch.value.last().isLetter()) {
+            rawLocal.replaceFirst(Regex("""^[a-zA-Z]\s+(?=\S)"""), "")
+        } else {
+            rawLocal
+        }
+        val localPart = strippedLocal.replace(Regex("""\s+"""), "").trimStart('.')
         val domainPart = afterLabel.substring(newAtIdx).replace(EMAIL_STITCH_REGEX, "\$1")
         val sep = if (prefix.isNotEmpty() && !prefix.last().isWhitespace()) " " else ""
         return prefix + sep + localPart + domainPart
