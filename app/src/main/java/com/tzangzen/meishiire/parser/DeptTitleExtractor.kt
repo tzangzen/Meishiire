@@ -101,6 +101,7 @@ object DeptTitleExtractor {
     private val SPACED_SINGLE_CHAR_LINE_REGEX = Regex("""^\S(?:\s+\S)+$""")
     private val TRAILING_PARENS_REGEX = Regex("""\s*[(（][^()（）]*[)）]$""")
     private val EN_TITLE_AND_JOIN_REGEX = Regex("""(?i)\s+(?:&|and)\s+""")
+    private val DEPT_LONG_DIGITS_REGEX = Regex("""\d{4,}""")
 
     private fun normalizeSpacedTitleLine(line: String): String {
         val trimmed = line.trim()
@@ -211,6 +212,17 @@ object DeptTitleExtractor {
             } else {
                 if (x.deptPart.isNotEmpty()) seen = true
                 x
+            }
+        }
+
+        // 部门含连续 4 位以上数字的行不拼进部门（仅当卡上还存在其他干净部门行时），保留同行的职位
+        if (finalItems.any { it.deptPart.isNotEmpty() && !DEPT_LONG_DIGITS_REGEX.containsMatchIn(it.deptPart) }) {
+            finalItems = finalItems.map { item ->
+                if (item.deptPart.isNotEmpty() && DEPT_LONG_DIGITS_REGEX.containsMatchIn(item.deptPart)) {
+                    item.copy(deptPart = "")
+                } else {
+                    item
+                }
             }
         }
 

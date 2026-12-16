@@ -25,6 +25,13 @@ object AddressExtractor {
 
     private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])(?<!\d\))(?<!\d\)\s)\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
     private val POSTAL_T_PREFIX_REGEX = Regex("""(?<![A-Za-z0-9])T\s?(\d{3}-?\d{4})(?![\d\-])""")
+    private val POSTAL_T_AT_START_REGEX = Regex("""^T\s?\d{3}-?\d{4}(?![\d\-])""")
+    private val JA_ADDRESS_LABEL_REGEX = Regex(
+        """^(?:【[^】]{1,12}】|[^0-9〒]{1,14}?)[\s:：)）]*(?=(?:〒|(?<![\d\-])\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-])|""" +
+            PREFECTURES.joinToString("|") +
+            """))"""
+    )
+    private val HEAD_OFFICE_LABEL_REGEX = Regex("""(?:本社|本店|本部|HeadOffice)""", RegexOption.IGNORE_CASE)
     private val PARENS_REGEX = Regex("""[()（）]""")
     private val MULTI_SPACE_REGEX = Regex("""\s+""")
 
@@ -54,6 +61,21 @@ object AddressExtractor {
     private fun stripOfficeLabel(line: String): String =
         if (line.any { TextNormalizer.isCjkOrKana(it) }) line else line.replace(EN_OFFICE_LABEL_REGEX, "").trimStart('-', ' ')
 
+    private fun matchJaAddressLabel(line: String): MatchResult? {
+        if (line.startsWith("〒") ||
+            POSTAL_T_AT_START_REGEX.containsMatchIn(line) ||
+            PREFECTURES.any { line.startsWith(it) }
+        ) {
+            return null
+        }
+        return JA_ADDRESS_LABEL_REGEX.find(line)
+    }
+
+    private fun stripJaAddressLabel(line: String): String {
+        val m = matchJaAddressLabel(line) ?: return line
+        return line.substring(m.range.last + 1)
+    }
+
     private fun isPlainLatin(line: String): Boolean =
         line.none { TextNormalizer.isCjkOrKana(it) || it == '@' } &&
             !ContactExtractor.hasEmailOrWebsite(line) && !CompanyExtractor.containsLegalEntityKeyword(line)
@@ -72,13 +94,15 @@ object AddressExtractor {
     data class AddressBlock(
         val lines: List<IndexedLine>,
         val text: String,
-        val isLatinOnly: Boolean
+        val isLatinOnly: Boolean,
+        val allLines: List<IndexedLine> = lines
     )
 
     fun extract(context: ParsingContext): String {
         val allBlocks = mutableListOf<AddressBlock>()
         var cur = 0
         val lines = context.allLines
+        val pref = context.preferredLang
 
         while (cur < lines.size) {
             val item = lines[cur]
@@ -86,7 +110,7 @@ object AddressExtractor {
                     isStartBeforePostalLine(stripOfficeLabel(item.norm), lines.getOrNull(cur + 1)?.takeIf { !context.isConsumed(it.index) }?.norm))) {
                 val blockItems = mutableListOf<IndexedLine>()
                 val startIdx = cur
-                val isZh = context.preferredLang == "zh-CN" || context.preferredLang == "zh-TW"
+                val isZh = pref == "zh-CN" || pref == "zh-TW"
                 var skipped = 0
                 fun canSkip(cItem: IndexedLine) = cur > startIdx && isZh && skipped < 2 &&
                     item.right > item.left && cItem.right > cItem.left &&
@@ -108,12 +132,42 @@ object AddressExtractor {
                     cur++
                 }
                 if (blockItems.isNotEmpty()) {
-                    val fullText = blockItems.joinToString(" ") { bItem ->
-                        val cleaned = stripOfficeLabel(bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim())
-                        matchInFacilityContinuation(cleaned) ?: cleaned
+                    val chosenItems = if (pref == "ja") {
+                        val segments = mutableListOf<List<IndexedLine>>()
+                        var current = mutableListOf<IndexedLine>()
+                        var seenPostal = false
+                        for (bItem in blockItems) {
+                            val hasPostal = JP_POSTAL_REGEX.containsMatchIn(bItem.norm)
+                            if (seenPostal && hasPostal) {
+                                segments.add(current)
+                                current = mutableListOf()
+                            }
+                            current.add(bItem)
+                            if (hasPostal) seenPostal = true
+                        }
+                        if (current.isNotEmpty()) segments.add(current)
+                        if (segments.size > 1) {
+                            segments.firstOrNull { seg ->
+                                val firstLine = seg.first().norm.replace(ADDRESS_PREFIX_REGEX, "").trim()
+                                val label = matchJaAddressLabel(firstLine)?.value ?: ""
+                                HEAD_OFFICE_LABEL_REGEX.containsMatchIn(label.replace(" ", ""))
+                            } ?: segments.firstOrNull { seg -> seg.any { l -> l.norm.any { TextNormalizer.isCjkOrKana(it) } } } ?: segments.first()
+                        } else {
+                            segments.first()
+                        }
+                    } else {
+                        blockItems
                     }
+
+                    val fullText = chosenItems.mapIndexed { idx, bItem ->
+                        var cleaned = stripOfficeLabel(bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim())
+                        if (idx == 0 && pref == "ja") {
+                            cleaned = stripJaAddressLabel(cleaned)
+                        }
+                        matchInFacilityContinuation(cleaned) ?: cleaned
+                    }.joinToString(" ")
                     val isLatin = fullText.all { it.code < 128 }
-                    allBlocks.add(AddressBlock(blockItems, fullText, isLatin))
+                    allBlocks.add(AddressBlock(chosenItems, fullText, isLatin, blockItems))
                 }
             } else {
                 cur++
@@ -122,7 +176,6 @@ object AddressExtractor {
 
         if (allBlocks.isEmpty()) return ""
 
-        val pref = context.preferredLang
         val chosenBlock = when {
             pref == "en" -> allBlocks.firstOrNull { it.isLatinOnly } ?: allBlocks.first()
             pref == "ja" || pref == "zh-CN" || pref == "zh-TW" -> allBlocks.firstOrNull { !it.isLatinOnly } ?: allBlocks.first()
@@ -133,9 +186,9 @@ object AddressExtractor {
             context.recordSource("address", item.index)
         }
 
-        // 消费所有被判定为地址块的行，防止落选的另一种语言地址遗留在其他字段或备注
+        // 消费所有被判定为地址块的行，防止落选的另一种语言地址或同段落选地址遗留在其他字段或备注
         for (block in allBlocks) {
-            for (item in block.lines) {
+            for (item in block.allLines) {
                 context.markConsumed(item.index)
             }
         }
