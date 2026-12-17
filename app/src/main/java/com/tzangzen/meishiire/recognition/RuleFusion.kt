@@ -578,7 +578,9 @@ object RuleFusion {
         val co = g(local.company.ifEmpty { rules.company })
         if (nu.isNotEmpty() && co.isNotEmpty() && (co in nu || nu in co)) return false
         val ti = g(local.title)
-        if (nu.isNotEmpty() && ti.isNotEmpty() && (ti in nu || nu in ti)) return false
+        val rt = g(rules.title)
+        val mergedDeptTitle = rt.isNotEmpty() && ti == nu + rt
+        if (nu.isNotEmpty() && ti.isNotEmpty() && !mergedDeptTitle && (ti in nu || nu in ti)) return false
         if (u.count { it == '(' || it == '（' } != u.count { it == ')' || it == '）' } ||
             u.count { it == '[' } != u.count { it == ']' }
         ) return false
@@ -592,8 +594,8 @@ object RuleFusion {
         val rc = g(rules.company)
         if (nu.isNotEmpty() && rc.isNotEmpty() && (rc in nu || nu in rc)) return false
         if (BARE_CORP_REGEX.matches(rules.company.trim())) return false
-        if (longestCommonSubstringLength(nu, ti) >= 6 ||
-            longestCommonSubstringLength(nu, g(rules.title)) >= 6
+        if ((!mergedDeptTitle && longestCommonSubstringLength(nu, ti) >= 6) ||
+            longestCommonSubstringLength(nu, rt) >= 6
         ) return false
         if (isAnagram(nu, g(localNameRaw)) || isAnagram(nu, g(rulesNameRaw))) return false
         return true

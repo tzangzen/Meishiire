@@ -2470,4 +2470,53 @@ class RuleFusionTest {
             ).website
         )
     }
+
+    @Test
+    fun department_fillGuardAllowsMergedDeptAndTitle_cases() {
+        // 补回：AI 职位＝规则部门＋规则职位
+        assertEquals(
+            "Procurement",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "ProcurementChiefExecutiveOfficer"),
+                OcrResult(department = "Procurement", title = "ChiefExecutiveOfficer")
+            ).department
+        )
+        assertEquals(
+            "FacultyofScience",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "FacultyofScienceAssociateAttorney"),
+                OcrResult(department = "FacultyofScience", title = "AssociateAttorney")
+            ).department
+        )
+
+        // 不动（仍不补）
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "ProcurementChiefExecutiveOfficer"),
+                OcrResult(department = "Procurement", title = "")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "ProcurementManager"),
+                OcrResult(department = "Procurement", title = "ChiefExecutiveOfficer")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "Procurement"),
+                OcrResult(department = "Procurement", title = "ChiefExecutiveOfficer")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = "", title = "第一事業推進部第一事業推進課長"),
+                OcrResult(department = "第一事業推進部", title = "第一事業推進課長")
+            ).department
+        )
+    }
 }
