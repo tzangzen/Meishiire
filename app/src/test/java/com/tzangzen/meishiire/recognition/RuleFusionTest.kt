@@ -1142,4 +1142,71 @@ class RuleFusionTest {
             ).address
         )
     }
+
+    @Test
+    fun address_stripAddrTrailJunk_cases() {
+        assertEquals(
+            "東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト 〒41-8639"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト 41-8639"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "千葉県山武郡横芝光町篠本根切5-1",
+            RuleFusion.fuse(
+                OcrResult(address = "千葉県山武郡横芝光町篠本根切5-1ogamat.co.jp"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "千葉県山武郡横芝光町篠本根切5-1",
+            RuleFusion.fuse(
+                OcrResult(address = "千葉県山武郡横芝光町篠本根切5-1 ogamat.co.jp"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都品川区東五反田2-17-1",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都品川区東五反田2-17-1 〒41-8639 ogamat.co.jp"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒141-8639 東京都品川区東五反田2-17-1",
+            RuleFusion.fuse(
+                OcrResult(address = "〒141-8639 東京都品川区東五反田2-17-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区丸の内3-4-1 Tokyo",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区丸の内3-4-1 Tokyo"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "1-2-3 Foo Bar Bldg. foo.com",
+            RuleFusion.fuse(
+                OcrResult(address = "1-2-3 Foo Bar Bldg. foo.com"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "千葉 41-8639",
+            RuleFusion.fuse(
+                OcrResult(address = "千葉 41-8639"),
+                OcrResult()
+            ).address
+        )
+    }
 }

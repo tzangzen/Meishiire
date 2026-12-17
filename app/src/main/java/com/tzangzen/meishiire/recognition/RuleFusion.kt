@@ -47,6 +47,9 @@ object RuleFusion {
     private val ADDR_ZIP_REGEX = Regex("""〒?\s*\d{3}\s*-?\s*\d{4}""")
     private val ADDR_INSIDE_TAIL_FORBIDDEN_REGEX =
         Regex("""株|(?i:www)|@|(?<![A-Za-z])(?i:tel|fax)|[A-Za-z]{8,}""")
+    private val ADDR_TRAIL_JUNK_REGEX = Regex(
+        """(?:\s+[a-z0-9\-]*[a-z]{2,}|(?<![A-Za-z])[a-z](?:[a-z0-9\-]*[a-z]{2,}|[a-z]))\.(?:co\.jp|com|jp|net|org)$|\s*〒?(?<![\d-])\d{2,3}-\d{4}$"""
+    )
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -106,20 +109,22 @@ object RuleFusion {
                 listOf(local.title, rules.title, fusedTitle)
             ),
             // 离线 tune／val 修9／伤0
-            address = extendAddrByRuleInsideTail(
-                preferRuleAddrWhenAiGarbage(
-                    fixKanaVoicing(
-                        stripJpPrefBeforeCn(
-                            voicingFix(
-                                local.address,
-                                rules.address,
-                                stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            address = stripAddrTrailJunk(
+                extendAddrByRuleInsideTail(
+                    preferRuleAddrWhenAiGarbage(
+                        fixKanaVoicing(
+                            stripJpPrefBeforeCn(
+                                voicingFix(
+                                    local.address,
+                                    rules.address,
+                                    stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+                                )
                             )
-                        )
+                        ),
+                        rules.address
                     ),
                     rules.address
-                ),
-                rules.address
+                )
             )
         )
     }
@@ -377,5 +382,16 @@ object RuleFusion {
         if (!t.endsWith('内') && !t.endsWith('階')) return result
         if (ADDR_INSIDE_TAIL_FORBIDDEN_REGEX.containsMatchIn(t)) return result
         return "${result.trimEnd()} $t"
+    }
+
+    private fun stripAddrTrailJunk(result: String): String {
+        if (!JP_CHAR_REGEX.containsMatchIn(result)) return result
+        var out = result
+        for (i in 0 until 2) {
+            val next = ADDR_TRAIL_JUNK_REGEX.replace(out, "")
+            if (next == out) break
+            out = next
+        }
+        return if (countAddrCjk(out) < 3) result else out
     }
 }
