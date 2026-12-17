@@ -28,6 +28,9 @@ object RuleFusion {
         """^(?:技術理事|取締役|執行役員|常務|専務|部長|副部長|次長|課長|室長|主任|係長|理事|顧問|担当部長|所長)"""
     )
     private val DEPT_END_UNIT_REGEX = Regex("""(?:部|課|室|センター|本部|研究所|グループ|チーム)$""")
+    private val DEPT_TAIL_TITLE_REGEX = Regex(
+        """(?s)^(.+?(?:部|課|室|局|所|センター|グループ|チーム|本部))\s*(?:副?[部課室]長|グループ長|センター長|チーム長|係長|課長代理|リーダ|副本部長?|副部長)"""
+    )
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val TITLE_QUAL_REGEX = Regex(
@@ -145,6 +148,11 @@ object RuleFusion {
             if (rest.length >= 4 && DEPT_END_UNIT_REGEX.containsMatchIn(rest)) {
                 return rest
             }
+        }
+        val tailMatch = DEPT_TAIL_TITLE_REGEX.find(s)
+        if (tailMatch != null) {
+            val head = tailMatch.groupValues[1].trimEnd()
+            if (head.length >= 4) return head
         }
         return s
     }

@@ -345,6 +345,74 @@ class RuleFusionTest {
     }
 
     @Test
+    fun department_tidyDept_stripsTailTitle() {
+        assertEquals(
+            "技術統括本部設計第2部",
+            RuleFusion.fuse(
+                OcrResult(department = "技術統括本部設計第2部グループ長兼本社営業部"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "ロボティクス生産本部生産技術第一部",
+            RuleFusion.fuse(
+                OcrResult(department = "ロボティクス生産本部生産技術第一部副部長施工技術課長兼務"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "営業部",
+            RuleFusion.fuse(OcrResult(department = "営業部"), OcrResult()).department
+        )
+        assertEquals(
+            "技術部",
+            RuleFusion.fuse(OcrResult(department = "技術部"), OcrResult()).department
+        )
+        assertEquals(
+            "開発センター",
+            RuleFusion.fuse(OcrResult(department = "開発センター"), OcrResult()).department
+        )
+        assertEquals(
+            "総務部人事課",
+            RuleFusion.fuse(OcrResult(department = "総務部人事課"), OcrResult()).department
+        )
+        assertEquals(
+            "第一技術室",
+            RuleFusion.fuse(OcrResult(department = "第一技術室"), OcrResult()).department
+        )
+        assertEquals(
+            "部長室",
+            RuleFusion.fuse(OcrResult(department = "部長室"), OcrResult()).department
+        )
+        assertEquals(
+            "人事部課長",
+            RuleFusion.fuse(OcrResult(department = "人事部課長"), OcrResult()).department
+        )
+    }
+
+    @Test
+    fun department_tidyDept_stripsTailTitleAcrossNewline() {
+        assertEquals(
+            "技術統括本部設計第2部",
+            RuleFusion.fuse(
+                OcrResult(department = "技術統括本部設計第2部\nグループ長兼本社営業部"),
+                OcrResult()
+            ).department
+        )
+    }
+
+    @Test
+    fun department_tidyDept_stripsTailTitleWithWhitespace() {
+        assertEquals(
+            "ロボティクス生産本部生産技術第一部",
+            RuleFusion.fuse(
+                OcrResult(department = "ロボティクス生産本部生産技術第一部 副部長施工技術課長兼務"),
+                OcrResult()
+            ).department
+        )
+    }
+
+    @Test
     fun address_stripAddrOrgTail_stripsOnlyDigitPrecededTail() {
         assertEquals(
             "1040032東京都中央区八丁堀4-13-4",
