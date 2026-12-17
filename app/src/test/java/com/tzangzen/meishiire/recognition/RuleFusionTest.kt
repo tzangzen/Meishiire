@@ -2889,4 +2889,39 @@ class RuleFusionTest {
             ).company
         )
     }
+
+    @Test
+    fun name_preferRuleNameOverAi_mixedKanaAndTitlePrefix_cases() {
+        // 返回规则：融合姓名混入假名读音或前缀职称字
+        assertEquals("藤田暢彦", preferRuleNameOverAi("藤田まさ", "藤田暢彦"))
+        assertEquals("神行寿章", preferRuleNameOverAi("寿章としふみ", "神行寿章"))
+        assertEquals("俵屋隆典", preferRuleNameOverAi("たわらや隆典", "俵屋隆典"))
+        assertEquals("師田茂生", preferRuleNameOverAi("もろた茂生", "師田茂生"))
+        assertEquals("荒川康広", preferRuleNameOverAi("長荒川康広", "荒川康広"))
+        assertEquals("佐藤琢磨", preferRuleNameOverAi("長佐藤琢磨", "佐藤琢磨"))
+
+        val fusedMixed = RuleFusion.fuse(
+            OcrResult(lastName = "藤田", firstName = "まさ"),
+            OcrResult(lastName = "藤田", firstName = "暢彦")
+        )
+        assertEquals("藤田", fusedMixed.lastName)
+        assertEquals("暢彦", fusedMixed.firstName)
+
+        val fusedPrefix = RuleFusion.fuse(
+            OcrResult(lastName = "長荒川", firstName = "康広"),
+            OcrResult(lastName = "荒川", firstName = "康広")
+        )
+        assertEquals("荒川", fusedPrefix.lastName)
+        assertEquals("康広", fusedPrefix.firstName)
+
+        // 不动：f=r+平假名、r 为 1 字、r 含假名、f=r
+        assertEquals("山本はるか", preferRuleNameOverAi("山本はるか", "山本"))
+        assertEquals("乾裕いぬい", preferRuleNameOverAi("乾裕いぬい", "乾裕"))
+        assertEquals("たろう中", preferRuleNameOverAi("たろう中", "中"))
+        assertEquals("長山", preferRuleNameOverAi("長山", "山"))
+        assertEquals("藤田まさ", preferRuleNameOverAi("藤田まさ", "藤田ま"))
+        assertEquals("長さくら", preferRuleNameOverAi("長さくら", "さくら"))
+        assertEquals("藤田暢彦", preferRuleNameOverAi("藤田暢彦", "藤田暢彦"))
+        assertEquals("ふじた", preferRuleNameOverAi("ふじた", "藤田暢彦"))
+    }
 }

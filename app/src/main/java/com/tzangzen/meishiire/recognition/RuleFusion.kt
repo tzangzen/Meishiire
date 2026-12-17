@@ -110,6 +110,12 @@ object RuleFusion {
     private val NAME_EXTRA_FORBIDDEN_CHARS = "長課部係様殿氏告"
     private val NAME_TITLE_PREFIXES = listOf("課長", "部長", "係長", "所長", "室長", "社長", "主任")
     private val HIRAGANA_TAIL_REGEX = Regex("""^[ぁ-ん]{2,8}$""")
+    private val NAME_KANJI_2_4_REGEX = Regex("""[\u4e00-\u9fff々]{2,4}""")
+    private val NAME_MIXED_KANA_REGEX =
+        Regex("""[\u4e00-\u9fff々]{0,4}[\u3041-\u3096]{1,5}[\u4e00-\u9fff々]{0,4}""")
+    private val NAME_KANJI_CHAR_REGEX = Regex("""[\u4e00-\u9fff々]""")
+    private val NAME_HIRAGANA_PLUS_REGEX = Regex("""[\u3041-\u3096]+""")
+    private const val NAME_PREFIX_TITLE_CHARS = "長部課社"
     private val NAME_TITLE_TAIL_REGEX = Regex(
         """(?:社長|会長|部長|課長|合夥人|董事長|總經理|总经理|经理|經理|主任|院长|所長|代表|取締役|理事長|店長|工場長|教授|博士|顧問|律师|律師)"""
     )
@@ -409,6 +415,17 @@ object RuleFusion {
         ) {
             val t = r.removeSuffix(f)
             if (NAME_LATIN_WORD_REGEX.matches(t) || NAME_LATIN_CAMEL_REGEX.matches(r)) {
+                return ruleName
+            }
+        }
+        if (NAME_KANJI_2_4_REGEX.matches(r)) {
+            if (NAME_MIXED_KANA_REGEX.matches(f) &&
+                NAME_KANJI_CHAR_REGEX.containsMatchIn(f) &&
+                !(f.startsWith(r) && NAME_HIRAGANA_PLUS_REGEX.matches(f.substring(r.length)))
+            ) {
+                return ruleName
+            }
+            if (f.length == r.length + 1 && f.drop(1) == r && f[0] in NAME_PREFIX_TITLE_CHARS) {
                 return ruleName
             }
         }
