@@ -49,6 +49,20 @@ object DepartmentGuard {
         s = TAIL_DUP_BU_KA_REGEX.replace(s, "$1")
         s = TAIL_DUP_CHOON_REGEX.replace(s, "ー")
         s = TAIL_INQUIRY_REGEX.replace(s, "")
+        if (s.endsWith("本社")) {
+            val trimmed = s.removeSuffix("本社").trimEnd()
+            if (trimmed.length >= 4) s = trimmed
+        }
+        if (s.startsWith("本社")) {
+            val trimmed = s.removePrefix("本社").trimStart()
+            if (trimmed.length >= 4 &&
+                !trimmed.startsWith("工場") &&
+                !trimmed.startsWith("事業所") &&
+                !trimmed.startsWith("ビジネス")
+            ) {
+                s = trimmed
+            }
+        }
         return s.ifEmpty { department }
     }
 

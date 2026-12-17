@@ -149,4 +149,62 @@ class DepartmentGuardTest {
     fun cleanTail_keepsBracketOnlyStringWhenPrefixIsEmpty() {
         assertEquals("[東京OFFICE]", DepartmentGuard.cleanTail("[東京OFFICE]"))
     }
+
+    @Test
+    fun cleanTail_stripsTrailingHonshaWhenRemainingAtLeastFourChars() {
+        assertEquals(
+            "開発統括本部第3デザイン部",
+            DepartmentGuard.cleanTail("開発統括本部第3デザイン部本社")
+        )
+        assertEquals(
+            "開発統括本部第3デザイン部",
+            DepartmentGuard.cleanTail("開発統括本部第3デザイン部 本社")
+        )
+    }
+
+    @Test
+    fun cleanTail_stripsLeadingHonshaWhenNotProtectedPrefix() {
+        assertEquals(
+            "第1研究開発本部要素技術研究部",
+            DepartmentGuard.cleanTail("本社第1研究開発本部要素技術研究部")
+        )
+        assertEquals(
+            "情報システム部",
+            DepartmentGuard.cleanTail("本社情報システム部")
+        )
+        assertEquals(
+            "情報システム部",
+            DepartmentGuard.cleanTail("本社 情報システム部")
+        )
+    }
+
+    @Test
+    fun cleanTail_keepsLeadingHonshaForProtectedPrefixes() {
+        assertEquals(
+            "本社工場第二部門第二技術課",
+            DepartmentGuard.cleanTail("本社工場第二部門第二技術課")
+        )
+        assertEquals(
+            "本社 工場第二部門第二技術課",
+            DepartmentGuard.cleanTail("本社 工場第二部門第二技術課")
+        )
+        assertEquals(
+            "本社事業所営業部",
+            DepartmentGuard.cleanTail("本社事業所営業部")
+        )
+        assertEquals(
+            "本社ビジネスイノベーション推進室",
+            DepartmentGuard.cleanTail("本社ビジネスイノベーション推進室")
+        )
+        assertEquals(
+            "本社 ビジネスイノベーション推進室",
+            DepartmentGuard.cleanTail("本社 ビジネスイノベーション推進室")
+        )
+    }
+
+    @Test
+    fun cleanTail_keepsHonshaWhenRemainingShorterThanFourChars() {
+        assertEquals("本社", DepartmentGuard.cleanTail("本社"))
+        assertEquals("本社営業", DepartmentGuard.cleanTail("本社営業"))
+    }
 }
