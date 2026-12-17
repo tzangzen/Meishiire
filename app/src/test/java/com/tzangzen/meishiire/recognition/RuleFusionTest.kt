@@ -1664,6 +1664,42 @@ class RuleFusionTest {
             "桃画町1-1",
             RuleFusion.fuse(OcrResult(address = "桃画町1-1"), OcrResult()).address
         )
+        assertEquals(
+            "東京都港区西新橋2-34-7 第一三須ビル3階",
+            RuleFusion.fuse(OcrResult(address = "東京都港区西新橋2-34-7 第一三須紀ル3階"), OcrResult()).address
+        )
+        assertEquals(
+            "大阪府大阪市浪速区敷津東1-2-47 クボタ第二ビル6F",
+            RuleFusion.fuse(OcrResult(address = "大阪府大阪市浪速区敷津東1-2-47 クボタ第ニビル6F"), OcrResult()).address
+        )
+        assertEquals(
+            "兵庫県神戸市兵庫区御所通1-2-28",
+            RuleFusion.fuse(OcrResult(address = "兵庫県神戸市兵庫区御所通通1-2-28"), OcrResult()).address
+        )
+        assertEquals(
+            "大阪府大阪市西区江戸堀2-1-1江戸堀センタービル",
+            RuleFusion.fuse(OcrResult(address = "大阪府大阪市西区江戸揃2-1-1江戸揃センタービル"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都江東区豊洲5-6-15 NBF豊洲ガーデン",
+            RuleFusion.fuse(OcrResult(address = "東京都江東区雲洲5-6-15 NBF雲洲ガーデン"), OcrResult()).address
+        )
+        assertEquals(
+            "第二ビル",
+            RuleFusion.fuse(OcrResult(address = "第二ビル"), OcrResult()).address
+        )
+        assertEquals(
+            "紀伊國屋ビル",
+            RuleFusion.fuse(OcrResult(address = "紀伊國屋ビル"), OcrResult()).address
+        )
+        assertEquals(
+            "通り",
+            RuleFusion.fuse(OcrResult(address = "通り"), OcrResult()).address
+        )
+        assertEquals(
+            "通町",
+            RuleFusion.fuse(OcrResult(address = "通町"), OcrResult()).address
+        )
     }
 
     @Test

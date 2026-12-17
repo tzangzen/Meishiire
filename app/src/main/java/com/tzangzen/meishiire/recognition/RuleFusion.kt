@@ -75,6 +75,8 @@ object RuleFusion {
     private val ADDR_T_CHOME_REGEX = Regex("""(?<=\d)T目""")
     private val ADDR_TSUKAGUCHI_REGEX = Regex("""塚(?:二|「1|「)本町""")
     private val ADDR_MOMOZONO_REGEX = Regex("""(?<=市)桃画""")
+    private val ADDR_DAINI_REGEX = Regex("""第ニ(?=ビル|棟|\s|$)""")
+    private val ADDR_KI_BIRU_REGEX = Regex("""紀ル(?=\d|階|F|\s|$)""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -504,6 +506,8 @@ object RuleFusion {
     private fun fixAddrPlaceNameConfusion(a: String): String {
         if (!JP_CHAR_REGEX.containsMatchIn(a)) return a
         var out = ADDR_T_CHOME_REGEX.replace(a, "丁目")
+        out = ADDR_KI_BIRU_REGEX.replace(out, "ビル")
+        out = ADDR_DAINI_REGEX.replace(out, "第二")
         out = out.replace("兵車区", "兵庫区")
         out = ADDR_TSUKAGUCHI_REGEX.replace(out, "塚口本町")
         out = ADDR_MOMOZONO_REGEX.replace(out, "桃園")
@@ -512,5 +516,8 @@ object RuleFusion {
             .replace("浦生郡", "蒲生郡")
             .replace("機原市", "橿原市")
             .replace("鳥丸通", "烏丸通")
+            .replace("通通", "通")
+            .replace("江戸揃", "江戸堀")
+            .replace("雲洲", "豊洲")
     }
 }
