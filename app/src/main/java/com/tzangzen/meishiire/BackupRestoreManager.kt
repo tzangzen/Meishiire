@@ -747,7 +747,6 @@ internal fun meishiFromBackupJson(obj: JSONObject, extractedFileMap: Map<String,
 
 internal fun mergeRestoredCard(matched: Meishi, incoming: Meishi, choices: Map<String, PickSide>): Meishi {
     val base = DuplicateDiffEngine.createMergedMeishi(matched, incoming, choices).first
-    if (matched.id >= 0) return base
     val mergedTags = CsvUpdateMatcher.mergeTags(matched.tags, incoming.tags)
     val mNotes = matched.notes.trim()
     val iNotes = incoming.notes.trim()

@@ -53,7 +53,7 @@ object CsvExportHelper {
         }
     }
 
-    private val PHONE_DIGITS_REGEX = Regex("^\\+?\\d+$")
+    private val PHONE_DIGITS_REGEX = Regex("^(\\+?\\d+|\\+[\\d\\- ()]*\\d[\\d\\- ()]*)$")
     private val WRAPPED_LITERAL_REGEX = Regex("^=\"(.*)\"$")
     private val WRAPPED_PARSED_REGEX = Regex("^=(\\+?\\d+)$")
 

@@ -87,6 +87,20 @@ class CsvExportHelperTest {
     }
 
     @Test
+    fun phoneCell_wrapsPlusPrefixedFormattedPhonesAndUnwraps() {
+        val hyphenated = CsvExportHelper.phoneCell("+81-3-1234-5678")
+        val spaced = CsvExportHelper.phoneCell("+81 3 1234 5678")
+        val parenthesized = CsvExportHelper.phoneCell("+81(3)1234-5678")
+
+        assertEquals("=\"+81-3-1234-5678\"", hyphenated)
+        assertEquals("=\"+81 3 1234 5678\"", spaced)
+        assertEquals("=\"+81(3)1234-5678\"", parenthesized)
+        assertEquals("+81-3-1234-5678", CsvExportHelper.unwrapTextCell(hyphenated))
+        assertEquals("+81 3 1234 5678", CsvExportHelper.unwrapTextCell(spaced))
+        assertEquals("+81(3)1234-5678", CsvExportHelper.unwrapTextCell(parenthesized))
+    }
+
+    @Test
     fun unwrapTextCell_handlesLiteralAndParsedForms() {
         assertEquals("09012345678", CsvExportHelper.unwrapTextCell("=\"09012345678\""))
         assertEquals("09012345678", CsvExportHelper.unwrapTextCell("=09012345678"))

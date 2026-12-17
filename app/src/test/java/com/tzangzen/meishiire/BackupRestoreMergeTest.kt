@@ -49,7 +49,7 @@ class BackupRestoreMergeTest {
     }
 
     @Test
-    fun mergeRestoredCard_positiveId_matchesCreateMergedMeishi() {
+    fun mergeRestoredCard_positiveId_mergesTagsAndNotes() {
         val matched = Meishi(
             id = 5L,
             lastName = "田中",
@@ -72,7 +72,43 @@ class BackupRestoreMergeTest {
         val actual = mergeRestoredCard(matched, incoming, choices)
         val expected = DuplicateDiffEngine.createMergedMeishi(matched, incoming, choices).first
 
-        assertEquals(expected, actual)
+        assertEquals(listOf("A", "B"), actual.tags)
+        assertEquals("既存メモ\nバックアップメモ", actual.notes)
+        assertEquals(expected.copy(notes = actual.notes, tags = actual.tags), actual)
+    }
+
+    @Test
+    fun mergeRestoredCard_positiveId_skipsDuplicateOrContainedNotes() {
+        val matchedSame = Meishi(
+            id = 5L,
+            lastName = "田中",
+            firstName = "一郎",
+            notes = "  既存メモ  ",
+            tags = listOf("A")
+        )
+        val incomingSame = Meishi(
+            id = -3L,
+            lastName = "田中",
+            firstName = "一郎",
+            phoneMobile = "090-0000-1111",
+            notes = "既存メモ",
+            tags = listOf("A", "B")
+        )
+        val choices = mapOf("phoneMobile" to PickSide.INCOMING)
+
+        val actualSame = mergeRestoredCard(matchedSame, incomingSame, choices)
+        val expectedSame = DuplicateDiffEngine.createMergedMeishi(matchedSame, incomingSame, choices).first
+        assertEquals("  既存メモ  ", actualSame.notes)
+        assertEquals(listOf("A", "B"), actualSame.tags)
+        assertEquals(expectedSame.copy(notes = actualSame.notes, tags = actualSame.tags), actualSame)
+
+        val matchedContained = matchedSame.copy(notes = "既存メモ\n追記済み")
+        val incomingContained = incomingSame.copy(notes = "追記済み")
+        val actualContained = mergeRestoredCard(matchedContained, incomingContained, choices)
+        val expectedContained = DuplicateDiffEngine.createMergedMeishi(matchedContained, incomingContained, choices).first
+        assertEquals("既存メモ\n追記済み", actualContained.notes)
+        assertEquals(listOf("A", "B"), actualContained.tags)
+        assertEquals(expectedContained.copy(notes = actualContained.notes, tags = actualContained.tags), actualContained)
     }
 
     @Test
