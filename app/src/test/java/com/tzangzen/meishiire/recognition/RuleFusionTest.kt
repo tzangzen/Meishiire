@@ -1110,6 +1110,34 @@ class RuleFusionTest {
                 OcrResult(address = "")
             ).address
         )
+        assertEquals(
+            "〒369-1412 埼玉県秩父市大宮字上町13-6",
+            RuleFusion.fuse(
+                OcrResult(address = "〒770-0841 徳島県研究所"),
+                OcrResult(address = "〒369-1412 埼玉県秩父市大宮字上町13-6")
+            ).address
+        )
+        assertEquals(
+            "〒105-0003 東京都港区西新橋1-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "〒105-0003 東京都本社所在地"),
+                OcrResult(address = "〒105-0003 東京都港区西新橋1-1-1")
+            ).address
+        )
+        assertEquals(
+            "〒105-0003 東京都港区西新橋2-2-2",
+            RuleFusion.fuse(
+                OcrResult(address = "〒105-0003 東京都港区西新橋2-2-2"),
+                OcrResult(address = "〒105-0003 東京都港区西新橋1-1-1")
+            ).address
+        )
+        assertEquals(
+            "〒105-0003 東京都本社所在地",
+            RuleFusion.fuse(
+                OcrResult(address = "〒105-0003 東京都本社所在地"),
+                OcrResult(address = "〒105-0003 東京都港区西新橋")
+            ).address
+        )
     }
 
     @Test
@@ -1205,6 +1233,41 @@ class RuleFusionTest {
             "千葉 41-8639",
             RuleFusion.fuse(
                 OcrResult(address = "千葉 41-8639"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒471-0034 愛知県豊田市小坂本町1-9 豊田小坂ビル2階",
+            RuleFusion.fuse(
+                OcrResult(address = "〒471-0034 愛知県豊田市小坂本町1-9 豊田小坂ビル2階 1-9 Kosakahoncho, Toyota, Aichi"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒780-0841 高知県高知市帯屋町パークサイドタワー9F",
+            RuleFusion.fuse(
+                OcrResult(address = "〒780-0841 高知県高知市帯屋町パークサイドタワー9F 4-1-37 Honmachi, Kochi"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区丸の内1-1-1 ThinkPark Tower",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区丸の内1-1-1 ThinkPark Tower"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区丸の内1-1-1 TODA BUILDING",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区丸の内1-1-1 TODA BUILDING"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都渋谷区1, Tokyo, Japan",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都渋谷区1, Tokyo, Japan"),
                 OcrResult()
             ).address
         )

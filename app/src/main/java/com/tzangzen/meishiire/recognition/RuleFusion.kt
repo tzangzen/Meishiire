@@ -53,6 +53,11 @@ object RuleFusion {
     private val ADDR_TRAIL_OFFICE_REGEX = Regex(
         """(?<=[)）,，])\s*[^\s,，()（）]{1,6}(?:本社|工場|支店|営業所|支社|事業所)[:：]?$"""
     )
+    private val ADDR_TRAIL_EN_REGEX = Regex(
+        """(?:\s+|,\s*)(?=[^\u3040-\u9fff]*[A-Za-z])[^\u3040-\u9fff]*,[^\u3040-\u9fff]*$"""
+    )
+    private val ADDR_JP_OR_CJK_REGEX = Regex("""[\u3040-\u9fff]""")
+    private val ADDR_ZIP_STRIP_REGEX = Regex("""〒?\s*\d{3}-?\d{4}""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -374,15 +379,21 @@ object RuleFusion {
     }
 
     private fun preferRuleAddrWhenAiGarbage(result: String, rulesAddr: String): String {
-        if (countAddrCjk(result) >= 3) return result
-        return if (ADDR_PREF_CHAR_REGEX.containsMatchIn(rulesAddr) &&
+        if (countAddrCjk(result) < 3 &&
+            ADDR_PREF_CHAR_REGEX.containsMatchIn(rulesAddr) &&
             ADDR_MUNI_CHAR_REGEX.containsMatchIn(rulesAddr) &&
             countAddrCjk(rulesAddr) >= 6
         ) {
-            rulesAddr
-        } else {
-            result
+            return rulesAddr
         }
+        if (ADDR_JP_OR_CJK_REGEX.containsMatchIn(result) &&
+            ADDR_ZIP_STRIP_REGEX.replace(result, "").none { it.isDigit() } &&
+            countAddrCjk(rulesAddr) >= 6 &&
+            ADDR_ZIP_STRIP_REGEX.replace(rulesAddr, "").any { it.isDigit() }
+        ) {
+            return rulesAddr
+        }
+        return result
     }
 
     private fun countAddrCjk(s: String): Int =
@@ -411,6 +422,14 @@ object RuleFusion {
         val stripped = ADDR_TRAIL_OFFICE_REGEX.replace(out, "")
         if (stripped != out) {
             out = stripped.trimEnd { it == ',' || it == '，' || it.isWhitespace() }
+        }
+        val enMatch = ADDR_TRAIL_EN_REGEX.find(out)
+        if (enMatch != null) {
+            val prefix = out.substring(0, enMatch.range.first)
+                .trimEnd { it == ',' || it == '，' || it.isWhitespace() }
+            if (prefix.length >= 8 && ADDR_JP_OR_CJK_REGEX.containsMatchIn(prefix)) {
+                out = prefix
+            }
         }
         return if (countAddrCjk(out) < 3) result else out
     }
