@@ -9,6 +9,7 @@ import com.tzangzen.meishiire.parser.NameExtractor
 import com.tzangzen.meishiire.parser.ParsingContext
 import com.tzangzen.meishiire.parser.PhoneExtractor
 import com.tzangzen.meishiire.parser.TextNormalizer
+import com.tzangzen.meishiire.parser.TitleGuard
 
 data class CharBox(
     val char: Char,
@@ -148,7 +149,7 @@ object OcrParser {
             firstNameKana = nameResult.firstNameKana,
             company = unifyJaMiddleDots(if (preferredLang == "ja") fixOcrWords(finalCompany, false) else finalCompany, preferredLang),
             department = unifyJaMiddleDots(if (preferredLang == "ja") fixOcrWords(finalDepartment, true) else finalDepartment, preferredLang),
-            title = unifyJaMiddleDots(deptTitleResult.titles.joinToString("\n"), preferredLang),
+            title = TitleGuard.stripQualTail(unifyJaMiddleDots(deptTitleResult.titles.joinToString("\n"), preferredLang)),
             phoneMain = phoneResult.phoneMain,
             phoneDirect = phoneResult.phoneDirect,
             phoneMobile = phoneResult.phoneMobile,

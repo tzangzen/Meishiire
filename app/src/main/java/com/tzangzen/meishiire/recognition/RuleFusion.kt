@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire.recognition
 
 import com.tzangzen.meishiire.OcrResult
+import com.tzangzen.meishiire.parser.TitleGuard
 import java.text.Normalizer
 
 object RuleFusion {
@@ -32,7 +33,7 @@ object RuleFusion {
         // 离线 tune 修4／伤0、val 修1／伤0
         phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
         // 离线 tune 修53／伤3、val 修12／伤1
-        title = fuseTitle(local.title, rules.title),
+        title = TitleGuard.stripQualTail(fuseTitle(local.title, rules.title)),
         // 离线 tune 修54／伤4、val 修20／伤0
         department = fuseDepartment(local, rules),
         // 离线 tune／val 修9／伤0
