@@ -46,4 +46,17 @@ class AddressExtractorTest {
             AddressExtractor.extract(ctx)
         )
     }
+
+    @Test
+    fun testCleanTail() {
+        assertEquals("愛知県刈谷市昭和町1-1", AddressExtractor.cleanTail("愛知県刈谷市昭和町1-1."))
+        assertEquals("Suite 100, 1 Main Street.", AddressExtractor.cleanTail("Suite 100, 1 Main Street."))
+        assertEquals(
+            "1010021東京都千代田区外神田6-10-12KENTビル",
+            AddressExtractor.cleanTail("I01-0021東京都千代田区外神田6-10-12KENTビル")
+        )
+        assertEquals("1058308東京都港区虎ノ門4-3-12", AddressExtractor.cleanTail("1058308東京都港区虎ノ門4-3-12"))
+        assertEquals("", AddressExtractor.cleanTail(""))
+        assertEquals("..", AddressExtractor.cleanTail(".."))
+    }
 }

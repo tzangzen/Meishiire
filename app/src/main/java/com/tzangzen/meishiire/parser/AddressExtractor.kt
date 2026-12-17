@@ -274,4 +274,18 @@ object AddressExtractor {
         if (PhoneExtractor.hasExplicitPhoneOrFaxLabel(line) || ContactExtractor.hasEmailOrWebsite(line)) return null
         return IN_FACILITY_CONT_REGEX.matchEntire(line)?.groupValues?.get(1)?.trim()
     }
+
+    private val CLEAN_TAIL_CJK_OR_DIGIT_REGEX = Regex("""[\u3040-\u30FF\u4E00-\u9FFF\d]""")
+    private val CLEAN_TAIL_EN_WORD_REGEX = Regex("""[A-Za-z]{3,}""")
+    private val CLEAN_TAIL_TRAILING_DOT_REGEX = Regex("""(?<=[\u3040-\u30FF\u4E00-\u9FFF\dA-Za-z])\.$""")
+    private val CLEAN_TAIL_POSTAL_PREFIX_REGEX = Regex("""^[Il|](\d\d)-?(\d{4})(?=[\u3040-\u30FF\u4E00-\u9FFF])""")
+
+    fun cleanTail(address: String): String {
+        var s = address
+        if (CLEAN_TAIL_CJK_OR_DIGIT_REGEX.containsMatchIn(s) && !CLEAN_TAIL_EN_WORD_REGEX.containsMatchIn(s)) {
+            s = s.replace(CLEAN_TAIL_TRAILING_DOT_REGEX, "")
+        }
+        s = s.replace(CLEAN_TAIL_POSTAL_PREFIX_REGEX, "1\$1\$2")
+        return s.ifEmpty { address }
+    }
 }

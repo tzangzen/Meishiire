@@ -116,7 +116,7 @@ object OcrParser {
         // 2. 邮箱与网址 (ContactExtractor)
         val contactResult = ContactExtractor.extract(context)
         // 3. 地址 (AddressExtractor)
-        val address = AddressExtractor.extract(context)
+        val address = AddressExtractor.cleanTail(AddressExtractor.extract(context))
         // 4. 公司名 (CompanyExtractor)
         val company = CompanyExtractor.extract(context)
         // 5. 部署与头衔 (DeptTitleExtractor)
