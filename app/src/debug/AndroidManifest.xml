@@ -11,5 +11,9 @@
             android:exported="true"
             android:label="Local AI Bench"
             android:theme="@style/Theme.Meishiire" />
+        <activity
+            android:name="com.tzangzen.meishiire.debug.DebugOcrCompareActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Meishiire" />
     </application>
 </manifest>
