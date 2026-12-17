@@ -2,8 +2,6 @@ name: Build Android APK & AAB
 run-name: "Meishiire Build #${{ github.run_number }} (${{ github.ref_name }})"
 
 on:
-  push:
-    branches: [ "main" ]
   workflow_dispatch:
     inputs:
       build_release:
