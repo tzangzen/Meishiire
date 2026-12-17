@@ -310,4 +310,35 @@ class RuleFusionTest {
         val rules = OcrResult(address = "東京都港区芝1-1-1 新大阪ステーションフロントセンターアネックスビル11階")
         assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
     }
+
+    @Test
+    fun department_tidyDept_foldsTailRepeatAndStripsHeadTitle() {
+        assertEquals(
+            "技術営業部",
+            RuleFusion.fuse(OcrResult(department = "技術営業部営業部"), OcrResult()).department
+        )
+        assertEquals(
+            "先端技術センター技術開発室",
+            RuleFusion.fuse(
+                OcrResult(department = "技術理事先端技術センター技術開発室"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "営業部",
+            RuleFusion.fuse(OcrResult(department = "営業部"), OcrResult()).department
+        )
+        assertEquals(
+            "総務部人事課",
+            RuleFusion.fuse(OcrResult(department = "総務部人事課"), OcrResult()).department
+        )
+        assertEquals(
+            "部長室",
+            RuleFusion.fuse(OcrResult(department = "部長室"), OcrResult()).department
+        )
+        assertEquals(
+            "人事グループ",
+            RuleFusion.fuse(OcrResult(department = "人事グループ"), OcrResult()).department
+        )
+    }
 }

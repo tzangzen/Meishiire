@@ -24,6 +24,10 @@ object RuleFusion {
     private val WHITESPACE_REGEX = Regex("""\s+""")
     private val ADDR_TAIL_KW_REGEX = Regex("""ビル|ﾋﾞﾙ|タワー|棟|号館|センター|プラザ|ハイツ|マンション|階|\d+F""")
     private val ADDR_TAIL_FORBIDDEN_REGEX = Regex("""[A-Za-z]{3,}|株式会社|有限会社|会社|工場|公司""")
+    private val DEPT_HEAD_TITLE_REGEX = Regex(
+        """^(?:技術理事|取締役|執行役員|常務|専務|部長|副部長|次長|課長|室長|主任|係長|理事|顧問|担当部長|所長)"""
+    )
+    private val DEPT_END_UNIT_REGEX = Regex("""(?:部|課|室|センター|本部|研究所|グループ|チーム)$""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
         // 离线 tune 修27／伤0、val 修5／伤0
@@ -35,7 +39,7 @@ object RuleFusion {
         // 离线 tune 修53／伤3、val 修12／伤1
         title = TitleGuard.stripQualTail(fuseTitle(local.title, rules.title)),
         // 离线 tune 修54／伤4、val 修20／伤0
-        department = fuseDepartment(local, rules),
+        department = tidyDept(fuseDepartment(local, rules)),
         // 离线 tune／val 修9／伤0
         address = fuseAddress(local.address, rules.address)
     )
@@ -68,6 +72,26 @@ object RuleFusion {
         if (r == a || !r.endsWith(a)) return local.department
         val p = r.removeSuffix(a)
         return if (p.length >= 2 && a !in p) rules.department else local.department
+    }
+
+    private fun tidyDept(d: String): String {
+        if (d.isEmpty()) return d
+        var s = d
+        for (i in s.length - 3 downTo 3) {
+            val prefix = s.substring(0, i)
+            if (prefix.endsWith(s.substring(i))) {
+                s = prefix
+                break
+            }
+        }
+        val m = DEPT_HEAD_TITLE_REGEX.find(s)
+        if (m != null) {
+            val rest = s.substring(m.value.length)
+            if (rest.length >= 4 && DEPT_END_UNIT_REGEX.containsMatchIn(rest)) {
+                return rest
+            }
+        }
+        return s
     }
 
     private fun passesFillGuards(local: OcrResult, rules: OcrResult): Boolean {
