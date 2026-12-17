@@ -754,4 +754,57 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(department = "バーク部"), OcrResult()).department
         )
     }
+
+    @Test
+    fun department_extendDeptByShortRuleTail_cases() {
+        assertEquals(
+            "関西事業部開発",
+            RuleFusion.fuse(
+                OcrResult(department = "関西事業部"),
+                OcrResult(department = "関西事業部開発")
+            ).department
+        )
+        assertEquals(
+            "技術事業部モデリング室CAD2",
+            RuleFusion.fuse(
+                OcrResult(department = "技術事業部モデリング室"),
+                OcrResult(department = "技術事業部モデリング室CAD2")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部開発第4部")
+            ).department
+        )
+        assertEquals(
+            "土木営業本部",
+            RuleFusion.fuse(
+                OcrResult(department = "土木営業本部"),
+                OcrResult(department = "土木営業本部(官庁担当)")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = ""),
+                OcrResult(department = "XYZ")
+            ).department
+        )
+        assertEquals(
+            "関西事業部",
+            RuleFusion.fuse(
+                OcrResult(department = "関西事業部"),
+                OcrResult(department = "関西事業部")
+            ).department
+        )
+        assertEquals(
+            "関西営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "関西営業部"),
+                OcrResult(department = "関東営業部開発")
+            ).department
+        )
+    }
 }

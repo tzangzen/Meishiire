@@ -78,10 +78,13 @@ object RuleFusion {
                 }
             ),
             // 离线 tune 修54／伤4、val 修20／伤0
-            department = voicingFix(
-                local.department,
-                rules.department,
-                tidyDept(fuseDepartment(local, rules))
+            department = extendDeptByShortRuleTail(
+                voicingFix(
+                    local.department,
+                    rules.department,
+                    tidyDept(fuseDepartment(local, rules))
+                ),
+                rules.department
             ),
             // 离线 tune／val 修9／伤0
             address = fixKanaVoicing(
@@ -166,6 +169,15 @@ object RuleFusion {
         if (r == a || !r.endsWith(a)) return local.department
         val p = r.removeSuffix(a)
         return if (p.length >= 2 && a !in p) rules.department else local.department
+    }
+
+    private fun extendDeptByShortRuleTail(result: String, rulesDept: String): String {
+        val a = result.filterNot { it.isWhitespace() }
+        val b = rulesDept.filterNot { it.isWhitespace() }
+        if (a.isNotEmpty() && b.startsWith(a) && (b.length - a.length) in 1..4) {
+            return tidyDept(rulesDept.trim())
+        }
+        return result
     }
 
     private fun tidyDept(d: String): String {
