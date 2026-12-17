@@ -725,15 +725,17 @@ class AddMeishiActivity : AppCompatActivity() {
                     fallbackLang = fallbackLang,
                     onSuccess = { batchOutput, detectedLang ->
                         if (batchOutput.rawText.isBlank() && batchOutput.lines.isEmpty()) {
-                            handleOcrSuccess(batchOutput, detectedLang)
+                            handleOcrSuccess(batchOutput, detectedLang ?: fallbackLang)
                             return@recognizeForScanAuto
                         }
                         val existingDetected = detectedCardLang
                         val targetLang = if (isBackSide && existingDetected != null) {
                             existingDetected
                         } else {
-                            detectedCardLang = detectedLang
-                            detectedLang
+                            if (detectedLang != null) {
+                                detectedCardLang = detectedLang
+                            }
+                            detectedLang ?: fallbackLang
                         }
                         handleOcrSuccess(batchOutput, targetLang)
                     },

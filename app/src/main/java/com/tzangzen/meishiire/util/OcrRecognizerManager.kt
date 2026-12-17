@@ -74,8 +74,8 @@ object OcrRecognizerManager {
      */
     fun recognizeForScanAuto(
         image: InputImage,
-        fallbackLang: String,
-        onSuccess: (OcrBatchOutput, String) -> Unit,
+        @Suppress("UNUSED_PARAMETER") fallbackLang: String,
+        onSuccess: (OcrBatchOutput, String?) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
         val jaClient = getJapaneseClient()
@@ -103,7 +103,7 @@ object OcrRecognizerManager {
                         }
                     )
                 } else {
-                    onSuccess(jaOutput, detected ?: fallbackLang)
+                    onSuccess(jaOutput, detected)
                 }
             }
             .addOnFailureListener { e ->
