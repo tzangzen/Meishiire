@@ -119,9 +119,16 @@ class RecognitionCoordinator(
             }
         }
 
-        val successful = RecognitionPlanner.FULL_PRIORITY_ORDER
+        val rawSuccessful = RecognitionPlanner.FULL_PRIORITY_ORDER
             .mapNotNull { activeOutcomes[it] }
             .filterIsInstance<RecognizeOutcome.Success>()
+        val first = rawSuccessful.firstOrNull()
+        val rulesOutcome = activeOutcomes[RecognitionPlanner.Method.RULES] as? RecognizeOutcome.Success
+        val successful = if (first?.method == RecognitionPlanner.Method.LOCAL_DIRECT && rulesOutcome != null) {
+            listOf(first.copy(result = RuleFusion.fuse(first.result, rulesOutcome.result))) + rawSuccessful.drop(1)
+        } else {
+            rawSuccessful
+        }
 
         if (RecognitionLog.isActive()) {
             val attemptsSnapshot = synchronized(attempts) { attempts.toList() }

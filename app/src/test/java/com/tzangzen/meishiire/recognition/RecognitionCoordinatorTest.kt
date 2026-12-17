@@ -17,7 +17,9 @@ class RecognitionCoordinatorTest {
         override val method: RecognitionPlanner.Method,
         private val delayMs: Long = 0,
         private val failureType: RecognitionErrorType? = null,
-        private val onCancel: () -> Unit = {}
+        private val onCancel: () -> Unit = {},
+        private val result: OcrResult = OcrResult(company = "Company ${method.name}"),
+        private val uncertainFields: Set<String> = emptySet()
     ) : Recognizer {
         val wasCalled = AtomicBoolean(false)
 
@@ -37,7 +39,8 @@ class RecognitionCoordinatorTest {
             } else {
                 RecognizeOutcome.Success(
                     method = method,
-                    result = OcrResult(company = "Company ${method.name}")
+                    result = result,
+                    uncertainFields = uncertainFields
                 )
             }
         }
@@ -170,5 +173,94 @@ class RecognitionCoordinatorTest {
         val localOutcome = result.outcomes[RecognitionPlanner.Method.LOCAL_DIRECT]
         assertTrue(localOutcome is RecognizeOutcome.Failure)
         assertEquals(RecognitionErrorType.TIMEOUT, (localOutcome as RecognizeOutcome.Failure).errorType)
+    }
+
+    @Test
+    fun coordinate_localDirectAndRulesSucceed_fusesFirstAndKeepsRawRulesSecond() = runBlocking {
+        val localResult = OcrResult(
+            company = "株式会社テスト",
+            department = "第一設計部",
+            title = "部長",
+            fax = "",
+            email = "ai@test.co.jp"
+        )
+        val rulesResult = OcrResult(
+            company = "別会社",
+            department = "三田製作所第一設計部",
+            title = "営業部長",
+            fax = "03-1234-5678",
+            email = "rules@test.co.jp"
+        )
+        val localDirectRecognizer = FakeRecognizer(
+            method = RecognitionPlanner.Method.LOCAL_DIRECT,
+            result = localResult,
+            uncertainFields = setOf("title")
+        )
+        val rulesRecognizer = FakeRecognizer(
+            method = RecognitionPlanner.Method.RULES,
+            result = rulesResult
+        )
+
+        val coordinator = RecognitionCoordinator(
+            recognizers = mapOf(
+                RecognitionPlanner.Method.LOCAL_DIRECT to localDirectRecognizer,
+                RecognitionPlanner.Method.RULES to rulesRecognizer
+            )
+        )
+
+        val result = coordinator.coordinate(
+            input = RecognitionInput(),
+            externalAvailable = false,
+            localDirectAvailable = true
+        )
+
+        assertEquals(2, result.successfulOutcomes.size)
+        val fusedOutcome = result.successfulOutcomes[0]
+        assertEquals(RecognitionPlanner.Method.LOCAL_DIRECT, fusedOutcome.method)
+        assertEquals(setOf("title"), fusedOutcome.uncertainFields)
+        assertEquals("三田製作所第一設計部", fusedOutcome.result.department)
+        assertEquals("営業部長", fusedOutcome.result.title)
+        assertEquals("03-1234-5678", fusedOutcome.result.fax)
+        assertEquals("株式会社テスト", fusedOutcome.result.company)
+        assertEquals("ai@test.co.jp", fusedOutcome.result.email)
+
+        val rawRulesOutcome = result.successfulOutcomes[1]
+        assertEquals(RecognitionPlanner.Method.RULES, rawRulesOutcome.method)
+        assertEquals(rulesResult, rawRulesOutcome.result)
+    }
+
+    @Test
+    fun coordinate_localDirectFails_returnsRawRulesOutcome() = runBlocking {
+        val rulesResult = OcrResult(
+            company = "規則会社",
+            department = "営業部",
+            title = "課長",
+            fax = "03-9999-8888"
+        )
+        val localDirectRecognizer = FakeRecognizer(
+            method = RecognitionPlanner.Method.LOCAL_DIRECT,
+            failureType = RecognitionErrorType.TIMEOUT
+        )
+        val rulesRecognizer = FakeRecognizer(
+            method = RecognitionPlanner.Method.RULES,
+            result = rulesResult
+        )
+
+        val coordinator = RecognitionCoordinator(
+            recognizers = mapOf(
+                RecognitionPlanner.Method.LOCAL_DIRECT to localDirectRecognizer,
+                RecognitionPlanner.Method.RULES to rulesRecognizer
+            )
+        )
+
+        val result = coordinator.coordinate(
+            input = RecognitionInput(),
+            externalAvailable = false,
+            localDirectAvailable = true
+        )
+
+        assertEquals(1, result.successfulOutcomes.size)
+        assertEquals(RecognitionPlanner.Method.RULES, result.successfulOutcomes[0].method)
+        assertEquals(rulesResult, result.successfulOutcomes[0].result)
     }
 }
