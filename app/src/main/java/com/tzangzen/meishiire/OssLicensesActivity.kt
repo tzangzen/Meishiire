@@ -80,7 +80,25 @@ class OssLicensesActivity : AppCompatActivity() {
                 "https://github.com/zxing/zxing\n" +
                 "https://www.apache.org/licenses/LICENSE-2.0"
         )
-        return listOf(selfItem, zxingItem, apacheFullItem) + loadThirdPartyLicenses()
+        val jmnedictItem = LicenseItem(
+            name = "JMnedict (EDRDG)",
+            licenseType = "CC BY-SA 4.0",
+            licenseText = "© Electronic Dictionary Research and Development Group\n\n" +
+                "Used for Japanese name kanji frequency statistics; derived data is shared under the same license.\n\n" +
+                "License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)\n" +
+                "https://www.edrdg.org/\n" +
+                "https://creativecommons.org/licenses/by-sa/4.0/"
+        )
+        val unihanItem = LicenseItem(
+            name = "Unihan Database",
+            licenseType = "Unicode License",
+            licenseText = "© Unicode, Inc.\n\n" +
+                "Used for kanji reading and glyph variant data.\n\n" +
+                "License: Unicode License v3\n" +
+                "https://www.unicode.org/charts/unihan.html\n" +
+                "https://www.unicode.org/license.txt"
+        )
+        return listOf(selfItem, zxingItem, jmnedictItem, unihanItem, apacheFullItem) + loadThirdPartyLicenses()
     }
 
     private fun readApacheFullText(): String {

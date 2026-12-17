@@ -60,7 +60,8 @@ object OcrRecognizerManager {
                     } else {
                         visionText.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
                     }
-                    onSuccess(OcrBatchOutput(visionText.text, effectiveLines))
+                    val jaOutput = OcrBatchOutput(visionText.text, effectiveLines)
+                    withNameArbitration(image, jaOutput, onSuccess)
                 }
                 .addOnFailureListener { e ->
                     onFailure(e)
@@ -103,11 +104,42 @@ object OcrRecognizerManager {
                         }
                     )
                 } else {
-                    onSuccess(jaOutput, detected)
+                    withNameArbitration(image, jaOutput) { finalOutput ->
+                        onSuccess(finalOutput, detected)
+                    }
                 }
             }
             .addOnFailureListener { e ->
                 onFailure(e)
+            }
+    }
+
+    private fun withNameArbitration(
+        image: InputImage,
+        jaOutput: OcrBatchOutput,
+        onDone: (OcrBatchOutput) -> Unit
+    ) {
+        if (!NameKanjiArbiter.ENABLED || jaOutput.lines.isEmpty()) {
+            onDone(jaOutput)
+            return
+        }
+        getChineseClient().process(image)
+            .addOnSuccessListener { zhVision ->
+                val zhLines = extractOcrLines(zhVision)
+                val arbitrated = NameKanjiArbiter.arbitrate(jaOutput.lines, zhLines)
+                if (arbitrated == jaOutput.lines) {
+                    onDone(jaOutput)
+                } else {
+                    onDone(
+                        OcrBatchOutput(
+                            rawText = arbitrated.joinToString("\n") { it.text },
+                            lines = arbitrated
+                        )
+                    )
+                }
+            }
+            .addOnFailureListener {
+                onDone(jaOutput)
             }
     }
 
