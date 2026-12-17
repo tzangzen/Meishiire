@@ -38,6 +38,16 @@ object RuleFusion {
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
+    private val KANA_VOICING_FIX = listOf(
+        Regex("バーク") to "パーク",
+        Regex("ブライム") to "プライム",
+        Regex("ブラザ(?!ー)") to "プラザ",
+        Regex("ブレイス") to "プレイス",
+        Regex("バレス") to "パレス",
+        Regex("バシフィック") to "パシフィック",
+        Regex("バーキング") to "パーキング",
+        Regex("ブロムナード") to "プロムナード"
+    )
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
@@ -56,7 +66,7 @@ object RuleFusion {
             phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
             email = fillIfBlank(local.email, rules.email),
             website = fillIfBlank(local.website, rules.website),
-            company = voicingFix(local.company, rules.company, local.company),
+            company = fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
             // 离线 tune 修53／伤3、val 修12／伤1
             title = voicingFix(
                 local.title,
@@ -74,14 +84,25 @@ object RuleFusion {
                 tidyDept(fuseDepartment(local, rules))
             ),
             // 离线 tune／val 修9／伤0
-            address = stripJpPrefBeforeCn(
-                voicingFix(
-                    local.address,
-                    rules.address,
-                    stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            address = fixKanaVoicing(
+                stripJpPrefBeforeCn(
+                    voicingFix(
+                        local.address,
+                        rules.address,
+                        stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+                    )
                 )
             )
         )
+    }
+
+    private fun fixKanaVoicing(s: String): String {
+        if (s.isEmpty()) return s
+        var out = s
+        for ((pattern, replacement) in KANA_VOICING_FIX) {
+            out = pattern.replace(out, replacement)
+        }
+        return out
     }
 
     private fun voicingFix(local: String, rules: String, fused: String): String {

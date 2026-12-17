@@ -721,4 +721,37 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(address = ""), OcrResult()).address
         )
     }
+
+    @Test
+    fun fixKanaVoicing_companyAndAddressCases() {
+        assertEquals(
+            "新宿パークタワー31F",
+            RuleFusion.fuse(OcrResult(address = "新宿バークタワー31F"), OcrResult()).address
+        )
+        assertEquals(
+            "サンプラザ8F",
+            RuleFusion.fuse(OcrResult(address = "サンブラザ8F"), OcrResult()).address
+        )
+        assertEquals(
+            "パシフィックコンサルタンツ株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "バシフィックコンサルタンツ株式会社"),
+                OcrResult()
+            ).company
+        )
+        assertEquals(
+            "パークタワー",
+            RuleFusion.fuse(OcrResult(address = "パークタワー"), OcrResult()).address
+        )
+        assertEquals(
+            "ブラザー工業株式会社",
+            RuleFusion.fuse(OcrResult(company = "ブラザー工業株式会社"), OcrResult()).company
+        )
+        assertEquals("", RuleFusion.fuse(OcrResult(company = ""), OcrResult()).company)
+        assertEquals("", RuleFusion.fuse(OcrResult(address = ""), OcrResult()).address)
+        assertEquals(
+            "バーク部",
+            RuleFusion.fuse(OcrResult(department = "バーク部"), OcrResult()).department
+        )
+    }
 }
