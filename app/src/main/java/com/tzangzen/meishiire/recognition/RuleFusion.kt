@@ -24,6 +24,7 @@ object RuleFusion {
     private val WHITESPACE_REGEX = Regex("""\s+""")
     private val ADDR_TAIL_KW_REGEX = Regex("""ビル|ﾋﾞﾙ|タワー|棟|号館|センター|プラザ|ハイツ|マンション|階|\d+F""")
     private val ADDR_TAIL_FORBIDDEN_REGEX = Regex("""[A-Za-z]{3,}|株式会社|有限会社|会社|工場|公司""")
+    private val ADDR_PREF_PREFIX_REGEX = Regex("""^.{2,3}?[都道府県]""")
     private val DEPT_HEAD_TITLE_REGEX = Regex(
         """^(?:技術理事|取締役|執行役員|常務|専務|部長|副部長|次長|課長|室長|主任|係長|理事|顧問|担当部長|所長)"""
     )
@@ -308,9 +309,16 @@ object RuleFusion {
 
     private fun fuseAddress(localAddr: String, rulesAddr: String): String {
         val a = cleanAddr(localAddr)
+        if (a.isEmpty()) return localAddr
         val r = cleanAddr(rulesAddr)
-        if (a.isEmpty() || r.length <= a.length || !r.startsWith(a)) return localAddr
-        val tail = r.substring(a.length)
+        val base = if (r.startsWith(a)) {
+            a
+        } else {
+            val a2 = ADDR_PREF_PREFIX_REGEX.replaceFirst(a, "")
+            if (a2.length >= 6 && a2 != a && r.startsWith(a2)) a2 else return localAddr
+        }
+        if (r.length <= base.length) return localAddr
+        val tail = r.substring(base.length)
         if (tail.length > 25) return localAddr
         if (!ADDR_TAIL_KW_REGEX.containsMatchIn(tail)) return localAddr
         if (ADDR_TAIL_FORBIDDEN_REGEX.containsMatchIn(tail) || tail.endsWith('.')) return localAddr

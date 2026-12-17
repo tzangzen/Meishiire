@@ -314,6 +314,31 @@ class RuleFusionTest {
     }
 
     @Test
+    fun address_rulesMissingPrefecturePrefix_appendsTailAndRespectsGuards() {
+        val appended = RuleFusion.fuse(
+            OcrResult(address = "〒541-0053 大阪府大阪市中央区本町1-4-8"),
+            OcrResult(address = "大阪市中央区本町1-4-8 〒541-0053 エスリードビル本町")
+        ).address
+        assertTrue(appended.endsWith(" エスリードビル本町"))
+
+        assertEquals(
+            "大阪府大阪市中央区本町1-4-8",
+            RuleFusion.fuse(
+                OcrResult(address = "大阪府大阪市中央区本町1-4-8"),
+                OcrResult(address = "大阪市中央区本町1-4-9エスリードビル")
+            ).address
+        )
+
+        assertEquals(
+            "〒541-0053 大阪府大阪市中央区本町1-4-8",
+            RuleFusion.fuse(
+                OcrResult(address = "〒541-0053 大阪府大阪市中央区本町1-4-8"),
+                OcrResult(address = "大阪市中央区本町1-4-8 〒541-0053 株式会社エスリードビル")
+            ).address
+        )
+    }
+
+    @Test
     fun department_tidyDept_foldsTailRepeatAndStripsHeadTitle() {
         assertEquals(
             "技術営業部",
