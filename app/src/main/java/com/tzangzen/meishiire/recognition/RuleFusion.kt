@@ -108,6 +108,13 @@ object RuleFusion {
     private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
     private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
     private val COMPANY_CORP_HOJIN_REGEX = Regex("""法人.{1,6}$""")
+    private val DEPT_COMPANY_END_REGEX = Regex(
+        """(?:事務所|事务所|医院|醫院|組合|会社|公司|法人|財團|基金會|銀行|グループ|Ltd\.?|Centre|Center|Co\.?|Inc\.?)$"""
+    )
+    private val DEPT_COMPANY_PREFIX_REGEX = Regex(
+        """^(.{3,24}?(?:事務所|事务所|医院|醫院|協同組合|有限公司|株式会社|有限会社))(.{2,}(?:部|課|课|室|組|组|班|科|局|中心|センター))$"""
+    )
+    private val DEPT_COMPANY_FORBIDDEN_REGEX = Regex("""事務所|事务所|医院|醫院|公司|会社|法人""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
@@ -145,7 +152,19 @@ object RuleFusion {
             listOf(local.title, rules.title, fusedTitle)
         )
         val (splitDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
-        val finalDept = dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department)
+        val finalCompany = dropCompanyTailAfterRule(
+            preferRuleCompanyOverLatinAi(
+                fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+                rules.company
+            ),
+            rules.company
+        )
+        val finalDept = dropCompanyPrefixFromDept(
+            dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
+            finalCompany,
+            rules.company,
+            local.company
+        )
         val addrVoiced = voicingFix(
             local.address,
             rules.address,
@@ -172,13 +191,7 @@ object RuleFusion {
             phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
             email = fillIfBlank(local.email, rules.email),
             website = fillIfBlank(local.website, rules.website),
-            company = dropCompanyTailAfterRule(
-                preferRuleCompanyOverLatinAi(
-                    fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
-                    rules.company
-                ),
-                rules.company
-            ),
+            company = finalCompany,
             // 离线 tune 修53／伤3、val 修12／伤1
             title = finalTitle,
             // 离线 tune 修54／伤4、val 修20／伤0
@@ -407,6 +420,41 @@ object RuleFusion {
         if (tail.length < 3) return dept
         val t = title.filterNot { it.isWhitespace() }
         return if (t.startsWith(tail)) ruleDept else dept
+    }
+
+    private fun dropCompanyPrefixFromDept(
+        dept: String,
+        company: String,
+        rulesCompany: String = "",
+        localCompany: String = ""
+    ): String {
+        val d = dept.filterNot { it.isWhitespace() }
+        if (d.length < 5) return dept
+        for (rawCompany in listOf(company, rulesCompany, localCompany)) {
+            val c = rawCompany.filterNot { it.isWhitespace() }
+            if (c.length >= 3 &&
+                DEPT_COMPANY_END_REGEX.containsMatchIn(c) &&
+                d.startsWith(c) &&
+                d.length - c.length >= 2
+            ) {
+                return stripLeadingCompactPrefix(dept, c.length)
+            }
+        }
+        val m = DEPT_COMPANY_PREFIX_REGEX.matchEntire(d)
+        if (m != null && !DEPT_COMPANY_FORBIDDEN_REGEX.containsMatchIn(m.groupValues[2])) {
+            return stripLeadingCompactPrefix(dept, m.groupValues[1].length)
+        }
+        return dept
+    }
+
+    private fun stripLeadingCompactPrefix(s: String, compactLen: Int): String {
+        var rem = compactLen
+        var cut = 0
+        while (cut < s.length && rem > 0) {
+            if (!s[cut].isWhitespace()) rem--
+            cut++
+        }
+        return s.substring(cut).trim()
     }
 
     private fun tidyDept(d: String): String {

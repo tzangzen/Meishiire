@@ -2157,4 +2157,91 @@ class RuleFusionTest {
             ).company
         )
     }
+
+    @Test
+    fun department_dropCompanyPrefixFromDept_cases() {
+        assertEquals(
+            "高雄分行企金部",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "明德國際法律事務所",
+                    department = "明德國際法律事務所高雄分行企金部"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "プロジェクト推進室",
+            RuleFusion.fuse(
+                OcrResult(department = "新宿西部協同組合プロジェクト推進室"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "CustomerService",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "ChangiMedicalCentre",
+                    department = "ChangiMedicalCentreCustomerService"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "財務部",
+            RuleFusion.fuse(
+                OcrResult(department = "永安會計師事務所財務部"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "HumanResources",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "TamarSoftwareLtd",
+                    department = "TamarSoftwareLtdHumanResources"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "高雄分行企金部",
+            RuleFusion.fuse(
+                OcrResult(department = "明德國際法律事務所高雄分行企金部"),
+                OcrResult(company = "明德國際法律事務所")
+            ).department
+        )
+
+        // 不动场景
+        assertEquals(
+            "札幌市建設局土木部道路設備課",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "札幌市",
+                    department = "札幌市建設局土木部道路設備課"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "農林水産部農業生産局経営支援課農地活用班",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "農林水産部",
+                    department = "農林水産部農業生産局経営支援課農地活用班"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "営業部",
+            RuleFusion.fuse(
+                OcrResult(
+                    company = "サンプル株式会社",
+                    department = "営業部"
+                ),
+                OcrResult()
+            ).department
+        )
+    }
 }
