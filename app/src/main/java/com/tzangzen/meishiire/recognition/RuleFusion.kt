@@ -28,6 +28,7 @@ object RuleFusion {
         """^(?:技術理事|取締役|執行役員|常務|専務|部長|副部長|次長|課長|室長|主任|係長|理事|顧問|担当部長|所長)"""
     )
     private val DEPT_END_UNIT_REGEX = Regex("""(?:部|課|室|センター|本部|研究所|グループ|チーム)$""")
+    private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
         // 离线 tune 修27／伤0、val 修5／伤0
@@ -41,7 +42,7 @@ object RuleFusion {
         // 离线 tune 修54／伤4、val 修20／伤0
         department = tidyDept(fuseDepartment(local, rules)),
         // 离线 tune／val 修9／伤0
-        address = fuseAddress(local.address, rules.address)
+        address = stripAddrOrgTail(fuseAddress(local.address, rules.address))
     )
 
     private fun n(s: String): String =
@@ -149,6 +150,9 @@ object RuleFusion {
         val nfkc = Normalizer.normalize(s, Normalizer.Form.NFKC)
         return WHITESPACE_REGEX.replace(POSTAL_CODE_REGEX.replaceFirst(nfkc, ""), "")
     }
+
+    private fun stripAddrOrgTail(a: String): String =
+        ADDR_ORG_TAIL_REGEX.replace(a, "").trimEnd().ifEmpty { a }
 
     private fun fuseAddress(localAddr: String, rulesAddr: String): String {
         val a = cleanAddr(localAddr)

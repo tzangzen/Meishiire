@@ -341,4 +341,57 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(department = "人事グループ"), OcrResult()).department
         )
     }
+
+    @Test
+    fun address_stripAddrOrgTail_stripsOnlyDigitPrecededTail() {
+        assertEquals(
+            "1040032東京都中央区八丁堀4-13-4",
+            RuleFusion.fuse(
+                OcrResult(address = "1040032東京都中央区八丁堀4-13-4秦野工場"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "1030014東京都中央区日本橋蛎殻町1-38-4",
+            RuleFusion.fuse(
+                OcrResult(address = "1030014東京都中央区日本橋蛎殻町1-38-4本社"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "6748555兵庫県明石市大久保町西脇64番地富士通株式会社明石工場内",
+            RuleFusion.fuse(
+                OcrResult(address = "6748555兵庫県明石市大久保町西脇64番地富士通株式会社明石工場内"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都港区芝1-1-1ビル",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都港区芝1-1-1ビル"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都中央区八丁堀4-13-4",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都中央区八丁堀4-13-4 秦野工場"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都中央区日本橋蛎殻町1-38-4",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都中央区日本橋蛎殻町1-38-4 本 社"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(address = ""),
+                OcrResult()
+            ).address
+        )
+    }
 }
