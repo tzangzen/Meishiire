@@ -344,4 +344,113 @@ class AddressExtractorTest {
             )
         )
     }
+
+    @Test
+    fun testJaAddressStopsBeforePlainLatinDuplicateLines() {
+        val ctx = makeContext(
+            "東京都渋谷区恵比寿1-5-2こうげつビル4F",
+            "Kougetu Bldg.4F 1-5-2",
+            "Ebisu Shibuya-ku Tokyo,150-0013 Japan"
+        )
+        assertEquals("東京都渋谷区恵比寿1-5-2こうげつビル4F", AddressExtractor.extract(ctx))
+
+        assertEquals(
+            "1-2-3 Marunouchi, Chiyoda-ku, Tokyo, Japan",
+            AddressExtractor.extract(
+                makeContext("1-2-3 Marunouchi, Chiyoda-ku, Tokyo, Japan")
+            )
+        )
+    }
+
+    @Test
+    fun testJaAddressContinuesKatakanaDotBuildingOnlyWhenClose() {
+        val closeCtx = ParsingContext(
+            allLines = listOf(
+                IndexedLine(
+                    index = 0,
+                    raw = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    norm = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    height = 21,
+                    top = 0,
+                    bottom = 21
+                ),
+                IndexedLine(
+                    index = 1,
+                    raw = "グラン·ブルーム",
+                    norm = "グラン·ブルーム",
+                    height = 21,
+                    top = 24,
+                    bottom = 45
+                )
+            ),
+            preferredLang = "ja"
+        )
+        assertEquals(
+            "〒102-8151 東京都千代田区富士見2丁目10番2号 グラン·ブルーム",
+            AddressExtractor.extract(closeCtx)
+        )
+
+        val parsed = OcrParser.parse(
+            listOf(
+                OcrLine(text = "〒102-8151 東京都千代田区富士見2丁目10番2号", top = 0, bottom = 21),
+                OcrLine(text = "グラン·ブルーム", top = 24, bottom = 45)
+            )
+        )
+        assertEquals(
+            "〒102-8151 東京都千代田区富士見2丁目10番2号 グラン・ブルーム",
+            parsed.address
+        )
+
+        val noDotCtx = ParsingContext(
+            allLines = listOf(
+                IndexedLine(
+                    index = 0,
+                    raw = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    norm = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    height = 21,
+                    top = 0,
+                    bottom = 21
+                ),
+                IndexedLine(
+                    index = 1,
+                    raw = "ネクサス",
+                    norm = "ネクサス",
+                    height = 21,
+                    top = 24,
+                    bottom = 45
+                )
+            ),
+            preferredLang = "ja"
+        )
+        assertEquals(
+            "〒102-8151 東京都千代田区富士見2丁目10番2号",
+            AddressExtractor.extract(noDotCtx)
+        )
+
+        val farCtx = ParsingContext(
+            allLines = listOf(
+                IndexedLine(
+                    index = 0,
+                    raw = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    norm = "〒102-8151 東京都千代田区富士見2丁目10番2号",
+                    height = 21,
+                    top = 0,
+                    bottom = 21
+                ),
+                IndexedLine(
+                    index = 1,
+                    raw = "グラン·ブルーム",
+                    norm = "グラン·ブルーム",
+                    height = 21,
+                    top = 35,
+                    bottom = 56
+                )
+            ),
+            preferredLang = "ja"
+        )
+        assertEquals(
+            "〒102-8151 東京都千代田区富士見2丁目10番2号",
+            AddressExtractor.extract(farCtx)
+        )
+    }
 }

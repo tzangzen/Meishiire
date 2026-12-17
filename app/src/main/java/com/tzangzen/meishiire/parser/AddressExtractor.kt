@@ -19,6 +19,8 @@ object AddressExtractor {
             """)\S*?[市区町村郡].*\d"""
     )
     private val BUILDING_WING_CONT_REGEX = Regex("""[A-Za-z0-9一-九東西南北]棟$""")
+    private val KATAKANA_DOT_BUILDING_REGEX = Regex("""^[ァ-ヶー·・]{4,14}$""")
+    private val JA_ADDR_END_REGEX = Regex("""(?:\d|号|番地)$""")
     private val IN_FACILITY_CONT_REGEX = Regex(
         """^[(（]?([^()（）]*(?:株式会社|有限会社|合同会社|工場|製作所|研究所|事業所)[^()（）]*内)[)）]?$"""
     )
@@ -115,10 +117,21 @@ object AddressExtractor {
                 val startIdx = cur
                 val isZh = pref == "zh-CN" || pref == "zh-TW"
                 var skipped = 0
+                fun isJaPrefBlock(): Boolean =
+                    blockItems.any { b -> b.norm.any { it in "都道府県" } } &&
+                        blockItems.any { b -> b.norm.any { TextNormalizer.isHan(it) } }
+                fun isBlockContinuation(cItem: IndexedLine): Boolean {
+                    val cText = cItem.norm
+                    val hasJaPref = isJaPrefBlock()
+                    if (hasJaPref && isPlainLatin(cText)) return false
+                    if (isAddressContinuationLine(cText)) return true
+                    val prev = blockItems.lastOrNull() ?: return false
+                    return hasJaPref && isKatakanaDotBuildingCont(cItem, prev)
+                }
                 fun isJaSkippableOutlier(cItem: IndexedLine, prevTop: Int): Boolean {
                     val t = cItem.norm
                     return !context.isConsumed(cItem.index) &&
-                        !isAddressContinuationLine(t) &&
+                        !isBlockContinuation(cItem) &&
                         !PhoneExtractor.hasExplicitPhoneOrFaxLabel(t) &&
                         PhoneExtractor.extractPhoneNumbersFromSegment(t).isEmpty() &&
                         !ContactExtractor.hasEmailOrWebsite(t) &&
@@ -128,11 +141,13 @@ object AddressExtractor {
                     if (pref != "ja" || blockItems.isEmpty() || skipped >= 2) return false
                     val prevTop = blockItems.last().top
                     if (!isJaSkippableOutlier(cItem, prevTop)) return false
+                    val hasJaPref = isJaPrefBlock()
                     val maxMore = 2 - skipped
                     for (step in 1..maxMore) {
                         val next = lines.getOrNull(cur + step) ?: return false
                         if (!context.isConsumed(next.index) &&
-                            (isAddressContinuationLine(next.norm) || (!isStopLineForAddress(next.norm) && isAddressStartLine(next.norm)))
+                            !(hasJaPref && isPlainLatin(next.norm)) &&
+                            (isBlockContinuation(next) || (!isStopLineForAddress(next.norm) && isAddressStartLine(next.norm)))
                         ) return true
                         if (step == maxMore || !isJaSkippableOutlier(next, prevTop)) return false
                     }
@@ -147,7 +162,7 @@ object AddressExtractor {
                     val cItem = lines[cur]
                     val cText = cItem.norm
                     val shouldStop = context.isConsumed(cItem.index) ||
-                        (cur > startIdx && !isAddressContinuationLine(cText))
+                        (cur > startIdx && !isBlockContinuation(cItem))
                     if (shouldStop) {
                         if (canSkip(cItem)) { skipped++; cur++; continue }
                         break
@@ -359,6 +374,21 @@ object AddressExtractor {
             if (!CompanyExtractor.containsLegalEntityKeyword(line) && !PhoneExtractor.hasExplicitPhoneOrFaxLabel(line)) return true
         }
         return false
+    }
+
+    private fun isKatakanaDotBuildingCont(cItem: IndexedLine, prev: IndexedLine): Boolean {
+        val trimmed = cItem.norm.trim()
+        if (!KATAKANA_DOT_BUILDING_REGEX.matches(trimmed)) return false
+        if (trimmed.none { it == '·' || it == '・' }) return false
+        if (isStopLineForAddress(trimmed)) return false
+        if (!JA_ADDR_END_REGEX.containsMatchIn(prev.norm.trim())) return false
+        if (prev.bottom > prev.top && cItem.bottom > cItem.top) {
+            val prevH = if (prev.height > 0) prev.height else (prev.bottom - prev.top)
+            val curH = if (cItem.height > 0) cItem.height else (cItem.bottom - cItem.top)
+            val lineH = minOf(prevH, curH)
+            if (cItem.top < prev.top + prevH * 0.5 || cItem.top - prev.bottom > lineH * 0.4) return false
+        }
+        return true
     }
 
     private fun isStopLineForAddress(line: String): Boolean {
