@@ -59,13 +59,14 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
                 val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
                 val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
                 val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
+                val imgDir = intent.getStringExtra("imgDir").orEmpty()
                 NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
-                lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant, ids) }
+                lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant, ids, imgDir) }
             }
         }
     }
 
-    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String, ids: Set<Long> = emptySet()) {
+    private suspend fun runBench(offset: Int, limit: Int, timeoutSec: Int, pauseEvery: Int, pauseSec: Int, retryDelaySec: Int, variant: String, ids: Set<Long> = emptySet(), imgDir: String = "") {
         val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
         val summaryFile = File(outDir, "summary.txt")
@@ -83,7 +84,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         fun writeSummary(end: String, total: Int) {
             summaryFile.writeText(buildString {
                 appendLine("start=$startStr  end=$end")
-                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec promptVariant=$variant promptChars=${systemText?.length ?: 0}" + if (ids.isNotEmpty()) " ids=${ids.size}" else "")
+                appendLine("params: offset=$offset limit=$limit timeoutSec=$timeoutSec total=$total pauseEvery=$pauseEvery pauseSec=$pauseSec retryDelaySec=$retryDelaySec promptVariant=$variant promptChars=${systemText?.length ?: 0}" + (if (ids.isNotEmpty()) " ids=${ids.size}" else "") + (if (imgDir.isNotBlank()) " imgDir=$imgDir" else ""))
                 appendLine("status: " + statusCounts.entries.joinToString(" ") { "${it.key}=${it.value}" })
                 appendLine("retry: retried=$retried retryOK=$retryOK")
                 if (okLatencies.isEmpty()) appendLine("okLatencyMs: N/A") else {
@@ -129,7 +130,14 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         }
 
         val cards = withContext(Dispatchers.IO) {
-            MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi().sortedBy { it.id }.let { if (ids.isNotEmpty()) it.filter { c -> c.id in ids } else it }.drop(offset).let { if (limit > 0) it.take(limit) else it }
+            val base = if (imgDir.isNotBlank()) {
+                loadCardsFromDir(File(imgDir))
+            } else {
+                MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi().sortedBy { it.id }
+            }
+            base.let { if (ids.isNotEmpty()) it.filter { c -> c.id in ids } else it }
+                .drop(offset)
+                .let { if (limit > 0) it.take(limit) else it }
         }
         val model = Generation.getClient()
         val header = (listOf("id", "lang", "status", "elapsedMs") + FIELDS.flatMap { f ->
@@ -396,4 +404,47 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
     private fun nowStr() = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
     private fun dbVals(c: Meishi) = arrayOf(c.lastName, c.firstName, "", c.lastNameKana, c.firstNameKana, c.company, c.department, c.title, c.phoneMain, c.phoneDirect, c.phoneMobile, c.fax, c.email, c.website, c.address)
     private fun aiVals(r: OcrResult) = arrayOf(r.lastName, r.firstName, "", r.lastNameKana, r.firstNameKana, r.company, r.department, r.title, r.phoneMain, r.phoneDirect, r.phoneMobile, r.fax, r.email, r.website, r.address)
+
+    companion object {
+        private val LAST_DIGITS_RE = Regex("\\d+")
+
+        internal fun parseImgId(name: String): Long? =
+            LAST_DIGITS_RE.findAll(name.substringBeforeLast('.')).lastOrNull()?.value?.toLongOrNull()
+
+        internal fun loadCardsFromDir(dir: File): List<Meishi> {
+            if (!dir.isDirectory) return emptyList()
+            val langFile = File(dir, "lang.tsv")
+            val langMap = if (langFile.isFile) {
+                buildMap {
+                    langFile.forEachLine(Charsets.UTF_8) { line ->
+                        if (line.isBlank()) return@forEachLine
+                        val parts = line.split('\t')
+                        if (parts.size >= 2) {
+                            val key = parts[0].removePrefix("\uFEFF").trim()
+                            val lang = parts[1].trim()
+                            if (key.isNotEmpty() && lang.isNotEmpty()) put(key, lang)
+                        }
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+            return dir.listFiles()
+                ?.asSequence()
+                ?.filter { it.isFile && it.name.endsWith(".jpg", ignoreCase = true) }
+                ?.sortedBy { it.name }
+                ?.mapNotNull { file ->
+                    val id = parseImgId(file.name) ?: return@mapNotNull null
+                    Meishi(
+                        id = id,
+                        lastName = "",
+                        firstName = "",
+                        imagePath = file.absolutePath,
+                        cardLang = langMap[file.nameWithoutExtension],
+                    )
+                }
+                ?.toList()
+                .orEmpty()
+        }
+    }
 }
