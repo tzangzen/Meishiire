@@ -295,6 +295,14 @@ object RuleFusion {
 
     private fun preferRuleEmailOverGenericAi(fusedEmail: String, ruleEmail: String): String {
         if (fusedEmail == ruleEmail) return fusedEmail
+        if (fusedEmail.isNotEmpty() && ruleEmail.isNotEmpty() && '@' in fusedEmail && '@' in ruleEmail) {
+            if (".." in fusedEmail && ".." !in ruleEmail && fusedEmail.replace("..", ".") == ruleEmail) {
+                return ruleEmail
+            }
+            if (hasSingleConfusableCharDiff(fusedEmail, ruleEmail)) {
+                return ruleEmail
+            }
+        }
         val fAt = fusedEmail.indexOf('@')
         val rAt = ruleEmail.indexOf('@')
         if (fAt <= 0 || rAt <= 0) return fusedEmail
@@ -316,6 +324,21 @@ object RuleFusion {
             if (!isShortSplit) return ruleEmail
         }
         return fusedEmail
+    }
+
+    private fun hasSingleConfusableCharDiff(fused: String, rule: String): Boolean {
+        if (fused.length != rule.length) return false
+        var diffIdx = -1
+        for (i in fused.indices) {
+            if (fused[i] != rule[i]) {
+                if (diffIdx != -1) return false
+                diffIdx = i
+            }
+        }
+        if (diffIdx == -1) return false
+        val f = fused[diffIdx]
+        val r = rule[diffIdx]
+        return (f == 'l' && r == 'i') || (f == '1' && r == 'i') || (f == '0' && r == 'o')
     }
 
     internal fun fixFusedWebsite(fusedWeb: String, ruleWeb: String, email: String): String {

@@ -2728,4 +2728,81 @@ class RuleFusionTest {
             ).email
         )
     }
+
+    @Test
+    fun email_preferRuleOnCharConfusionOrDoubleDot_cases() {
+        // 返回规则：双点或单字符混淆 (l->i, 1->i, 0->o)
+        assertEquals(
+            "hirokot@kashiwa-shokai.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "hirokot@kashiwa-shokal.co.jp"),
+                OcrResult(email = "hirokot@kashiwa-shokai.co.jp")
+            ).email
+        )
+        assertEquals(
+            "park@kannichi-bridge.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "park@kannichi-bridge..co.jp"),
+                OcrResult(email = "park@kannichi-bridge.co.jp")
+            ).email
+        )
+        assertEquals(
+            "akariu@ochi-tekko.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "akarlu@ochi-tekko.co.jp"),
+                OcrResult(email = "akariu@ochi-tekko.co.jp")
+            ).email
+        )
+        assertEquals(
+            "satoi@example.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "sato1@example.co.jp"),
+                OcrResult(email = "satoi@example.co.jp")
+            ).email
+        )
+        assertEquals(
+            "sato@example.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "sat0@example.co.jp"),
+                OcrResult(email = "sato@example.co.jp")
+            ).email
+        )
+
+        // 不动：方向反、两处以上不同、长度不同、F 或 R 为空
+        assertEquals(
+            "k.miyazaki@sagamihara-bosai.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "k.miyazaki@sagamihara-bosai.co.jp"),
+                OcrResult(email = "k.miyazaki@sagamihara-bosal.co.jp")
+            ).email
+        )
+        assertEquals(
+            "hlrokot@kashiwa-shokal.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "hlrokot@kashiwa-shokal.co.jp"),
+                OcrResult(email = "hirokot@kashiwa-shokai.co.jp")
+            ).email
+        )
+        assertEquals(
+            "hirokot@kashiwa-shokal.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "hirokot@kashiwa-shokal.co.jp"),
+                OcrResult(email = "hirokot@kashiwa-shokai.jp")
+            ).email
+        )
+        assertEquals(
+            "hirokot@kashiwa-shokal.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "hirokot@kashiwa-shokal.co.jp"),
+                OcrResult(email = "")
+            ).email
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(email = ""),
+                OcrResult(email = "")
+            ).email
+        )
+    }
 }
