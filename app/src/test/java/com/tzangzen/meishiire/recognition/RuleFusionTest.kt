@@ -1211,6 +1211,52 @@ class RuleFusionTest {
     }
 
     @Test
+    fun address_stripAddrTrailOffice_cases() {
+        assertEquals(
+            "〒101-0024 東京都千代田区神田和泉町 1番地(神田和泉町ビル)",
+            RuleFusion.fuse(
+                OcrResult(address = "〒101-0024 東京都千代田区神田和泉町 1番地(神田和泉町ビル), 京都本社:"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒105-0012 東京都港区芝大門1-7-7(浜松町Kビル)",
+            RuleFusion.fuse(
+                OcrResult(address = "〒105-0012 東京都港区芝大門1-7-7(浜松町Kビル) 千葉工場"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都港区芝大門1-7-7 浜松町ビル 千葉工場",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都港区芝大門1-7-7 浜松町ビル 千葉工場"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都港区芝大門1-7-7(浜松町Kビル)",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都港区芝大門1-7-7(浜松町Kビル)"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒101-0024 東京都千代田区神田和泉町 1番地（神田和泉町ビル）",
+            RuleFusion.fuse(
+                OcrResult(address = "〒101-0024 東京都千代田区神田和泉町 1番地（神田和泉町ビル），大阪支店："),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東), 京都本社",
+            RuleFusion.fuse(
+                OcrResult(address = "東), 京都本社"),
+                OcrResult()
+            ).address
+        )
+    }
+
+    @Test
     fun splitKatakanaDeptTitle_cases() {
         val managerFused = RuleFusion.fuse(
             OcrResult(department = "", title = "コーポレートアカウントマネージャー"),

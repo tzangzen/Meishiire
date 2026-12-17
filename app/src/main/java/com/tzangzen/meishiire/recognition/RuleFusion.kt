@@ -50,6 +50,9 @@ object RuleFusion {
     private val ADDR_TRAIL_JUNK_REGEX = Regex(
         """(?:\s+[a-z0-9\-]*[a-z]{2,}|(?<![A-Za-z])[a-z](?:[a-z0-9\-]*[a-z]{2,}|[a-z]))\.(?:co\.jp|com|jp|net|org)$|\s*〒?(?<![\d-])\d{2,3}-\d{4}$"""
     )
+    private val ADDR_TRAIL_OFFICE_REGEX = Regex(
+        """(?<=[)）,，])\s*[^\s,，()（）]{1,6}(?:本社|工場|支店|営業所|支社|事業所)[:：]?$"""
+    )
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -404,6 +407,10 @@ object RuleFusion {
             val next = ADDR_TRAIL_JUNK_REGEX.replace(out, "")
             if (next == out) break
             out = next
+        }
+        val stripped = ADDR_TRAIL_OFFICE_REGEX.replace(out, "")
+        if (stripped != out) {
+            out = stripped.trimEnd { it == ',' || it == '，' || it.isWhitespace() }
         }
         return if (countAddrCjk(out) < 3) result else out
     }
