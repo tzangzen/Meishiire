@@ -807,4 +807,57 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    @Test
+    fun department_dropDeptTitleTail_cases() {
+        assertEquals(
+            "AE事業本部パワートレイン技術部第一技術室",
+            RuleFusion.fuse(
+                OcrResult(department = "AE事業本部パワートレイン技術部第一技術室第三技術課長兼第二技術室"),
+                OcrResult(department = "AE事業本部パワートレイン技術部第一技術室")
+            ).department
+        )
+        assertEquals(
+            "土木事業本部",
+            RuleFusion.fuse(
+                OcrResult(department = "土木事業本部営業第1部長(官庁営業統括)"),
+                OcrResult(department = "土木事業本部")
+            ).department
+        )
+        assertEquals(
+            "土木事業部",
+            RuleFusion.fuse(
+                OcrResult(department = "土木事業部主幹一級土木施工管理技士"),
+                OcrResult(department = "土木事業部")
+            ).department
+        )
+        assertEquals(
+            "事業企画部営業統括部",
+            RuleFusion.fuse(
+                OcrResult(department = "事業企画部営業統括部"),
+                OcrResult(department = "事業企画部")
+            ).department
+        )
+        assertEquals(
+            "関西事業部主幹",
+            RuleFusion.fuse(
+                OcrResult(department = "関西事業部主幹"),
+                OcrResult(department = "関東事業部")
+            ).department
+        )
+        assertEquals(
+            "技術開発部主幹",
+            RuleFusion.fuse(
+                OcrResult(department = "技術開発部主幹"),
+                OcrResult(department = "")
+            ).department
+        )
+        assertEquals(
+            "土木事業本部",
+            RuleFusion.fuse(
+                OcrResult(department = "土木事業本部 営業第1部長"),
+                OcrResult(department = " 土木事業本部 ")
+            ).department
+        )
+    }
 }

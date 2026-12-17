@@ -31,6 +31,7 @@ object RuleFusion {
     private val DEPT_TAIL_TITLE_REGEX = Regex(
         """(?s)^(.+?(?:部|課|室|局|所|センター|グループ|チーム|本部))\s*(?:副?[部課室]長|グループ長|センター長|チーム長|係長|課長代理|リーダ|副本部長?|副部長)"""
     )
+    private val DEPT_TITLE_TAIL_REGEX = Regex("長|兼|主幹")
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
     private val JP_PREF_BEFORE_CN_REGEX =
         Regex("""^[\u4e00-\u9fff]{1,4}県(?=[\u4e00-\u9fff]{1,6}(?:省|自治区))""")
@@ -78,11 +79,14 @@ object RuleFusion {
                 }
             ),
             // 离线 tune 修54／伤4、val 修20／伤0
-            department = extendDeptByShortRuleTail(
-                voicingFix(
-                    local.department,
-                    rules.department,
-                    tidyDept(fuseDepartment(local, rules))
+            department = dropDeptTitleTail(
+                extendDeptByShortRuleTail(
+                    voicingFix(
+                        local.department,
+                        rules.department,
+                        tidyDept(fuseDepartment(local, rules))
+                    ),
+                    rules.department
                 ),
                 rules.department
             ),
@@ -175,6 +179,17 @@ object RuleFusion {
         val a = result.filterNot { it.isWhitespace() }
         val b = rulesDept.filterNot { it.isWhitespace() }
         if (a.isNotEmpty() && b.startsWith(a) && (b.length - a.length) in 1..4) {
+            return tidyDept(rulesDept.trim())
+        }
+        return result
+    }
+
+    private fun dropDeptTitleTail(result: String, rulesDept: String): String {
+        val a = rulesDept.filterNot { it.isWhitespace() }
+        val b = result.filterNot { it.isWhitespace() }
+        if (a.isNotEmpty() && b.startsWith(a) && b.length > a.length &&
+            DEPT_TITLE_TAIL_REGEX.containsMatchIn(b.substring(a.length))
+        ) {
             return tidyDept(rulesDept.trim())
         }
         return result
