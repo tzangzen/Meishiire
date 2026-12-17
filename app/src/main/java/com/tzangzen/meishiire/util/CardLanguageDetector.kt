@@ -16,29 +16,39 @@ object CardLanguageDetector {
 
         var kanaCount = 0
         var hangulCount = 0
-        for (ch in text) {
-            if (ch in '\u3040'..'\u30FF') {
-                if (++kanaCount >= 2) return "ja"
-            } else if (ch in '\uAC00'..'\uD7AF') {
-                hangulCount++
-            }
-        }
-        if (hangulCount >= 2) return null
-
+        var hanziCount = 0
+        var latCount = 0
         var s = 0
         var t = 0
         for (ch in text) {
+            when (ch) {
+                in '\u3040'..'\u30FF' -> kanaCount++
+                in '\uAC00'..'\uD7AF' -> hangulCount++
+                in '\u4E00'..'\u9FFF' -> hanziCount++
+                in 'A'..'Z', in 'a'..'z' -> latCount++
+            }
             if (ch in simpSet) s++
             if (ch in tradSet) t++
         }
-        if (tradHintRegex.containsMatchIn(text)) t += 3
-        if (simpHintRegex.containsMatchIn(text)) s += 2
+        if (hangulCount >= 2) return null
 
-        return when {
-            s == 0 && t == 0 -> null
-            s > t -> "zh-CN"
-            t > s -> "zh-TW"
-            else -> null
+        val cjk = hanziCount + kanaCount + hangulCount
+        if (s + t > 0 || cjk > 4) {
+            if (tradHintRegex.containsMatchIn(text)) t += 3
+            if (simpHintRegex.containsMatchIn(text)) s += 2
         }
+
+        val z = s + t
+        if (kanaCount >= 2) {
+            if (z < 3 || kanaCount >= 2 * z) return "ja"
+            if (z < 2 * kanaCount) return null
+        }
+
+        if (s > t) return "zh-CN"
+        if (t > s) return "zh-TW"
+        if (z > 0) return null
+
+        if (cjk <= 4 && latCount >= 15) return "en"
+        return null
     }
 }

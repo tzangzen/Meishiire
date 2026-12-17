@@ -38,12 +38,12 @@ class CardLanguageDetectorTest {
 
     @Test
     fun pureEnglish() {
-        assertNull(CardLanguageDetector.detect("Acme Corporation\nJohn Smith\n+1-555-0100"))
+        assertEquals("en", CardLanguageDetector.detect("Acme Corporation\nJohn Smith\n+1-555-0100"))
     }
 
     @Test
     fun simplifiedWithTwoKana() {
-        assertEquals("ja", CardLanguageDetector.detect("上海华东集团のあ"))
+        assertNull(CardLanguageDetector.detect("上海华东集团のあ"))
     }
 
     @Test
@@ -64,5 +64,59 @@ class CardLanguageDetectorTest {
     @Test
     fun emptyString() {
         assertNull(CardLanguageDetector.detect(""))
+    }
+
+    @Test
+    fun englishCardWithPlus886MobileReturnsEn() {
+        assertEquals(
+            "en",
+            CardLanguageDetector.detect("Taiwan Semiconductor Inc.\nDavid Chen\n+886-912-345-678")
+        )
+    }
+
+    @Test
+    fun englishCardWithTwoKanjiReturnsEn() {
+        assertEquals(
+            "en",
+            CardLanguageDetector.detect("Acme Corporation\nTanaka 田中\n+1-555-0100")
+        )
+    }
+
+    @Test
+    fun fivePlusJapaneseKanjiWithoutKanaOrStReturnsNull() {
+        assertNull(
+            CardLanguageDetector.detect("Acme Corporation\n業務 東京 国 広 経\nJohn Smith")
+        )
+    }
+
+    @Test
+    fun japaneseCompanyChineseCardKana8Z3ReturnsJa() {
+        assertEquals(
+            "ja",
+            CardLanguageDetector.detect("株式会社サンプル\nカタカナ\n华东集团")
+        )
+    }
+
+    @Test
+    fun japaneseCompanyChineseCardKana4Z5ReturnsNull() {
+        assertNull(
+            CardLanguageDetector.detect("サンプル株式会社\n华东集团有限公司\n张伟")
+        )
+    }
+
+    @Test
+    fun japaneseCompanyChineseCardKana3Z8ReturnsZhCn() {
+        assertEquals(
+            "zh-CN",
+            CardLanguageDetector.detect("ソニー株式会社\n专业华东电器集团有限公司\n张伟")
+        )
+    }
+
+    @Test
+    fun japaneseCardWithTenKanaAndZeroZReturnsJa() {
+        assertEquals(
+            "ja",
+            CardLanguageDetector.detect("株式会社サンプル\nビジネス部\nヤマ田太郎")
+        )
     }
 }
