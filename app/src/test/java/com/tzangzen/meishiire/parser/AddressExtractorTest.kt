@@ -1,7 +1,10 @@
 package com.tzangzen.meishiire.parser
 
+import com.tzangzen.meishiire.OcrLine
 import com.tzangzen.meishiire.OcrParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddressExtractorTest {
@@ -9,6 +12,13 @@ class AddressExtractorTest {
     private fun makeContext(vararg lines: String, preferredLang: String = "ja"): ParsingContext {
         val indexed = lines.mapIndexed { idx, text ->
             IndexedLine(index = idx, raw = text, norm = text, height = 18)
+        }
+        return ParsingContext(allLines = indexed, preferredLang = preferredLang)
+    }
+
+    private fun makeContextWithTop(vararg lines: Pair<String, Int>, preferredLang: String = "ja"): ParsingContext {
+        val indexed = lines.mapIndexed { idx, (text, top) ->
+            IndexedLine(index = idx, raw = text, norm = text, height = 18, top = top, bottom = top + 18)
         }
         return ParsingContext(allLines = indexed, preferredLang = preferredLang)
     }
@@ -203,6 +213,133 @@ class AddressExtractorTest {
                     "東京都品川区東五反田2-17-1",
                     "営業部",
                     "オーバルコート大崎マークウエスト 〒41-8639"
+                )
+            )
+        )
+    }
+
+    @Test
+    fun testJaAddressSkipsOutlierLineAbove() {
+        val ctx = makeContextWithTop(
+            "東京都港区芝浦1-1-1" to 287,
+            "Giving Shape to ldeas" to 23,
+            "浜松町ビルディング(総合受付 26F) 〒105-0023" to 314,
+            "Tel: 080-9367-7371" to 340
+        )
+        assertEquals(
+            "1050023東京都港区芝浦1-1-1 浜松町ビルディング総合受付 26F",
+            AddressExtractor.extract(ctx)
+        )
+        assertFalse(ctx.isConsumed(1))
+
+        val parsed = OcrParser.parse(
+            listOf(
+                OcrLine(text = "東京都港区芝浦1-1-1", top = 287, bottom = 305),
+                OcrLine(text = "Giving Shape to ldeas", top = 23, bottom = 41),
+                OcrLine(text = "浜松町ビルディング(総合受付 26F) 〒105-0023", top = 314, bottom = 332),
+                OcrLine(text = "Tel: 080-9367-7371", top = 340, bottom = 358)
+            )
+        )
+        assertEquals("1050023東京都港区芝浦1-1-1 浜松町ビルディング総合受付 26F", parsed.address)
+        assertEquals("080-9367-7371", parsed.phoneMobile)
+    }
+
+    @Test
+    fun testJaPostalStartAddressSkipsTwoOutlierLinesAbove() {
+        assertTrue(AddressExtractor.isAddressStartLine("T105-6407"))
+        val ctx = makeContextWithTop(
+            "T105-6407" to 332,
+            "千" to 216,
+            "春" to 214,
+            "東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー" to 355,
+            "TEL: 03-0000-0000" to 380
+        )
+        assertEquals(
+            "〒105-6407 東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー",
+            AddressExtractor.extract(ctx)
+        )
+        assertFalse(ctx.isConsumed(1))
+        assertFalse(ctx.isConsumed(2))
+
+        val parsed = OcrParser.parse(
+            listOf(
+                OcrLine(text = "T105-6407", top = 332, bottom = 350),
+                OcrLine(text = "千", top = 216, bottom = 234),
+                OcrLine(text = "春", top = 214, bottom = 232),
+                OcrLine(text = "東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー", top = 355, bottom = 373),
+                OcrLine(text = "TEL: 03-0000-0000", top = 380, bottom = 398)
+            )
+        )
+        assertEquals("〒105-6407 東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー", parsed.address)
+        assertEquals("03-0000-0000", parsed.phoneMain)
+    }
+
+    @Test
+    fun testJaAddressDoesNotSkipLineBelowOrContactOrOverLimit() {
+        // 反例：位置在下方（top 更大）的行不跳过
+        assertEquals(
+            "東京都港区芝浦1-1-1",
+            AddressExtractor.extract(
+                makeContextWithTop(
+                    "東京都港区芝浦1-1-1" to 287,
+                    "営業部" to 310,
+                    "浜松町ビルディング5F" to 340
+                )
+            )
+        )
+        // 遇电话／邮箱／网址行不跳
+        assertEquals(
+            "東京都港区芝浦1-1-1",
+            AddressExtractor.extract(
+                makeContextWithTop(
+                    "東京都港区芝浦1-1-1" to 287,
+                    "TEL: 03-1234-5678" to 40,
+                    "浜松町ビルディング5F" to 314
+                )
+            )
+        )
+        assertEquals(
+            "東京都港区芝浦1-1-1",
+            AddressExtractor.extract(
+                makeContextWithTop(
+                    "東京都港区芝浦1-1-1" to 287,
+                    "info@example.co.jp" to 40,
+                    "浜松町ビルディング5F" to 314
+                )
+            )
+        )
+        // 连续超过 2 行离群行不跳（第 5 行作为独立非拉丁地址块被选中，且不拼接首行邮编）
+        assertEquals(
+            "東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー",
+            AddressExtractor.extract(
+                makeContextWithTop(
+                    "T105-6407" to 332,
+                    "一" to 218,
+                    "二" to 216,
+                    "三" to 214,
+                    "東京都港区虎ノ門1-17-1虎ノ門ヒルズビジネスタワー" to 355
+                )
+            )
+        )
+    }
+
+    @Test
+    fun testJaPurePostalFirstLineStripsLabelOnNextAddressLine() {
+        assertEquals(
+            "〒523-0891 滋賀県近江八幡市鷹飼町531大増ビル2F",
+            AddressExtractor.extract(
+                makeContext(
+                    "T523-0891",
+                    "【関西支店】滋賀県近江八幡市鷹飼町531大増ビル2F"
+                )
+            )
+        )
+        assertEquals(
+            "〒105-0023 東京都港区芝浦1-2-3シーバンスS館7階",
+            AddressExtractor.extract(
+                makeContext(
+                    "〒105-0023",
+                    "本社 東京都港区芝浦1-2-3シーバンスS館7階"
                 )
             )
         )

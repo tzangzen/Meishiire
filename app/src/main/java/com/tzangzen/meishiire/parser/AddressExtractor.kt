@@ -115,9 +115,34 @@ object AddressExtractor {
                 val startIdx = cur
                 val isZh = pref == "zh-CN" || pref == "zh-TW"
                 var skipped = 0
-                fun canSkip(cItem: IndexedLine) = cur > startIdx && isZh && skipped < 2 &&
-                    item.right > item.left && cItem.right > cItem.left &&
-                    (cItem.right < item.left || cItem.left > item.right)
+                fun isJaSkippableOutlier(cItem: IndexedLine, prevTop: Int): Boolean {
+                    val t = cItem.norm
+                    return !context.isConsumed(cItem.index) &&
+                        !isAddressContinuationLine(t) &&
+                        !PhoneExtractor.hasExplicitPhoneOrFaxLabel(t) &&
+                        PhoneExtractor.extractPhoneNumbersFromSegment(t).isEmpty() &&
+                        !ContactExtractor.hasEmailOrWebsite(t) &&
+                        prevTop - cItem.top >= 40
+                }
+                fun canSkipJa(cItem: IndexedLine): Boolean {
+                    if (pref != "ja" || blockItems.isEmpty() || skipped >= 2) return false
+                    val prevTop = blockItems.last().top
+                    if (!isJaSkippableOutlier(cItem, prevTop)) return false
+                    val maxMore = 2 - skipped
+                    for (step in 1..maxMore) {
+                        val next = lines.getOrNull(cur + step) ?: return false
+                        if (!context.isConsumed(next.index) &&
+                            (isAddressContinuationLine(next.norm) || (!isStopLineForAddress(next.norm) && isAddressStartLine(next.norm)))
+                        ) return true
+                        if (step == maxMore || !isJaSkippableOutlier(next, prevTop)) return false
+                    }
+                    return false
+                }
+                fun canSkip(cItem: IndexedLine) = cur > startIdx && (
+                    (isZh && skipped < 2 && item.right > item.left && cItem.right > cItem.left &&
+                        (cItem.right < item.left || cItem.left > item.right)) ||
+                    canSkipJa(cItem)
+                )
                 while (cur < lines.size) {
                     val cItem = lines[cur]
                     val cText = cItem.norm
@@ -167,10 +192,17 @@ object AddressExtractor {
                     }
 
                     var hasPostalInChosen = false
+                    var allPrevPurePostal = true
                     val fullText = chosenItems.mapIndexed { idx, bItem ->
                         var cleaned = stripOfficeLabel(bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim())
-                        if (idx == 0 && pref == "ja") {
+                        val isPurePostal = pref == "ja" &&
+                            JP_POSTAL_REGEX.containsMatchIn(cleaned) &&
+                            cleaned.replace(JP_POSTAL_REGEX, "").trim().isEmpty()
+                        if (pref == "ja" && !isPurePostal && allPrevPurePostal) {
                             cleaned = stripJaAddressLabel(cleaned)
+                        }
+                        if (!isPurePostal) {
+                            allPrevPurePostal = false
                         }
                         if (idx > 0) {
                             val pm = TRAILING_JP_POSTAL_REGEX.find(cleaned)
