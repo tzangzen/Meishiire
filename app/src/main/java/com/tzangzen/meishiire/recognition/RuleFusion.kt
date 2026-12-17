@@ -118,7 +118,8 @@ object RuleFusion {
             ),
             listOf(local.title, rules.title, fusedTitle)
         )
-        val (finalDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
+        val (splitDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
+        val finalDept = dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department)
         val addrVoiced = voicingFix(
             local.address,
             rules.address,
@@ -295,6 +296,21 @@ object RuleFusion {
             if (!dept[cut].isWhitespace()) rem--
         }
         return tidyDept(dept.substring(0, cut).trim())
+    }
+
+    private fun dropDeptTailDuplicatingTitle(
+        dept: String,
+        title: String,
+        ruleDept: String
+    ): String {
+        val r = ruleDept.filterNot { it.isWhitespace() }
+        if (r.isEmpty()) return dept
+        val d = dept.filterNot { it.isWhitespace() }
+        if (d == r || !d.startsWith(r)) return dept
+        val tail = d.substring(r.length)
+        if (tail.length < 3) return dept
+        val t = title.filterNot { it.isWhitespace() }
+        return if (t.startsWith(tail)) ruleDept else dept
     }
 
     private fun tidyDept(d: String): String {

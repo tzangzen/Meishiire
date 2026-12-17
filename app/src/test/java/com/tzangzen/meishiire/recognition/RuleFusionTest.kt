@@ -1665,4 +1665,67 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(address = "桃画町1-1"), OcrResult()).address
         )
     }
+
+    @Test
+    fun department_dropDeptTailDuplicatingTitle_cases() {
+        assertEquals(
+            "AE技術本部",
+            RuleFusion.fuse(
+                OcrResult(department = "AE技術本部PFソフト開発部", title = "PFソフト開発部長"),
+                OcrResult(department = "AE技術本部")
+            ).department
+        )
+        assertEquals(
+            "東日本営業本部",
+            RuleFusion.fuse(
+                OcrResult(department = "東日本営業本部営業部", title = "営業部長"),
+                OcrResult(department = "東日本営業本部")
+            ).department
+        )
+        assertEquals(
+            "生産本部生産技術部生技開発グループ",
+            RuleFusion.fuse(
+                OcrResult(
+                    department = "生産本部生産技術部生技開発グループ組立開発チーム",
+                    title = "組立開発チームリーダ兼グローバル生産企画"
+                ),
+                OcrResult(department = "生産本部生産技術部生技開発グループ")
+            ).department
+        )
+        assertEquals(
+            "AE技術 本部",
+            RuleFusion.fuse(
+                OcrResult(department = "AE技術本部 PFソフト開発部", title = "PFソフト 開発部長"),
+                OcrResult(department = "AE技術 本部")
+            ).department
+        )
+        assertEquals(
+            "技術本部機械設計部",
+            RuleFusion.fuse(
+                OcrResult(department = "技術本部機械設計部", title = "課長"),
+                OcrResult(department = "技術本部")
+            ).department
+        )
+        assertEquals(
+            "営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業部", title = "部長"),
+                OcrResult(department = "営業部")
+            ).department
+        )
+        assertEquals(
+            "AE技術本部PFソフト開発部",
+            RuleFusion.fuse(
+                OcrResult(department = "AE技術本部PFソフト開発部", title = "PFソフト開発部長"),
+                OcrResult(department = "")
+            ).department
+        )
+        assertEquals(
+            "営業本部企画",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部企画", title = "企画部長"),
+                OcrResult(department = "営業本部")
+            ).department
+        )
+    }
 }
