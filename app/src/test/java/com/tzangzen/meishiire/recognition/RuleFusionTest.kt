@@ -102,9 +102,107 @@ class RuleFusionTest {
     }
 
     @Test
-    fun department_aiEmpty_keepsAiEmpty() {
+    fun department_aiEmpty_usesRules() {
         val local = OcrResult(company = "株式会社サンプル", department = "")
         val rules = OcrResult(department = "営業部")
+        assertEquals("営業部", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardKw_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(department = "XYZ")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardCo_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル営業部", department = "")
+        val rules = OcrResult(department = "営業部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardTi_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", title = "営業部長", department = "")
+        val rules = OcrResult(department = "営業部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardBal_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(department = "営業部(")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardNm_keepsAiEmpty() {
+        val local = OcrResult(
+            lastName = "阿部",
+            firstName = "太郎",
+            company = "株式会社サンプル",
+            department = ""
+        )
+        val rules = OcrResult(department = "阿部太郎")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardCorp_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(department = "○○有限公司事務所")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardBrk_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(department = "[Branch]X部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardConcurrent_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(department = "A部兼B部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardRco_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(company = "サンプル工業株式会社東京支社", department = "東京支社")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardRcbare_keepsAiEmpty() {
+        val local = OcrResult(company = "株式会社サンプル", department = "")
+        val rules = OcrResult(company = "株式会社", department = "営業部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardLcs_keepsAiEmpty() {
+        val local = OcrResult(
+            company = "株式会社サンプル",
+            title = "第一事業推進統括責任者",
+            department = ""
+        )
+        val rules = OcrResult(department = "第一事業推進部")
+        assertEquals("", RuleFusion.fuse(local, rules).department)
+    }
+
+    @Test
+    fun department_guardAnagram_keepsAiEmpty() {
+        val local = OcrResult(
+            lastName = "Ismail",
+            firstName = "Siti Nurhaliza",
+            company = "Sample Corp",
+            department = ""
+        )
+        val rules = OcrResult(department = "Siti Nurhaliza Ismail")
         assertEquals("", RuleFusion.fuse(local, rules).department)
     }
 

@@ -7,6 +7,18 @@ object RuleFusion {
 
     // 仅用于跨引擎字段比对：消除全半角、常见括号/分隔符与「兼」差异，取值仍用原串
     private val STRIP_FOR_COMPARE = Regex("""[・·•･()（）\[\]【】「」\s/、,;；兼]""")
+    private val STRIP_FOR_GUARD = Regex("""[・·•･.．()（）\[\]【】「」\s/、,;；兼\-]""")
+    private val DEPT_KW_REGEX = Regex(
+        """部|課|科|室|係|局|班|チーム|グループ|センター|事業|本部|営業|Department|Dept|Division|Div\b|Team|Group|Office|Sales|Marketing|Engineering|Finance|HR|Human|Resources|Accounting|Legal|Operations|Procurement|IT|Quality|Research|Development|R&D|Support|Service|Administration|Planning|Production|Purchasing|Logistics|Product|Customer|Strategy|Faculty|School|Institute|处|部门|组|办公室|中心|支店|支社|事務所|本社|製作所|研究所|工場|G$|Branch|Region|Management|Relations|Property|Affairs|办|所$""",
+        RegexOption.IGNORE_CASE
+    )
+    private val CORP_REGEX = Regex(
+        """公司|株式会社|有限会社|合同会社|Co\.|Ltd|Inc|LLC|Corp|GmbH|協会|学会""",
+        RegexOption.IGNORE_CASE
+    )
+    private val BARE_CORP_REGEX = Regex(
+        """^(?:(?:一般|公益)?(?:社団|財団)法人|株式会社|有限会社|合同会社)$"""
+    )
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
         // 离线 tune 修27／伤0、val 修5／伤0
@@ -18,11 +30,14 @@ object RuleFusion {
         // 离线 tune 修53／伤3、val 修12／伤1
         title = fuseTitle(local.title, rules.title),
         // 离线 tune 修54／伤4、val 修20／伤0
-        department = fuseDepartment(local.department, rules.department)
+        department = fuseDepartment(local, rules)
     )
 
     private fun n(s: String): String =
         STRIP_FOR_COMPARE.replace(Normalizer.normalize(s, Normalizer.Form.NFKC), "")
+
+    private fun g(s: String): String =
+        STRIP_FOR_GUARD.replace(Normalizer.normalize(s, Normalizer.Form.NFKC), "").lowercase()
 
     private fun fillIfBlank(localVal: String, rulesVal: String): String =
         if (n(localVal).isEmpty() && n(rulesVal).isNotEmpty()) rulesVal else localVal
@@ -33,11 +48,69 @@ object RuleFusion {
         return if (r.isNotEmpty() && (a.isEmpty() || r in a || a in r)) rulesTitle else localTitle
     }
 
-    private fun fuseDepartment(localDept: String, rulesDept: String): String {
-        val a = n(localDept)
-        val r = n(rulesDept)
-        if (a.isEmpty() || r == a || !r.endsWith(a)) return localDept
+    private fun fuseDepartment(local: OcrResult, rules: OcrResult): String {
+        val a = n(local.department)
+        if (a.isEmpty()) {
+            return if (rules.department.isNotEmpty() && passesFillGuards(local, rules)) {
+                rules.department
+            } else {
+                local.department
+            }
+        }
+        val r = n(rules.department)
+        if (r == a || !r.endsWith(a)) return local.department
         val p = r.removeSuffix(a)
-        return if (p.length >= 2 && a !in p) rulesDept else localDept
+        return if (p.length >= 2 && a !in p) rules.department else local.department
+    }
+
+    private fun passesFillGuards(local: OcrResult, rules: OcrResult): Boolean {
+        val u = rules.department
+        val nu = g(u)
+        if (!DEPT_KW_REGEX.containsMatchIn(u)) return false
+        val co = g(local.company.ifEmpty { rules.company })
+        if (nu.isNotEmpty() && co.isNotEmpty() && (co in nu || nu in co)) return false
+        val ti = g(local.title)
+        if (nu.isNotEmpty() && ti.isNotEmpty() && (ti in nu || nu in ti)) return false
+        if (u.count { it == '(' || it == '（' } != u.count { it == ')' || it == '）' } ||
+            u.count { it == '[' } != u.count { it == ']' }
+        ) return false
+        val localNameRaw = local.lastName + local.firstName
+        val rulesNameRaw = rules.lastName + rules.firstName
+        val nm = g(localNameRaw.ifEmpty { rulesNameRaw })
+        if (nu.isNotEmpty() && nm.isNotEmpty() && (nm in nu || nu in nm)) return false
+        if (CORP_REGEX.containsMatchIn(u)) return false
+        if (u.trimStart().startsWith('[')) return false
+        if ('兼' in u) return false
+        val rc = g(rules.company)
+        if (nu.isNotEmpty() && rc.isNotEmpty() && (rc in nu || nu in rc)) return false
+        if (BARE_CORP_REGEX.matches(rules.company.trim())) return false
+        if (longestCommonSubstringLength(nu, ti) >= 6 ||
+            longestCommonSubstringLength(nu, g(rules.title)) >= 6
+        ) return false
+        if (isAnagram(nu, g(localNameRaw)) || isAnagram(nu, g(rulesNameRaw))) return false
+        return true
+    }
+
+    private fun longestCommonSubstringLength(a: String, b: String): Int {
+        if (a.length < 6 || b.length < 6) return 0
+        val dp = IntArray(b.length + 1)
+        var maxLen = 0
+        for (i in 1..a.length) {
+            for (j in b.length downTo 1) {
+                if (a[i - 1] == b[j - 1]) {
+                    val len = dp[j - 1] + 1
+                    dp[j] = len
+                    if (len > maxLen) maxLen = len
+                } else {
+                    dp[j] = 0
+                }
+            }
+        }
+        return maxLen
+    }
+
+    private fun isAnagram(a: String, b: String): Boolean {
+        if (a.isEmpty() || a.length != b.length) return false
+        return a.toCharArray().apply { sort() }.contentEquals(b.toCharArray().apply { sort() })
     }
 }
