@@ -1358,6 +1358,52 @@ class RuleFusionTest {
     }
 
     @Test
+    fun address_stripAddrTrailTransitAndEnter_cases() {
+        assertEquals(
+            "東京都渋谷区代々木1-30-12",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都渋谷区代々木1-30-12 地下鉄東西線「大手町」駅C2出コまり徒歩3分"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都豊島区南池袋2-27-12 池袋南ビル6階",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都豊島区南池袋2-27-12 池袋南ビル6階 JR京都駅鳥丸中央口より徒歩5分"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "Suite 725 Houston, TX 77056",
+            RuleFusion.fuse(
+                OcrResult(address = "Suite 725 Houston, TX 77056 (Enter on 3rd Ave.)"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "Suite 725 Houston, TX 77056",
+            RuleFusion.fuse(
+                OcrResult(address = "Suite 725 Houston, TX 77056 (Entrance on 3rd Ave.)"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都渋谷区渋谷1-16-14 渋谷地下鉄ビル内",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都渋谷区渋谷1-16-14 渋谷地下鉄ビル内"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都渋谷区渋谷1-16-14 (渋谷地下鉄ビル内)",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都渋谷区渋谷1-16-14 (渋谷地下鉄ビル内)"),
+                OcrResult()
+            ).address
+        )
+    }
+
+    @Test
     fun address_stripAddrTrailOffice_cases() {
         assertEquals(
             "〒101-0024 東京都千代田区神田和泉町 1番地(神田和泉町ビル)",
@@ -1489,6 +1535,59 @@ class RuleFusionTest {
         assertEquals(
             "Suite 725 Houston, TX 77056",
             RuleFusion.fuse(OcrResult(address = "Suite 725 Houston, TX 77056"), OcrResult()).address
+        )
+    }
+
+    @Test
+    fun address_stripLeadingLabeledCnZip_cases() {
+        assertEquals(
+            "桃園市平鎮區工業一路12號 平鎮工業區",
+            RuleFusion.fuse(
+                OcrResult(address = "郵遞區號324桃園市平鎮區工業一路12號 平鎮工業區"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "重庆市渝北区黄山大道中段64号",
+            RuleFusion.fuse(
+                OcrResult(address = "山口県邮政编码:401121 重庆市渝北区黄山大道中段64号"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "上海市浦东新区世纪大道1600号",
+            RuleFusion.fuse(
+                OcrResult(address = "P.C. 200122 上海市浦东新区世纪大道1600号"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "河南省安阳市文峰区中华路35号",
+            RuleFusion.fuse(
+                OcrResult(address = "邮政编码:455000河南省安阳市文峰区中华路35号"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "深圳市南山区科技园",
+            RuleFusion.fuse(
+                OcrResult(address = "S518057深圳市南山区科技园"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "〒150-0001 東京都渋谷区渋谷1-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "〒150-0001 東京都渋谷区渋谷1-1-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "P.C. 200122 Shanghai, China",
+            RuleFusion.fuse(
+                OcrResult(address = "P.C. 200122 Shanghai, China"),
+                OcrResult()
+            ).address
         )
     }
 
@@ -1699,6 +1798,18 @@ class RuleFusionTest {
         assertEquals(
             "通町",
             RuleFusion.fuse(OcrResult(address = "通町"), OcrResult()).address
+        )
+    }
+
+    @Test
+    fun address_fixAddrPlaceNameConfusion_doubleMachi_cases() {
+        assertEquals(
+            "新千里西町1-2-2",
+            RuleFusion.fuse(OcrResult(address = "新千里西町町1-2-2"), OcrResult()).address
+        )
+        assertEquals(
+            "ニュー本町ビル",
+            RuleFusion.fuse(OcrResult(address = "ニュー本町町ビル"), OcrResult()).address
         )
     }
 

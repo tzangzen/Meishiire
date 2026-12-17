@@ -48,6 +48,9 @@ object RuleFusion {
     private val LEADING_CN_ZIP_REGEX = Regex(
         """^(\s*)(?:(?:郵遞區號|邮政编码|邮编)[:：]?\s*)?\d{3,6}\s*(?=[^\s\d]{1,3}[市縣县]|[^\s\d]{2,3}[市縣县區区])"""
     )
+    private val LEADING_LABELED_CN_ZIP_REGEX = Regex(
+        """^\s*(?:(?:[\u4e00-\u9fff]{2,3}県\s*)?(?:邮编|邮政编码|郵遞區號|郵遞区号)\s*[:：]?\s*\d{3,6}\s*|P\.?\s?C\.?\s*\d{5,6}\s*(?=[\u4e00-\u9fff])|S\d{6}(?=[\u4e00-\u9fff]))"""
+    )
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val ADDR_PREF_CHAR_REGEX = Regex("""[都道府県]""")
     private val ADDR_MUNI_CHAR_REGEX = Regex("""[市区町村]""")
@@ -62,6 +65,12 @@ object RuleFusion {
     )
     private val ADDR_TRAIL_EN_REGEX = Regex(
         """(?:\s+|,\s*)(?=[^\u3040-\u9fff]*[A-Za-z])[^\u3040-\u9fff]*,[^\u3040-\u9fff]*$"""
+    )
+    private val ADDR_TRAIL_ENTER_REGEX = Regex(
+        """\s*[(（]\s*Ent(?:er(?:rance)?|rance) on[^)）]*[)）]$"""
+    )
+    private val ADDR_TRAIL_TRANSIT_REGEX = Regex(
+        """(?<=[\s)）\d号階F])\s*[(（]?\s*(?:JR|地铁|地下鉄|地鉄)(?!.*ビル)[^()（）]*(?:徒歩|站|駅|口|まり)[^()（）]*[)）]?$"""
     )
     private val ADDR_JP_OR_CJK_REGEX = Regex("""[\u3040-\u9fff]""")
     private val ADDR_ZIP_STRIP_REGEX = Regex("""〒?\s*\d{3}-?\d{4}""")
@@ -142,9 +151,10 @@ object RuleFusion {
             rules.address,
             stripAddrOrgTail(fuseAddress(addrBase, rules.address))
         )
-        val addrNoJpPref = stripJpPrefBeforeCn(addrVoiced)
+        val addrNoLabeledZip = stripLeadingLabeledCnZip(addrVoiced)
+        val addrNoJpPref = stripJpPrefBeforeCn(addrNoLabeledZip)
         // 仅在 stripJpPrefBeforeCn 未改写时剥离前导中文邮编，保留其故意保留的既有前导码
-        val addrNoCnZip = if (addrNoJpPref == addrVoiced) {
+        val addrNoCnZip = if (addrNoJpPref == addrNoLabeledZip) {
             stripLeadingCnZip(addrNoJpPref)
         } else {
             addrNoJpPref
@@ -495,6 +505,9 @@ object RuleFusion {
         return match.groupValues[1] + rest
     }
 
+    private fun stripLeadingLabeledCnZip(a: String): String =
+        LEADING_LABELED_CN_ZIP_REGEX.replaceFirst(a, "")
+
     private fun stripLeadingCnZip(a: String): String =
         if (JP_KANA_REGEX.containsMatchIn(a)) a else LEADING_CN_ZIP_REGEX.replaceFirst(a, "")
 
@@ -550,8 +563,8 @@ object RuleFusion {
     }
 
     private fun stripAddrTrailJunk(result: String): String {
-        if (!JP_CHAR_REGEX.containsMatchIn(result)) return result
-        var out = result
+        var out = ADDR_TRAIL_ENTER_REGEX.replace(result, "").ifBlank { result }
+        if (!JP_CHAR_REGEX.containsMatchIn(out)) return out
         for (i in 0 until 2) {
             val next = ADDR_TRAIL_JUNK_REGEX.replace(out, "")
             if (next == out) break
@@ -569,6 +582,7 @@ object RuleFusion {
                 out = prefix
             }
         }
+        out = ADDR_TRAIL_TRANSIT_REGEX.replace(out, "")
         return if (countAddrCjk(out) < 3) result else out
     }
 
@@ -601,6 +615,7 @@ object RuleFusion {
             .replace("機原市", "橿原市")
             .replace("鳥丸通", "烏丸通")
             .replace("通通", "通")
+            .replace("町町", "町")
             .replace("江戸揃", "江戸堀")
             .replace("雲洲", "豊洲")
     }
