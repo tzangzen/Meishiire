@@ -240,4 +240,74 @@ class RuleFusionTest {
         val fused = RuleFusion.fuse(local, rules)
         assertEquals(local, fused)
     }
+
+    @Test
+    fun address_rulesHasBuildingTail_appendsTail() {
+        val local = OcrResult(address = "〒532-0003 大阪府大阪市淀川区宮原4-6-18")
+        val rules = OcrResult(address = "大阪府大阪市淀川区宮原4-6-18〒532-0003 新大阪和幸ビル 11F")
+        assertEquals(
+            "〒532-0003 大阪府大阪市淀川区宮原4-6-18 新大阪和幸ビル11F",
+            RuleFusion.fuse(local, rules).address
+        )
+    }
+
+    @Test
+    fun address_tailHasCompany_keepsAi() {
+        val local = OcrResult(address = "兵庫県明石市大久保町西脇64番地")
+        val rules = OcrResult(address = "兵庫県明石市大久保町西脇64番地 〒674-8555 富士通株式会社明石工場内")
+        assertEquals("兵庫県明石市大久保町西脇64番地", RuleFusion.fuse(local, rules).address)
+
+        val local2 = OcrResult(address = "東京都千代田区1-1")
+        val rules2 = OcrResult(address = "東京都千代田区1-1 サンプル株式会社ビル")
+        assertEquals("東京都千代田区1-1", RuleFusion.fuse(local2, rules2).address)
+    }
+
+    @Test
+    fun address_tailEndsWithDot_keepsAi() {
+        val local = OcrResult(address = "東京都港区芝1-1-1")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 芝公園ビル.")
+        assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_tailHasThreeLetters_keepsAi() {
+        val local = OcrResult(address = "東京都港区芝1-1-1")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 Shibaビル")
+        assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_tailWithoutBuildingKeyword_keepsAi() {
+        val local = OcrResult(address = "東京都港区芝1-1-1")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 201号室")
+        assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_rulesNotPrefixedByLocal_keepsAi() {
+        val local = OcrResult(address = "東京都港区芝1-1-1")
+        val rules = OcrResult(address = "東京都渋谷区道玄坂1-1-1 渋谷ビル")
+        assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_rulesSameAsLocal_keepsAi() {
+        val local = OcrResult(address = "〒105-0014 東京都港区芝1-1-1 芝ビル")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 〒105-0014 芝ビル")
+        assertEquals("〒105-0014 東京都港区芝1-1-1 芝ビル", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_localEmpty_keepsAi() {
+        val local = OcrResult(address = "")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 芝ビル")
+        assertEquals("", RuleFusion.fuse(local, rules).address)
+    }
+
+    @Test
+    fun address_tailTooLong_keepsAi() {
+        val local = OcrResult(address = "東京都港区芝1-1-1")
+        val rules = OcrResult(address = "東京都港区芝1-1-1 新大阪ステーションフロントセンターアネックスビル11階")
+        assertEquals("東京都港区芝1-1-1", RuleFusion.fuse(local, rules).address)
+    }
 }

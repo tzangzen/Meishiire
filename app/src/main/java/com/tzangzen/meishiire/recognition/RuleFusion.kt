@@ -19,6 +19,10 @@ object RuleFusion {
     private val BARE_CORP_REGEX = Regex(
         """^(?:(?:一般|公益)?(?:社団|財団)法人|株式会社|有限会社|合同会社)$"""
     )
+    private val POSTAL_CODE_REGEX = Regex("""〒?\s*(?<![\d-])\d{3}-?\d{4}(?![\d-])""")
+    private val WHITESPACE_REGEX = Regex("""\s+""")
+    private val ADDR_TAIL_KW_REGEX = Regex("""ビル|ﾋﾞﾙ|タワー|棟|号館|センター|プラザ|ハイツ|マンション|階|\d+F""")
+    private val ADDR_TAIL_FORBIDDEN_REGEX = Regex("""[A-Za-z]{3,}|株式会社|有限会社|会社|工場|公司""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
         // 离线 tune 修27／伤0、val 修5／伤0
@@ -30,7 +34,9 @@ object RuleFusion {
         // 离线 tune 修53／伤3、val 修12／伤1
         title = fuseTitle(local.title, rules.title),
         // 离线 tune 修54／伤4、val 修20／伤0
-        department = fuseDepartment(local, rules)
+        department = fuseDepartment(local, rules),
+        // 离线 tune／val 修9／伤0
+        address = fuseAddress(local.address, rules.address)
     )
 
     private fun n(s: String): String =
@@ -112,5 +118,21 @@ object RuleFusion {
     private fun isAnagram(a: String, b: String): Boolean {
         if (a.isEmpty() || a.length != b.length) return false
         return a.toCharArray().apply { sort() }.contentEquals(b.toCharArray().apply { sort() })
+    }
+
+    private fun cleanAddr(s: String): String {
+        val nfkc = Normalizer.normalize(s, Normalizer.Form.NFKC)
+        return WHITESPACE_REGEX.replace(POSTAL_CODE_REGEX.replaceFirst(nfkc, ""), "")
+    }
+
+    private fun fuseAddress(localAddr: String, rulesAddr: String): String {
+        val a = cleanAddr(localAddr)
+        val r = cleanAddr(rulesAddr)
+        if (a.isEmpty() || r.length <= a.length || !r.startsWith(a)) return localAddr
+        val tail = r.substring(a.length)
+        if (tail.length > 25) return localAddr
+        if (!ADDR_TAIL_KW_REGEX.containsMatchIn(tail)) return localAddr
+        if (ADDR_TAIL_FORBIDDEN_REGEX.containsMatchIn(tail) || tail.endsWith('.')) return localAddr
+        return "$localAddr $tail"
     }
 }
