@@ -45,6 +45,9 @@ object RuleFusion {
         """^(\s*(?:PC\.?\s*)?\d{0,7}\s*)(?:東京都|北海道|大阪府|京都府|[\u4e00-\u9fff]{2,3}県)\s*(?=[^\s]*[省區縣镇鎮樓楼层層號])"""
     )
     private val JP_KANA_REGEX = Regex("""[\u3040-\u30ff\uff66-\uff9f]""")
+    private val LEADING_CN_ZIP_REGEX = Regex(
+        """^(\s*)(?:(?:郵遞區號|邮政编码|邮编)[:：]?\s*)?\d{3,6}\s*(?=[^\s\d]{1,3}[市縣县]|[^\s\d]{2,3}[市縣县區区])"""
+    )
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val ADDR_PREF_CHAR_REGEX = Regex("""[都道府県]""")
     private val ADDR_MUNI_CHAR_REGEX = Regex("""[市区町村]""")
@@ -106,6 +109,18 @@ object RuleFusion {
             listOf(local.title, rules.title, fusedTitle)
         )
         val (finalDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
+        val addrVoiced = voicingFix(
+            local.address,
+            rules.address,
+            stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+        )
+        val addrNoJpPref = stripJpPrefBeforeCn(addrVoiced)
+        // 仅在 stripJpPrefBeforeCn 未改写时剥离前导中文邮编，保留其故意保留的既有前导码
+        val addrNoCnZip = if (addrNoJpPref == addrVoiced) {
+            stripLeadingCnZip(addrNoJpPref)
+        } else {
+            addrNoJpPref
+        }
         return local.copy(
             lastName = if (fillName) rules.lastName else local.lastName,
             firstName = if (fillName) rules.firstName else local.firstName,
@@ -128,15 +143,7 @@ object RuleFusion {
             address = stripAddrTrailJunk(
                 extendAddrByRuleInsideTail(
                     preferRuleAddrWhenAiGarbage(
-                        fixKanaVoicing(
-                            stripJpPrefBeforeCn(
-                                voicingFix(
-                                    local.address,
-                                    rules.address,
-                                    stripAddrOrgTail(fuseAddress(addrBase, rules.address))
-                                )
-                            )
-                        ),
+                        fixKanaVoicing(addrNoCnZip),
                         rules.address
                     ),
                     rules.address
@@ -369,6 +376,9 @@ object RuleFusion {
         if (JP_KANA_REGEX.containsMatchIn(rest)) return a
         return match.groupValues[1] + rest
     }
+
+    private fun stripLeadingCnZip(a: String): String =
+        if (JP_KANA_REGEX.containsMatchIn(a)) a else LEADING_CN_ZIP_REGEX.replaceFirst(a, "")
 
     private fun fuseAddress(localAddr: String, rulesAddr: String): String {
         val a = cleanAddr(localAddr)

@@ -1447,4 +1447,48 @@ class RuleFusionTest {
         assertEquals("", kanjiTitle.department)
         assertEquals("営業マネージャー", kanjiTitle.title)
     }
+
+    @Test
+    fun address_stripLeadingCnZip_cases() {
+        assertEquals(
+            "新北市中和區景平路 508巷3弄10號2樓",
+            RuleFusion.fuse(OcrResult(address = "235新北市中和區景平路 508巷3弄10號2樓"), OcrResult()).address
+        )
+        assertEquals(
+            "高雄市左營區博愛二路 777號",
+            RuleFusion.fuse(OcrResult(address = "郵遞區號813 高雄市左營區博愛二路 777號"), OcrResult()).address
+        )
+        assertEquals(
+            "上海市长宁区仙霞路317号",
+            RuleFusion.fuse(OcrResult(address = "200336 上海市长宁区仙霞路317号"), OcrResult()).address
+        )
+        assertEquals(
+            "台北市中山區南京東路3段287巷8弄5號3樓之2",
+            RuleFusion.fuse(OcrResult(address = "10491 台北市中山區南京東路3段287巷8弄5號3樓之2"), OcrResult()).address
+        )
+        assertEquals(
+            "北京市海淀区",
+            RuleFusion.fuse(OcrResult(address = "  邮编：100080 北京市海淀区"), OcrResult()).address
+        )
+        assertEquals(
+            "觀塘區開源道",
+            RuleFusion.fuse(OcrResult(address = "100 觀塘區開源道"), OcrResult()).address
+        )
+        assertEquals(
+            "〒100-0005 東京都千代田区丸の内1-1-1",
+            RuleFusion.fuse(OcrResult(address = "〒100-0005 東京都千代田区丸の内1-1-1"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都新宿区西新宿2-8-1",
+            RuleFusion.fuse(OcrResult(address = "東京都新宿区西新宿2-8-1"), OcrResult()).address
+        )
+        assertEquals(
+            "1-2-3 北京市海淀区",
+            RuleFusion.fuse(OcrResult(address = "1-2-3 北京市海淀区"), OcrResult()).address
+        )
+        assertEquals(
+            "Suite 725 Houston, TX 77056",
+            RuleFusion.fuse(OcrResult(address = "Suite 725 Houston, TX 77056"), OcrResult()).address
+        )
+    }
 }
