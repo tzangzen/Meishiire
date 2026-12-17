@@ -1951,6 +1951,38 @@ class RuleFusionTest {
     }
 
     @Test
+    fun name_preferRuleNameOverAi_titleRomanAndLatin_cases() {
+        // 取规则：职称尾、拼音/罗马字尾、纯拉丁名回退中日文规则名
+        assertEquals("茂木彰", preferRuleNameOverAi("茂木彰社長", "茂木彰"))
+        assertEquals("張肇基", preferRuleNameOverAi("張肇基合夥人", "張肇基"))
+        assertEquals("梁采璇", preferRuleNameOverAi("梁采璇Tsai-Hsuan", "梁采璇"))
+        assertEquals("紀建宏", preferRuleNameOverAi("紀建宏CHIChien-Hung", "紀建宏"))
+        assertEquals("史大卫", preferRuleNameOverAi("SMITHDavid", "史大卫"))
+        assertEquals("布雅各", preferRuleNameOverAi("BrownJacob", "布雅各"))
+
+        val latinInFuse = RuleFusion.fuse(
+            OcrResult(lastName = "SMITH", firstName = "David"),
+            OcrResult(lastName = "史", firstName = "大卫")
+        )
+        assertEquals("史", latinInFuse.lastName)
+        assertEquals("大卫", latinInFuse.firstName)
+
+        val titleTailInFuse = RuleFusion.fuse(
+            OcrResult(lastName = "茂木", firstName = "彰社長"),
+            OcrResult(lastName = "茂木", firstName = "彰")
+        )
+        assertEquals("茂木", titleTailInFuse.lastName)
+        assertEquals("彰", titleTailInFuse.firstName)
+
+        // 不动场景
+        assertEquals("茂木彰", preferRuleNameOverAi("茂木彰", ""))
+        assertEquals("YamadaTaro", preferRuleNameOverAi("YamadaTaro", "Yamada太郎"))
+        assertEquals("SMITHDavid", preferRuleNameOverAi("SMITHDavid", "史A卫"))
+        assertEquals("林陸", preferRuleNameOverAi("林陸", "林睦"))
+        assertEquals("山田太郎部", preferRuleNameOverAi("山田太郎部", "山田太郎"))
+    }
+
+    @Test
     fun company_preferRuleCompanyOverLatinAi_cases() {
         assertEquals(
             "フィブイントラロジスティクス株式会社",

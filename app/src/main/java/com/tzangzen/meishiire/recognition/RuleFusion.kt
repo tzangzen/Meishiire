@@ -107,6 +107,11 @@ object RuleFusion {
     private val NAME_EXTRA_FORBIDDEN_CHARS = "長課部係様殿氏告"
     private val NAME_TITLE_PREFIXES = listOf("課長", "部長", "係長", "所長", "室長", "社長", "主任")
     private val HIRAGANA_TAIL_REGEX = Regex("""^[ぁ-ん]{2,8}$""")
+    private val NAME_TITLE_TAIL_REGEX = Regex(
+        """(?:社長|会長|部長|課長|合夥人|董事長|總經理|总经理|经理|經理|主任|院长|所長|代表|取締役|理事長|店長|工場長|教授|博士|顧問|律师|律師)"""
+    )
+    private val NAME_ROMAN_TAIL_REGEX = Regex("""[A-Za-z][A-Za-z\-' .]{2,40}""")
+    private val NAME_LATIN_REGEX = Regex("""[A-Za-z][A-Za-z\-' .,]{3,40}""")
     private val JP_CORP_TYPES = listOf("株式会社", "有限会社", "合同会社")
     private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
     private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
@@ -296,6 +301,17 @@ object RuleFusion {
         if (f.startsWith(r) && isKanjiName(r) && r.length >= 4 && HIRAGANA_TAIL_REGEX.matches(f.substring(r.length))) {
             return ruleName
         }
+        if (r.length in 2..6 && isKanaOrKanjiName(r)) {
+            if (f.startsWith(r)) {
+                val tail = f.substring(r.length)
+                if (NAME_TITLE_TAIL_REGEX.matches(tail) || NAME_ROMAN_TAIL_REGEX.matches(tail)) {
+                    return ruleName
+                }
+            }
+            if (NAME_LATIN_REGEX.matches(f)) {
+                return ruleName
+            }
+        }
         return fusedName
     }
 
@@ -327,6 +343,15 @@ object RuleFusion {
 
     private fun isKanjiName(s: String): Boolean =
         s.isNotEmpty() && s.all { it in '一'..'龥' || it == '々' }
+
+    private fun isKanaOrKanjiName(s: String): Boolean =
+        s.isNotEmpty() && s.all {
+            it in '\u4e00'..'\u9fff' ||
+                it in '\u3041'..'\u3096' ||
+                it in '\u30a1'..'\u30fa' ||
+                it == 'ー' ||
+                it == '々'
+        }
 
     private fun isDroppedCharRuleName(f: String, r: String): Boolean {
         if (r.length !in 3..6 || f.length !in 2..5) return false
