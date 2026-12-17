@@ -110,6 +110,10 @@ object RuleFusion {
     private val NAME_TITLE_TAIL_REGEX = Regex(
         """(?:社長|会長|部長|課長|合夥人|董事長|總經理|总经理|经理|經理|主任|院长|所長|代表|取締役|理事長|店長|工場長|教授|博士|顧問|律师|律師)"""
     )
+    private val NAME_TITLE_TAIL_SUFFIXES = listOf(
+        "长", "長", "经理", "經理", "师", "師", "员", "員", "监", "監", "总", "總",
+        "主任", "科", "部", "课", "課", "助理", "秘书", "秘書", "董事", "教授", "顾问", "顧問"
+    )
     private val NAME_ROMAN_TAIL_REGEX = Regex("""[A-Za-z][A-Za-z\-' .]{2,40}""")
     private val NAME_LATIN_REGEX = Regex("""[A-Za-z][A-Za-z\-' .,]{3,40}""")
     private val JP_CORP_TYPES = listOf("株式会社", "有限会社", "合同会社")
@@ -346,7 +350,11 @@ object RuleFusion {
         if (r.length in 2..6 && isKanaOrKanjiName(r)) {
             if (f.startsWith(r)) {
                 val tail = f.substring(r.length)
-                if (NAME_TITLE_TAIL_REGEX.matches(tail) || NAME_ROMAN_TAIL_REGEX.matches(tail)) {
+                if (NAME_TITLE_TAIL_REGEX.matches(tail) ||
+                    NAME_ROMAN_TAIL_REGEX.matches(tail) ||
+                    (r.length <= 4 && isKanjiName(r) && tail.length in 2..8 && isKanjiName(tail) &&
+                        NAME_TITLE_TAIL_SUFFIXES.any { tail.endsWith(it) })
+                ) {
                     return ruleName
                 }
             }

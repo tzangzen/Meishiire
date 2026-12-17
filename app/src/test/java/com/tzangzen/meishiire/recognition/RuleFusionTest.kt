@@ -1983,6 +1983,27 @@ class RuleFusionTest {
     }
 
     @Test
+    fun name_preferRuleNameOverAi_titleTailSuffix_cases() {
+        // 返回规则：2-4 汉字规则姓名 + 2-8 汉字且以指定职称尾结尾的尾巴
+        assertEquals("邹伟", preferRuleNameOverAi("邹伟科长", "邹伟"))
+        assertEquals("郭明德", preferRuleNameOverAi("郭明德业务拓展经理", "郭明德"))
+        assertEquals("森紗希", preferRuleNameOverAi("森紗希講師", "森紗希"))
+
+        val fusedTitleTail = RuleFusion.fuse(
+            OcrResult(lastName = "郭", firstName = "明德业务拓展经理"),
+            OcrResult(lastName = "郭", firstName = "明德")
+        )
+        assertEquals("郭", fusedTitleTail.lastName)
+        assertEquals("明德", fusedTitleTail.firstName)
+
+        // 不动：尾巴不以指定词结尾、相同、规则为空
+        assertEquals("山本昌也", preferRuleNameOverAi("山本昌也", "山本"))
+        assertEquals("室井雄一郎", preferRuleNameOverAi("室井雄一郎", "室井"))
+        assertEquals("邹伟", preferRuleNameOverAi("邹伟", "邹伟"))
+        assertEquals("邹伟科长", preferRuleNameOverAi("邹伟科长", ""))
+    }
+
+    @Test
     fun company_preferRuleCompanyOverLatinAi_cases() {
         assertEquals(
             "フィブイントラロジスティクス株式会社",
