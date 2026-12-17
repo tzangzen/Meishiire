@@ -26,9 +26,10 @@ The version is set by `VERSION_CODE` in `version.properties` at the root; `versi
 
 ## Releases
 
-- Every push to `main` triggers the debug build in GitHub Actions (`.github/workflows/android-build.yml`); this needs no secrets.
-- A manual run of that workflow with the release option builds a signed release APK and AAB; it needs three repository secrets: `TZANGZEN_MEISHIIRE_KEYSTORE_BASE64`, `TZANGZEN_MEISHIIRE_KEYSTORE_PASSWORD` and `TZANGZEN_MEISHIIRE_KEY_PASSWORD`.
-- Pushing a version tag (`v*`) triggers `.github/workflows/release-apk.yml`, which creates a GitHub release.
+- Pushing to `main` does not trigger any build. The workflow (`.github/workflows/android-build.yml`) only runs when started by hand, and it builds a debug APK; this needs no secrets.
+- A manual run of that workflow with the release option also builds a signed release APK and AAB; it needs three repository secrets: `TZANGZEN_MEISHIIRE_KEYSTORE_BASE64`, `TZANGZEN_MEISHIIRE_KEYSTORE_PASSWORD` and `TZANGZEN_MEISHIIRE_KEY_PASSWORD`. The files are kept as workflow artifacts for a few days only.
+- Pushing a version tag (`v*`) triggers `.github/workflows/release-apk.yml`, which only builds and checks the version; it does not attach any APK to a GitHub release.
+- This repository does not offer APK downloads.
 - Official releases are distributed through Google Play.
 
 ## Roadmap
