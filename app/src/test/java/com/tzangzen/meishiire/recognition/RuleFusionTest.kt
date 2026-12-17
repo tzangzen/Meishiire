@@ -3008,4 +3008,88 @@ class RuleFusionTest {
             RuleFusion.fixFusedWebsite("www.shikino.co.jp", "www.shikino.co.jp", "")
         )
     }
+
+    @Test
+    fun title_preferAiTitleWithRoleTail_cases() {
+        // 返回 AI：融合职位是 AI 职位前缀，且 AI 多出的尾为纯职务词
+        assertEquals(
+            "部長大阪技術センター長",
+            RuleFusion.fuse(
+                OcrResult(title = "部長大阪技術センター長"),
+                OcrResult(title = "部長")
+            ).title
+        )
+        assertEquals(
+            "社長総経理",
+            RuleFusion.fuse(
+                OcrResult(title = "社長総経理"),
+                OcrResult(title = "社長")
+            ).title
+        )
+        assertEquals(
+            "VicePresident,Sales",
+            RuleFusion.fuse(
+                OcrResult(title = "VicePresident,Sales"),
+                OcrResult(title = "VicePresident")
+            ).title
+        )
+        assertEquals(
+            "代表取締役CEO",
+            RuleFusion.fuse(
+                OcrResult(title = "代表取締役CEO"),
+                OcrResult(title = "代表取締役")
+            ).title
+        )
+        assertEquals(
+            "總監首席營運官",
+            RuleFusion.fuse(
+                OcrResult(title = "總監首席營運官"),
+                OcrResult(title = "總監")
+            ).title
+        )
+
+        // 不动：非纯职务词尾、资格/学位尾、F=A、A 为空、F 为空
+        assertEquals(
+            "CEO",
+            RuleFusion.fuse(
+                OcrResult(title = "CEOChiefoftheGuild"),
+                OcrResult(title = "CEO")
+            ).title
+        )
+        assertEquals(
+            "部長",
+            RuleFusion.fuse(
+                OcrResult(title = "部長技術士(建設部門)"),
+                OcrResult(title = "部長")
+            ).title
+        )
+        assertEquals(
+            "President",
+            RuleFusion.fuse(
+                OcrResult(title = "PresidentPh.D."),
+                OcrResult(title = "President")
+            ).title
+        )
+        assertEquals(
+            "部長",
+            RuleFusion.fuse(
+                OcrResult(title = "部長"),
+                OcrResult(title = "部長")
+            ).title
+        )
+        assertEquals(
+            "部長",
+            RuleFusion.fuse(
+                OcrResult(title = ""),
+                OcrResult(title = "部長")
+            ).title
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(title = ""),
+                OcrResult(title = "")
+            ).title
+        )
+    }
 }

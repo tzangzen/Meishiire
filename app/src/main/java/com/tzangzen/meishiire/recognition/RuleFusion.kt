@@ -95,6 +95,9 @@ object RuleFusion {
     private val TITLE_DEGREE_REGEX = Regex(
         """(?<=[A-Za-z一-龥])\s*Ph\.?D\.?$|^Ph\.?D\.?\s*(?=[A-Z])|(?<=[一-龥]{2})(?<!学)\s*博士$"""
     )
+    private val TITLE_ROLE_TAIL_REGEX = Regex(
+        """(?:[,，、]?(?:Sales|Marketing|Manager|Director|Officer|CEO|COO|CFO|CTO|CIO|首席[\u4e00-\u9fff]{2,4}官|[\u4e00-\u9fff]{1,6}(?:部長|課長|室長|所長|センター長|総経理|経理|主任|総監|总监|总经理)))+"""
+    )
     private val KATAKANA_DEPT_TITLE_REGEX =
         Regex("""([ァ-ヶー]{6,})(マネージャー|ディレクター)""")
     private val KANA_VOICING_FIX = listOf(
@@ -188,7 +191,8 @@ object RuleFusion {
             listOf(local.title, rules.title, fusedTitle)
         )
         val (splitDept, rawFinalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
-        val finalTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
+        val strippedTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
+        val finalTitle = preferAiTitleWithRoleTail(strippedTitle, local.title)
         val finalCompany = preferRuleCompanyCorpSuffix(
             dropSiteTailFromCompany(
                 dropCompanyTailAfterRule(
@@ -554,6 +558,14 @@ object RuleFusion {
         if (r.length > l.length && l !in r && isSubsequence(l, r)) return true
         if (!JP_CHAR_REGEX.containsMatchIn(l) && JP_CHAR_REGEX.containsMatchIn(r)) return true
         return TITLE_QUAL_REGEX.containsMatchIn(l) && !TITLE_QUAL_REGEX.containsMatchIn(r)
+    }
+
+    private fun preferAiTitleWithRoleTail(fusedTitle: String, aiTitle: String): String {
+        val f = fusedTitle.filterNot { it.isWhitespace() }
+        val a = aiTitle.filterNot { it.isWhitespace() }
+        if (f.length < 2 || a.length - f.length < 2 || !a.startsWith(f)) return fusedTitle
+        val tail = a.substring(f.length)
+        return if (TITLE_ROLE_TAIL_REGEX.matches(tail)) aiTitle else fusedTitle
     }
 
     private fun isSubsequence(sub: String, full: String): Boolean {
