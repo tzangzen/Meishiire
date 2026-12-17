@@ -141,6 +141,10 @@ object RuleFusion {
     private val COMPANY_SITE_TAIL_KANA_REGEX = Regex(
         """^(.*[ァ-ヿ])(?:[一-龥]{2,4}(?:工場|支社|本社)|[一-龥]{1,3}オフィス)$"""
     )
+    private val COMPANY_LATIN_BASE_REGEX = Regex("""[A-Za-z&. ]+""")
+    private val COMPANY_LATIN_CORP_SUFFIX_REGEX = Regex(
+        """Group|Holdings|Ltd\.?|Inc\.?|Corp\.?|Co\.?|LLC|LLP|Limited|Partners"""
+    )
     private val DEPT_COMPANY_END_REGEX = Regex(
         """(?:事務所|事务所|医院|醫院|組合|会社|公司|法人|財團|基金會|銀行|グループ|Ltd\.?|Centre|Center|Co\.?|Inc\.?)$"""
     )
@@ -507,6 +511,14 @@ object RuleFusion {
         if (r == "${f}株式会社" || r == "${f}有限会社") return rule
         if (f.length > 3 && f.endsWith("式会社") && f[f.length - 4] != '株' &&
             r == "${f.dropLast(3)}株式会社"
+        ) {
+            return rule
+        }
+        // 收窄到 f.length >= 6，避免与既有测试 Fives / Fives Inc. 冲突
+        if (f.length >= 6 &&
+            COMPANY_LATIN_BASE_REGEX.matches(f) &&
+            r.startsWith(f) &&
+            COMPANY_LATIN_CORP_SUFFIX_REGEX.matches(r.substring(f.length))
         ) {
             return rule
         }

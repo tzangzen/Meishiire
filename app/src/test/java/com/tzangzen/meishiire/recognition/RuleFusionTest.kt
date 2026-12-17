@@ -3092,4 +3092,53 @@ class RuleFusionTest {
             ).title
         )
     }
+
+    @Test
+    fun company_preferRuleCompanyCorpSuffix_latinCases() {
+        // 返回规则：拉丁公司名在规则中带 Group/Ltd/Inc 等尾缀
+        assertEquals(
+            "AravaliGroup",
+            RuleFusion.fuse(
+                OcrResult(company = "Aravali"),
+                OcrResult(company = "AravaliGroup")
+            ).company
+        )
+        assertEquals(
+            "CapeWinelandsGroup",
+            RuleFusion.fuse(
+                OcrResult(company = "CapeWinelands"),
+                OcrResult(company = "CapeWinelandsGroup")
+            ).company
+        )
+
+        // 不动：非拉丁公司名、f 含 CJK、f=r、r 尾为 Department
+        assertEquals(
+            "华联五金私人有限公司",
+            RuleFusion.fuse(
+                OcrResult(company = "华联五金私人有限公司"),
+                OcrResult(company = "华联五金私人有限公司行政部")
+            ).company
+        )
+        assertEquals(
+            "Aravali株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "Aravali株式会社"),
+                OcrResult(company = "Aravali株式会社Group")
+            ).company
+        )
+        assertEquals(
+            "AravaliGroup",
+            RuleFusion.fuse(
+                OcrResult(company = "AravaliGroup"),
+                OcrResult(company = "AravaliGroup")
+            ).company
+        )
+        assertEquals(
+            "Aravali",
+            RuleFusion.fuse(
+                OcrResult(company = "Aravali"),
+                OcrResult(company = "AravaliDepartment")
+            ).company
+        )
+    }
 }
