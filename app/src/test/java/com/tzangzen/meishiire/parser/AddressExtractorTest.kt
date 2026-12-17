@@ -59,4 +59,32 @@ class AddressExtractorTest {
         assertEquals("", AddressExtractor.cleanTail(""))
         assertEquals("..", AddressExtractor.cleanTail(".."))
     }
+
+    @Test
+    fun testFixPostalGlyphs() {
+        assertEquals(
+            "5500002大阪府大阪市西区江戸堀2-1-1",
+            AddressExtractor.extract(makeContext("5S0.0002大阪府大阪市西区江戸堀2-1-1"))
+        )
+        assertEquals(
+            "1006114東京都千代田区永田町2-11-1",
+            AddressExtractor.extract(makeContext("住所: I00-6||4東京都千代田区永田町2-11-1"))
+        )
+        assertEquals(
+            "100-0014東京都千代田区永田町2-11-1",
+            AddressExtractor.extract(makeContext("100-0014東京都千代田区永田町2-11-1"))
+        )
+        assertEquals(
+            "〒100-0014東京都",
+            AddressExtractor.extract(makeContext("〒100-0014東京都"))
+        )
+        assertEquals(
+            "東京都千代田区",
+            AddressExtractor.extract(makeContext("東京都千代田区"))
+        )
+        assertEquals(
+            "1234東京",
+            AddressExtractor.extract(makeContext("住所: 1234東京"))
+        )
+    }
 }

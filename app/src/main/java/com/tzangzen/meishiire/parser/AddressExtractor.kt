@@ -199,6 +199,31 @@ object AddressExtractor {
             .replace(PARENS_REGEX, "")
             .replace(MULTI_SPACE_REGEX, " ")
             .trim()
+            .let(::fixPostalGlyphs)
+    }
+
+    private val POSTAL_GLYPH_PREFIX_REGEX = Regex("""^〒?\s*([0-9OISlBZo|.\-]{6,12})(?=[\u4E00-\u9FFF])""")
+
+    private fun fixPostalGlyphs(s: String): String {
+        val m = POSTAL_GLYPH_PREFIX_REGEX.find(s) ?: return s
+        val prefix = m.groupValues[1]
+        if (prefix.all { it in '0'..'9' || it == '-' }) return s
+        val head = m.value.length - prefix.length
+        val digits = buildString(prefix.length) {
+            for (c in prefix) {
+                when (c) {
+                    in '0'..'9' -> append(c)
+                    'I', 'l', '|' -> append('1')
+                    'O', 'o' -> append('0')
+                    'S' -> append('5')
+                    'B' -> append('8')
+                    'Z' -> append('2')
+                    '.', '-' -> {}
+                }
+            }
+        }
+        if (digits.length != 7) return s
+        return s.substring(0, head).trim() + digits + s.substring(m.value.length)
     }
 
     fun isAddressStartLine(line: String): Boolean {
