@@ -127,6 +127,8 @@ object RuleFusion {
         """^(?:info|office|hr|sales|soumu|inquiry|enquiry|webmaster|support|contact|admin|mail|service|eigyo|jinji|keiri|somu|general|marketing|careers?|recruit|press|customer|cs|ir|reception|hello|email)$""",
         RegexOption.IGNORE_CASE
     )
+    private val LEADING_L_WWW_REGEX = Regex("""^ll?(?=www\.)""", RegexOption.IGNORE_CASE)
+    private val WWW_W_REGEX = Regex("""www\.w\.""", RegexOption.IGNORE_CASE)
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
@@ -191,6 +193,10 @@ object RuleFusion {
         } else {
             addrNoJpPref
         }
+        val finalEmail = preferRuleEmailOverGenericAi(
+            fillIfBlank(local.email, rules.email),
+            rules.email
+        )
         return local.copy(
             lastName = if (useRulesName) rules.lastName else local.lastName,
             firstName = if (useRulesName) rules.firstName else local.firstName,
@@ -202,11 +208,12 @@ object RuleFusion {
             phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
             // 离线 tune 修4／伤0、val 修1／伤0
             phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
-            email = preferRuleEmailOverGenericAi(
-                fillIfBlank(local.email, rules.email),
-                rules.email
+            email = finalEmail,
+            website = fixFusedWebsite(
+                fillIfBlank(local.website, rules.website),
+                rules.website,
+                finalEmail.ifBlank { rules.email }
             ),
-            website = fillIfBlank(local.website, rules.website),
             company = finalCompany,
             // 离线 tune 修53／伤3、val 修12／伤1
             title = finalTitle,
@@ -289,6 +296,33 @@ object RuleFusion {
         }
         return fusedEmail
     }
+
+    internal fun fixFusedWebsite(fusedWeb: String, ruleWeb: String, email: String): String {
+        if (fusedWeb.isNotBlank() && ruleWeb.isNotBlank()) {
+            val fHost = websiteHost(fusedWeb)
+            val rHost = websiteHost(ruleWeb)
+            val atIdx = email.indexOf('@')
+            if (atIdx >= 0 && fHost != rHost && rHost.isNotEmpty()) {
+                val emailDomain = email.substring(atIdx + 1).trim().lowercase()
+                if (rHost == emailDomain &&
+                    fHost.replace(".", "").replace("-", "") != rHost.replace(".", "").replace("-", "") &&
+                    !fHost.endsWith(".$rHost")
+                ) {
+                    return ruleWeb
+                }
+            }
+        }
+        val noLeadingL = LEADING_L_WWW_REGEX.replaceFirst(fusedWeb, "")
+        return WWW_W_REGEX.replace(noLeadingL, "www.")
+    }
+
+    private fun websiteHost(url: String): String =
+        url.trim()
+            .lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+            .substringBefore('/')
 
     private fun preferRuleNameOverAi(fusedName: String, ruleName: String): String {
         val f = fusedName.filterNot { it.isWhitespace() }

@@ -2391,4 +2391,83 @@ class RuleFusionTest {
             ).email
         )
     }
+
+    @Test
+    fun website_fixFusedWebsite_cases() {
+        // 取规则：fused 与 rule 域名不同且 rule 域名与邮箱域名一致
+        assertEquals(
+            "www.denso-ten.com/jp",
+            RuleFusion.fixFusedWebsite(
+                "www.dens0-ten.com/jp",
+                "www.denso-ten.com/jp",
+                "a@denso-ten.com"
+            )
+        )
+        assertEquals(
+            "www.denso.co.jp",
+            RuleFusion.fixFusedWebsite(
+                "www.dens0.co.jp",
+                "www.denso.co.jp",
+                "x@denso.co.jp"
+            )
+        )
+        assertEquals(
+            "www.denso-ten.com/jp",
+            RuleFusion.fuse(
+                OcrResult(email = "", website = "www.dens0-ten.com/jp"),
+                OcrResult(email = "a@denso-ten.com", website = "www.denso-ten.com/jp")
+            ).website
+        )
+
+        // 不动：子域名保护、仅差连字符/点号、rule 域名与邮箱域名不同、email 为空
+        assertEquals(
+            "jp.idec.com",
+            RuleFusion.fixFusedWebsite("jp.idec.com", "idec.com", "a@idec.com")
+        )
+        assertEquals(
+            "www.sma-japan.com",
+            RuleFusion.fixFusedWebsite(
+                "www.sma-japan.com",
+                "www.smajapan.com",
+                "a@smajapan.com"
+            )
+        )
+        assertEquals(
+            "www.npbu.edu.tw",
+            RuleFusion.fixFusedWebsite("www.npbu.edu.tw", "www.npbu.edutw", "a@npbu.edutw")
+        )
+        assertEquals(
+            "www.dens0.co.jp",
+            RuleFusion.fixFusedWebsite("www.dens0.co.jp", "www.denso.co.jp", "x@other.co.jp")
+        )
+        assertEquals(
+            "www.dens0.co.jp",
+            RuleFusion.fixFusedWebsite("www.dens0.co.jp", "www.denso.co.jp", "")
+        )
+
+        // 去前导 l/ll（仅紧跟 www.）与 www.w. -> www.
+        assertEquals(
+            "www.deccanms.in",
+            RuleFusion.fixFusedWebsite("lwww.deccanms.in", "", "")
+        )
+        assertEquals(
+            "www.a.com",
+            RuleFusion.fixFusedWebsite("llwww.a.com", "", "")
+        )
+        assertEquals(
+            "www.nape-intl.com",
+            RuleFusion.fixFusedWebsite("www.w.nape-intl.com", "", "")
+        )
+        assertEquals(
+            "lwebsite.com",
+            RuleFusion.fixFusedWebsite("lwebsite.com", "", "")
+        )
+        assertEquals(
+            "www.deccanms.in",
+            RuleFusion.fuse(
+                OcrResult(website = "lwww.deccanms.in"),
+                OcrResult()
+            ).website
+        )
+    }
 }
