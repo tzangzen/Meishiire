@@ -1129,7 +1129,7 @@ class AddMeishiActivity : AppCompatActivity() {
             RecognitionPlanner.Method.LOCAL_DIRECT to LocalDirectAiRecognizer { generativeModel },
             RecognitionPlanner.Method.RULES to RulesRecognizer()
         )
-        val coordinator = RecognitionCoordinator(recognizers)
+        val coordinator = RecognitionCoordinator(recognizers) { MeishiDatabaseHelper(this).getAllMeishi() }
 
         val input = RecognitionInput(
             bitmap = cardBitmap,

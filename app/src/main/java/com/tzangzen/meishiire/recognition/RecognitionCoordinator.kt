@@ -1,8 +1,12 @@
 package com.tzangzen.meishiire.recognition
 
+import com.tzangzen.meishiire.Meishi
+import com.tzangzen.meishiire.parser.LibrarySnap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Collections
 
@@ -14,7 +18,8 @@ data class CoordinatorResult(
 
 class RecognitionCoordinator(
     private val recognizers: Map<RecognitionPlanner.Method, Recognizer>,
-    private val timeoutMsFor: (RecognitionPlanner.Method) -> Long = { defaultTimeoutMs(it) }
+    private val timeoutMsFor: (RecognitionPlanner.Method) -> Long = { defaultTimeoutMs(it) },
+    private val libraryProvider: (() -> List<Meishi>)? = null
 ) {
 
     suspend fun coordinate(
@@ -160,9 +165,18 @@ class RecognitionCoordinator(
             )
         }
 
+        val snappedSuccessful = if (libraryProvider != null && successful.isNotEmpty()) {
+            val lib = try {
+                withContext(Dispatchers.IO) { libraryProvider.invoke() }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+            if (lib.isEmpty()) successful else successful.map { it.copy(result = LibrarySnap.snap(it.result, lib)) }
+        } else {
+            successful
+        }
+
         CoordinatorResult(
             outcomes = activeOutcomes,
-            successfulOutcomes = successful,
+            successfulOutcomes = snappedSuccessful,
             notices = deduplicatedNotices.toList()
         )
     }
