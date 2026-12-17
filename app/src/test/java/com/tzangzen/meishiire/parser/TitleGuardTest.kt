@@ -126,4 +126,14 @@ class TitleGuardTest {
         assertEquals("部長", TitleGuard.stripQualTail("部長\nGeneral Manager\n技術士(建設部門)"))
         assertEquals("", TitleGuard.stripQualTail(""))
     }
+
+    @Test
+    fun stripQualTail_stripsAddedQualificationsAndTrailingKen() {
+        assertEquals("課長", TitleGuard.stripQualTail("課長労曲安全コンサルタント"))
+        assertEquals("現場代理人", TitleGuard.stripQualTail("現場代理人兼監期技術者"))
+        assertEquals("副所長(西工区)", TitleGuard.stripQualTail("副所長(西工区)監理技術者"))
+        assertEquals("部長", TitleGuard.stripQualTail("部長第三種電気主任技術者"))
+        assertEquals("技術部長兼課長", TitleGuard.stripQualTail("技術部長兼課長"))
+        assertEquals("監理技術者", TitleGuard.stripQualTail("監理技術者"))
+    }
 }

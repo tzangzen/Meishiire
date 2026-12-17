@@ -20,7 +20,7 @@ object TitleGuard {
         """(?:取締役|部長|次長|課長|所長|室長|店長|係長|班長|主任|主査|主幹|代表|社長|会長|理事|顧問|担当部長|担当課長|マネージャー?|マネジャー|リーダー?)$"""
     )
     private val QUAL_REGEX = Regex(
-        """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級建築士|二級建築士|一級土木|二級土木|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士"""
+        """監理技術者|監期技術者|労曲安全コンサルタント|第[一二三]種電気主任技術者|技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級建築士|二級建築士|一級土木|二級土木|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士"""
     )
     private val JAPANESE_CHAR_REGEX = Regex("[\u3040-\u30ff\u4e00-\u9fff]")
     private val MULTI_WORD_EN_REGEX = Regex(
@@ -31,7 +31,7 @@ object TitleGuard {
         if (title.isEmpty()) return ""
         val truncated = title.split('\n').map { line ->
             val m = QUAL_REGEX.find(line)
-            if (m != null && m.range.first >= 2) line.substring(0, m.range.first) else line
+            if (m != null && m.range.first >= 2) line.substring(0, m.range.first).trimEnd('兼') else line
         }
         val kept = truncated.filter { QUAL_REGEX.find(it)?.range?.first != 0 }
         val lines = if (kept.isNotEmpty()) kept else truncated
