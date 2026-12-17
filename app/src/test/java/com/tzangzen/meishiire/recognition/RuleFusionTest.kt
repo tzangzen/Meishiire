@@ -1928,4 +1928,122 @@ class RuleFusionTest {
             ).company
         )
     }
+
+    @Test
+    fun company_dropCompanyTailAfterRule_cases() {
+        assertEquals(
+            "NTN株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "NTN株式会社電動ジュール商品事業部"),
+                OcrResult(company = "NTN株式会社")
+            ).company
+        )
+        assertEquals(
+            "和歌山県",
+            RuleFusion.fuse(
+                OcrResult(company = "和歌山県農林水産部農業生産局"),
+                OcrResult(company = "和歌山県")
+            ).company
+        )
+        assertEquals(
+            "倉敷市",
+            RuleFusion.fuse(
+                OcrResult(company = "倉敷市環境リサイクル局"),
+                OcrResult(company = "倉敷市")
+            ).company
+        )
+        assertEquals(
+            "札幌市",
+            RuleFusion.fuse(
+                OcrResult(company = "札幌市建設局土木部道路設備課"),
+                OcrResult(company = "札幌市")
+            ).company
+        )
+        assertEquals(
+            "防衛省",
+            RuleFusion.fuse(
+                OcrResult(company = "防衛省航空幕僚監部"),
+                OcrResult(company = "防衛省")
+            ).company
+        )
+        assertEquals(
+            "社会医療法人愛仁会",
+            RuleFusion.fuse(
+                OcrResult(company = "社会医療法人愛仁会総合健康センター"),
+                OcrResult(company = "社会医療法人愛仁会")
+            ).company
+        )
+
+        // 不动场景
+        assertEquals(
+            "株式会社アルファシビルエンジニアリング",
+            RuleFusion.fuse(
+                OcrResult(company = "株式会社アルファシビルエンジニアリング"),
+                OcrResult(company = "株式会社")
+            ).company
+        )
+        assertEquals(
+            "大阪市立大学",
+            RuleFusion.fuse(
+                OcrResult(company = "大阪市立大学"),
+                OcrResult(company = "大阪市")
+            ).company
+        )
+        assertEquals(
+            "倉敷市役所",
+            RuleFusion.fuse(
+                OcrResult(company = "倉敷市役所"),
+                OcrResult(company = "倉敷市")
+            ).company
+        )
+        assertEquals(
+            "NTN株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "NTN株式会社"),
+                OcrResult(company = "NTN株式会社")
+            ).company
+        )
+        assertEquals(
+            "NTN株式会社X",
+            RuleFusion.fuse(
+                OcrResult(company = "NTN株式会社X"),
+                OcrResult(company = "NTN株式会社")
+            ).company
+        )
+        assertEquals(
+            "NTN株式会社事業部",
+            RuleFusion.fuse(
+                OcrResult(company = "NTN株式会社事業部"),
+                OcrResult(company = "")
+            ).company
+        )
+        assertEquals(
+            "防衛省庁舎管理部",
+            RuleFusion.fuse(
+                OcrResult(company = "防衛省庁舎管理部"),
+                OcrResult(company = "防衛省")
+            ).company
+        )
+        assertEquals(
+            "倉敷市議会事務局",
+            RuleFusion.fuse(
+                OcrResult(company = "倉敷市議会事務局"),
+                OcrResult(company = "倉敷市")
+            ).company
+        )
+        assertEquals(
+            "倉敷市民病院",
+            RuleFusion.fuse(
+                OcrResult(company = "倉敷市民病院"),
+                OcrResult(company = "倉敷市")
+            ).company
+        )
+        assertEquals(
+            "NTN株式会社あいうえおかきくけこさしすせそたちつてとな",
+            RuleFusion.fuse(
+                OcrResult(company = "NTN株式会社あいうえおかきくけこさしすせそたちつてとな"),
+                OcrResult(company = "NTN株式会社")
+            ).company
+        )
+    }
 }

@@ -96,6 +96,9 @@ object RuleFusion {
     private val NAME_TITLE_PREFIXES = listOf("課長", "部長", "係長", "所長", "室長", "社長", "主任")
     private val HIRAGANA_TAIL_REGEX = Regex("""^[ぁ-ん]{2,8}$""")
     private val JP_CORP_TYPES = listOf("株式会社", "有限会社", "合同会社")
+    private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
+    private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
+    private val COMPANY_CORP_HOJIN_REGEX = Regex("""法人.{1,6}$""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
@@ -159,8 +162,11 @@ object RuleFusion {
             phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
             email = fillIfBlank(local.email, rules.email),
             website = fillIfBlank(local.website, rules.website),
-            company = preferRuleCompanyOverLatinAi(
-                fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+            company = dropCompanyTailAfterRule(
+                preferRuleCompanyOverLatinAi(
+                    fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+                    rules.company
+                ),
                 rules.company
             ),
             // 离线 tune 修53／伤3、val 修12／伤1
@@ -250,6 +256,20 @@ object RuleFusion {
         if (!JP_CHAR_REGEX.containsMatchIn(r) && !JP_KANA_REGEX.containsMatchIn(r)) return fused
         if (JP_CORP_TYPES.none { it in r }) return fused
         return rule
+    }
+
+    private fun dropCompanyTailAfterRule(fused: String, rule: String): String {
+        val f = fused.filterNot { it.isWhitespace() }
+        val r = rule.filterNot { it.isWhitespace() }
+        if (f.isEmpty() || r.isEmpty() || f == r || !f.startsWith(r)) return fused
+        val tail = f.substring(r.length)
+        if (tail.length !in 2..20) return fused
+        if (COMPANY_TAIL_FORBIDDEN_PREFIXES.any { tail.startsWith(it) }) return fused
+        val validRuleShape = (r.endsWith("株式会社") && r.length > "株式会社".length) ||
+            (r.endsWith('県') && r.length >= 3) ||
+            COMPANY_MUNI_TAIL_REGEX.containsMatchIn(r) ||
+            COMPANY_CORP_HOJIN_REGEX.containsMatchIn(r)
+        return if (validRuleShape) rule else fused
     }
 
     private fun isKanjiName(s: String): Boolean =
