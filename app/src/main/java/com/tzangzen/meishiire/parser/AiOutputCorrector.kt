@@ -68,6 +68,7 @@ object AiOutputCorrector {
         var address = AddressCorrector.cleanText(rawCard.address)
         address = AddressCorrector.chomeToHyphen(address)
         address = PrefectureCompleter.complete(address, ocrText)
+        address = ZipAddressCorrector.correct(address, ocrText)
         var nameConfidence = rawCard.nameConfidence
 
         val g = NameGuard.guardName(lastName, firstName, ocrText)
