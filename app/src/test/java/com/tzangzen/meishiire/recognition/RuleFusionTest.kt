@@ -1764,4 +1764,78 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    private fun preferRuleNameOverAi(fusedName: String, ruleName: String): String {
+        val method = RuleFusion::class.java.getDeclaredMethod(
+            "preferRuleNameOverAi",
+            String::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(RuleFusion, fusedName, ruleName) as String
+    }
+
+    @Test
+    fun name_preferRuleNameOverAi_cases() {
+        // 漏字
+        assertEquals("藤堂敏幸", preferRuleNameOverAi("藤敏幸", "藤堂敏幸"))
+        assertEquals("松井貴志", preferRuleNameOverAi("松井", "松井貴志"))
+        assertEquals("北川尚作", preferRuleNameOverAi("川尚作", "北川尚作"))
+        assertEquals("藤堂 敏幸", preferRuleNameOverAi("藤 敏幸", "藤堂 敏幸"))
+
+        // 漏字守卫不动
+        assertEquals("浦山和也", preferRuleNameOverAi("浦山和也", "浦山和和也"))
+        assertEquals("坂東伸浩", preferRuleNameOverAi("坂東伸浩", "坂東伸浩告"))
+        assertEquals("岩口大樹", preferRuleNameOverAi("岩口大樹", "課長岩口大樹"))
+        assertEquals("山田", preferRuleNameOverAi("山田", "山田"))
+        assertEquals("Yamada", preferRuleNameOverAi("Yamada", "YamadaTaro"))
+        assertEquals("山田", preferRuleNameOverAi("山田", "山田A"))
+
+        // 颠倒（2-6 字）
+        assertEquals("清家利通", preferRuleNameOverAi("利通清家", "清家利通"))
+        assertEquals("韓帥", preferRuleNameOverAi("帥韓", "韓帥"))
+
+        // 读音尾
+        assertEquals("岩村昌則", preferRuleNameOverAi("岩村昌則のり", "岩村昌則"))
+        assertEquals("乾裕いぬい", preferRuleNameOverAi("乾裕いぬい", "乾裕"))
+        assertEquals("山本はるか", preferRuleNameOverAi("山本はるか", "山本"))
+    }
+
+    @Test
+    fun name_preferRuleNameOverAi_inFuse() {
+        val dropped = RuleFusion.fuse(
+            OcrResult(lastName = "藤", firstName = "敏幸"),
+            OcrResult(lastName = "藤堂", firstName = "敏幸")
+        )
+        assertEquals("藤堂", dropped.lastName)
+        assertEquals("敏幸", dropped.firstName)
+
+        val swapped = RuleFusion.fuse(
+            OcrResult(lastName = "利通", firstName = "清家"),
+            OcrResult(lastName = "清家", firstName = "利通")
+        )
+        assertEquals("清家", swapped.lastName)
+        assertEquals("利通", swapped.firstName)
+
+        val swappedTwo = RuleFusion.fuse(
+            OcrResult(lastName = "帥", firstName = "韓"),
+            OcrResult(lastName = "韓", firstName = "帥")
+        )
+        assertEquals("韓", swappedTwo.lastName)
+        assertEquals("帥", swappedTwo.firstName)
+
+        val kanaTail = RuleFusion.fuse(
+            OcrResult(lastName = "岩村", firstName = "昌則のり"),
+            OcrResult(lastName = "岩村", firstName = "昌則")
+        )
+        assertEquals("岩村", kanaTail.lastName)
+        assertEquals("昌則", kanaTail.firstName)
+
+        val shortKanaTailKept = RuleFusion.fuse(
+            OcrResult(lastName = "乾", firstName = "裕いぬい"),
+            OcrResult(lastName = "乾", firstName = "裕")
+        )
+        assertEquals("乾", shortKanaTailKept.lastName)
+        assertEquals("裕いぬい", shortKanaTailKept.firstName)
+    }
 }

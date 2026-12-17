@@ -92,11 +92,22 @@ object RuleFusion {
         Regex("バーキング") to "パーキング",
         Regex("ブロムナード") to "プロムナード"
     )
+    private val NAME_EXTRA_FORBIDDEN_CHARS = "長課部係様殿氏告"
+    private val NAME_TITLE_PREFIXES = listOf("課長", "部長", "係長", "所長", "室長", "社長", "主任")
+    private val HIRAGANA_TAIL_REGEX = Regex("""^[ぁ-ん]{2,8}$""")
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
         val fillName = n(local.lastName).isEmpty() && n(local.firstName).isEmpty() &&
             (n(rules.lastName).isNotEmpty() || n(rules.firstName).isNotEmpty())
+        val baseLastName = if (fillName) rules.lastName else local.lastName
+        val baseFirstName = if (fillName) rules.firstName else local.firstName
+        val fusedName = listOf(baseLastName, baseFirstName).filter { it.isNotEmpty() }.joinToString(" ")
+        val ruleName = listOf(rules.lastName, rules.firstName).filter { it.isNotEmpty() }.joinToString(" ")
+        val useRulesName = fillName || (
+            fusedName.filterNot { it.isWhitespace() } != ruleName.filterNot { it.isWhitespace() } &&
+                preferRuleNameOverAi(fusedName, ruleName) == ruleName
+            )
         val fusedTitle = voicingFix(
             local.title,
             rules.title,
@@ -135,8 +146,8 @@ object RuleFusion {
             addrNoJpPref
         }
         return local.copy(
-            lastName = if (fillName) rules.lastName else local.lastName,
-            firstName = if (fillName) rules.firstName else local.firstName,
+            lastName = if (useRulesName) rules.lastName else local.lastName,
+            firstName = if (useRulesName) rules.firstName else local.firstName,
             lastNameKana = if (fillName) rules.lastNameKana else local.lastNameKana,
             firstNameKana = if (fillName) rules.firstNameKana else local.firstNameKana,
             // 离线 tune 修27／伤0、val 修5／伤0
@@ -210,6 +221,43 @@ object RuleFusion {
 
     private fun fillIfBlank(localVal: String, rulesVal: String): String =
         if (n(localVal).isEmpty() && n(rulesVal).isNotEmpty()) rulesVal else localVal
+
+    private fun preferRuleNameOverAi(fusedName: String, ruleName: String): String {
+        val f = fusedName.filterNot { it.isWhitespace() }
+        val r = ruleName.filterNot { it.isWhitespace() }
+        if (f.isEmpty() || r.isEmpty() || f == r) return fusedName
+        if (isDroppedCharRuleName(f, r)) return ruleName
+        if (r.length in 2..6 && f.length == r.length && isKanjiName(r) && isKanjiName(f) && isAnagram(f, r)) {
+            return ruleName
+        }
+        if (f.startsWith(r) && isKanjiName(r) && r.length >= 4 && HIRAGANA_TAIL_REGEX.matches(f.substring(r.length))) {
+            return ruleName
+        }
+        return fusedName
+    }
+
+    private fun isKanjiName(s: String): Boolean =
+        s.isNotEmpty() && s.all { it in '一'..'龥' || it == '々' }
+
+    private fun isDroppedCharRuleName(f: String, r: String): Boolean {
+        if (r.length !in 3..6 || f.length !in 2..5) return false
+        val diff = r.length - f.length
+        if (diff !in 1..2) return false
+        if (!isKanjiName(r) || !isKanjiName(f)) return false
+        // 既有测试与尾缀防误杀：AI 已有 4+ 字全名且仅多出 2 字尾缀时不回落
+        if (diff == 2 && f.length >= 4 && r.startsWith(f)) return false
+        if (NAME_TITLE_PREFIXES.any { r.startsWith(it) }) return false
+        if ((0 until r.length - 1).any { r[it] == r[it + 1] && r[it] != '々' }) return false
+        var fi = 0
+        for (rc in r) {
+            if (fi < f.length && rc == f[fi]) {
+                fi++
+            } else if (rc in NAME_EXTRA_FORBIDDEN_CHARS) {
+                return false
+            }
+        }
+        return fi == f.length
+    }
 
     private fun fuseTitle(localTitle: String, rulesTitle: String): String {
         val a = n(localTitle)
