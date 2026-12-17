@@ -973,6 +973,76 @@ class RuleFusionTest {
     }
 
     @Test
+    fun department_dropDeptTitleTail_slashAndCnTitleCases() {
+        // 用规则：规则部门 ≥3 字且尾巴以 / 开头或含指定职务词
+        assertEquals(
+            "西北大区售后服务部",
+            RuleFusion.fuse(
+                OcrResult(department = "西北大区售后服务部产品经理"),
+                OcrResult(department = "西北大区售后服务部")
+            ).department
+        )
+        assertEquals(
+            "設計部CreativeTeam",
+            RuleFusion.fuse(
+                OcrResult(department = "設計部CreativeTeam/合夥人"),
+                OcrResult(department = "設計部CreativeTeam")
+            ).department
+        )
+        assertEquals(
+            "行政部",
+            RuleFusion.fuse(
+                OcrResult(department = "行政部创办人董事经理注册建筑师"),
+                OcrResult(department = "行政部")
+            ).department
+        )
+        assertEquals(
+            "董事会办公室",
+            RuleFusion.fuse(
+                OcrResult(department = "董事会办公室/处长"),
+                OcrResult(department = "董事会办公室")
+            ).department
+        )
+
+        // 不动：相同、规则为空、不以规则开头、尾巴无职务词、规则部门 <3 字
+        assertEquals(
+            "西北大区售后服务部",
+            RuleFusion.fuse(
+                OcrResult(department = "西北大区售后服务部"),
+                OcrResult(department = "西北大区售后服务部")
+            ).department
+        )
+        assertEquals(
+            "西北大区售后服务部产品经理",
+            RuleFusion.fuse(
+                OcrResult(department = "西北大区售后服务部产品经理"),
+                OcrResult(department = "")
+            ).department
+        )
+        assertEquals(
+            "华东大区售后服务部产品经理",
+            RuleFusion.fuse(
+                OcrResult(department = "华东大区售后服务部产品经理"),
+                OcrResult(department = "西北大区售后服务部")
+            ).department
+        )
+        assertEquals(
+            "営業部第一課",
+            RuleFusion.fuse(
+                OcrResult(department = "営業部第一課"),
+                OcrResult(department = "営業部")
+            ).department
+        )
+        assertEquals(
+            "IT/マネージャー",
+            RuleFusion.fuse(
+                OcrResult(department = "IT/マネージャー"),
+                OcrResult(department = "IT")
+            ).department
+        )
+    }
+
+    @Test
     fun department_stripOwnTitleFromDept_cases() {
         assertEquals(
             "人材紹介事業部関西統括部関西RA部関西EMCグループ",

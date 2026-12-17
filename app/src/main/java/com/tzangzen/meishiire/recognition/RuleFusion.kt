@@ -33,6 +33,9 @@ object RuleFusion {
         """(?s)^(.+?(?:部|課|室|局|所|センター|グループ|チーム|本部))\s*(?:副?[部課室]長|グループ長|センター長|チーム長|係長|課長代理|リーダ|副本部長?|副部長)"""
     )
     private val DEPT_TITLE_TAIL_REGEX = Regex("長|兼|主幹")
+    private val DEPT_TITLE_TAIL_EXT_REGEX = Regex(
+        "経理|经理|經理|合夥人|合伙人|創辦人|创办人|董事|工程师|工程師|建筑师|建築師|处长|處長|部長|科長|課長|主任|总监|總監|顧問|顾问|マネージャー|ディレクター|担当"
+    )
     private val DEPT_TAIL_UNIT_REGEX =
         Regex("""[^長主担]*(?:部|課|室|グループ|Gr|G|チーム|センター)""")
     private val DEPT_TAIL_PAREN_REGEX = Regex("""[(（][^()（）]+[)）]""")
@@ -503,8 +506,10 @@ object RuleFusion {
     private fun dropDeptTitleTail(result: String, rulesDept: String): String {
         val a = rulesDept.filterNot { it.isWhitespace() }
         val b = result.filterNot { it.isWhitespace() }
-        if (a.isNotEmpty() && b.startsWith(a) && b.length > a.length &&
-            DEPT_TITLE_TAIL_REGEX.containsMatchIn(b.substring(a.length))
+        if (a.isEmpty() || !b.startsWith(a) || b.length <= a.length) return result
+        val tail = b.substring(a.length)
+        if (DEPT_TITLE_TAIL_REGEX.containsMatchIn(tail) ||
+            (a.length >= 3 && (tail.startsWith('/') || DEPT_TITLE_TAIL_EXT_REGEX.containsMatchIn(tail)))
         ) {
             return tidyDept(rulesDept.trim())
         }
