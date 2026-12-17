@@ -72,6 +72,9 @@ object RuleFusion {
     private val ADDR_CHOME_BAR_REGEX = Regex("""ー(?=丁目)""")
     private val ADDR_CHOME_AFTER_NUM_REGEX = Regex("""(?<=[\d二三四五六七八九十])丁日""")
     private val ADDR_CHOME_BEFORE_DIGIT_REGEX = Regex("""丁日(?=\d)""")
+    private val ADDR_T_CHOME_REGEX = Regex("""(?<=\d)T目""")
+    private val ADDR_TSUKAGUCHI_REGEX = Regex("""塚(?:二|「1|「)本町""")
+    private val ADDR_MOMOZONO_REGEX = Regex("""(?<=市)桃画""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -147,15 +150,17 @@ object RuleFusion {
             // 离线 tune 修54／伤4、val 修20／伤0
             department = finalDept,
             // 离线 tune／val 修9／伤0
-            address = fixAddrChomeConfusion(
-                fixAddrKatakanaConfusion(
-                    stripAddrTrailJunk(
-                        extendAddrByRuleInsideTail(
-                            preferRuleAddrWhenAiGarbage(
-                                fixKanaVoicing(addrNoCnZip),
+            address = fixAddrPlaceNameConfusion(
+                fixAddrChomeConfusion(
+                    fixAddrKatakanaConfusion(
+                        stripAddrTrailJunk(
+                            extendAddrByRuleInsideTail(
+                                preferRuleAddrWhenAiGarbage(
+                                    fixKanaVoicing(addrNoCnZip),
+                                    rules.address
+                                ),
                                 rules.address
-                            ),
-                            rules.address
+                            )
                         )
                     )
                 )
@@ -478,5 +483,18 @@ object RuleFusion {
         var out = ADDR_CHOME_BAR_REGEX.replace(a, "1")
         out = ADDR_CHOME_AFTER_NUM_REGEX.replace(out, "丁目")
         return ADDR_CHOME_BEFORE_DIGIT_REGEX.replace(out, "丁目")
+    }
+
+    private fun fixAddrPlaceNameConfusion(a: String): String {
+        if (!JP_CHAR_REGEX.containsMatchIn(a)) return a
+        var out = ADDR_T_CHOME_REGEX.replace(a, "丁目")
+        out = out.replace("兵車区", "兵庫区")
+        out = ADDR_TSUKAGUCHI_REGEX.replace(out, "塚口本町")
+        out = ADDR_MOMOZONO_REGEX.replace(out, "桃園")
+        return out
+            .replace("明有市", "明石市")
+            .replace("浦生郡", "蒲生郡")
+            .replace("機原市", "橿原市")
+            .replace("鳥丸通", "烏丸通")
     }
 }
