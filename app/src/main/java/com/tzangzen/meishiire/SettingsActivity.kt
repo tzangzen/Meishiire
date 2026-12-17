@@ -697,7 +697,7 @@ class SettingsActivity : AppCompatActivity() {
             } catch (e: VersionIncompatibleException) {
                 clearPendingBackupPassword()
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setTitle(getString(R.string.restore_failed_title))
                     .setMessage(getString(
                         R.string.restore_version_too_new,
                         e.dbVersion,
@@ -837,7 +837,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 if (result.isAborted) {
                     AlertDialog.Builder(this@SettingsActivity)
-                        .setTitle(getString(R.string.dialog_duplicate_title))
+                        .setTitle(getString(R.string.restore_dialog_title))
                         .setMessage(getString(R.string.restore_aborted_message))
                         .setPositiveButton(android.R.string.ok, null)
                         .show()
@@ -867,7 +867,7 @@ class SettingsActivity : AppCompatActivity() {
             } catch (e: RestoreRollbackFailedException) {
                 progressDialog.dismiss()
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setTitle(getString(R.string.restore_failed_title))
                     .setMessage(
                         getString(
                             R.string.restore_failed_rollback_failed,
@@ -881,7 +881,7 @@ class SettingsActivity : AppCompatActivity() {
                 progressDialog.dismiss()
                 val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")
                 AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setTitle(getString(R.string.restore_failed_title))
                     .setMessage(errNotice)
                     .setPositiveButton(android.R.string.ok, null)
                     .show()

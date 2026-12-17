@@ -212,6 +212,7 @@
     <string name="restore_failed_rollback">復元中にエラーが発生したため、変更を破棄して元の状態に安全にロールバックしました。既存データは保持されています。
 エラー内容: %1$s</string>
     <string name="restore_failed_rollback_failed">復元に失敗し、自動ロールバックも成功しませんでした。一部の名刺が失われている可能性があります。アプリのデータ消去やアンインストールは行わないでください。以前のデータの安全コピーは次の場所に保存されています: %1$s。最新のバックアップから復元するか、開発者までご連絡ください。\n詳細: %2$s</string>
+    <string name="restore_failed_title">復元に失敗しました</string>
 <string name="label_tags">タグ</string>
     <string name="hint_tags">タグを追加（Enterで確定）</string>
     <string name="filter_all">すべて</string>

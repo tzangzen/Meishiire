@@ -212,6 +212,7 @@
     <string name="restore_failed_rollback">恢复过程出现异常，已安全回滚事务并还原原状。您的既有数据未受影响。
 错误详情: %1$s</string>
     <string name="restore_failed_rollback_failed">还原失败，且自动回滚也未成功。部分名片可能已丢失。请勿清除应用数据或卸载应用。您先前数据的安全副本已保留在：%1$s。请还原您最新的备份，或联系开发者。\n详情：%2$s</string>
+    <string name="restore_failed_title">还原失败</string>
     <string name="label_tags">标签</string>
     <string name="hint_tags">添加标签（按回车确认）</string>
     <string name="filter_all">全部</string>
