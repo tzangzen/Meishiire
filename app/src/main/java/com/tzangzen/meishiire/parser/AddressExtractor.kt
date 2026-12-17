@@ -202,28 +202,41 @@ object AddressExtractor {
             .let(::fixPostalGlyphs)
     }
 
-    private val POSTAL_GLYPH_PREFIX_REGEX = Regex("""^〒?\s*([0-9OISlBZo|.\-]{6,12})(?=[\u4E00-\u9FFF])""")
+    private val POSTAL_GLYPH_PREFIX_REGEX = Regex("""^〒?\s*([0-9OISlBZo|.\-]{6,12})(?=\s*[\u4E00-\u9FFF])""")
+    private val POSTAL_GLYPH_SUFFIX_REGEX = Regex("""^([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*〒?\s*([0-9OISlBZo|](?:[.\-]*[0-9OISlBZo|]){6})\|?$""")
 
     private fun fixPostalGlyphs(s: String): String {
-        val m = POSTAL_GLYPH_PREFIX_REGEX.find(s) ?: return s
-        val prefix = m.groupValues[1]
-        if (prefix.all { it in '0'..'9' || it == '-' }) return s
-        val head = m.value.length - prefix.length
-        val digits = buildString(prefix.length) {
-            for (c in prefix) {
-                when (c) {
-                    in '0'..'9' -> append(c)
-                    'I', 'l', '|' -> append('1')
-                    'O', 'o' -> append('0')
-                    'S' -> append('5')
-                    'B' -> append('8')
-                    'Z' -> append('2')
-                    '.', '-' -> {}
+        fun mapDigits(raw: String): String? {
+            if (raw.all { it in '0'..'9' || it == '-' }) return null
+            val digits = buildString(raw.length) {
+                for (c in raw) {
+                    when (c) {
+                        in '0'..'9' -> append(c)
+                        'I', 'l', '|' -> append('1')
+                        'O', 'o' -> append('0')
+                        'S' -> append('5')
+                        'B' -> append('8')
+                        'Z' -> append('2')
+                        '.', '-' -> {}
+                    }
                 }
             }
+            return digits.takeIf { it.length == 7 }
         }
-        if (digits.length != 7) return s
-        return s.substring(0, head).trim() + digits + s.substring(m.value.length)
+
+        val m = POSTAL_GLYPH_PREFIX_REGEX.find(s)
+        if (m != null) {
+            val prefix = m.groupValues[1]
+            val digits = mapDigits(prefix) ?: return s
+            val head = m.value.length - prefix.length
+            return s.substring(0, head).trim() + digits + s.substring(m.value.length)
+        }
+
+        val sm = POSTAL_GLYPH_SUFFIX_REGEX.find(s) ?: return s
+        val rawPostal = sm.groupValues[2]
+        if (rawPostal.length !in 7..10) return s
+        val digits = mapDigits(rawPostal) ?: return s
+        return digits + sm.groupValues[1]
     }
 
     fun isAddressStartLine(line: String): Boolean {

@@ -86,5 +86,25 @@ class AddressExtractorTest {
             "1234東京",
             AddressExtractor.extract(makeContext("住所: 1234東京"))
         )
+        assertEquals(
+            "1010021 東京都千代田区外神田6-10-12KENTビル",
+            AddressExtractor.extract(makeContext("住所: I01-0021 東京都千代田区外神田6-10-12KENTビル"))
+        )
+        assertEquals(
+            "〒1010021 東京都千代田区外神田6-10-12",
+            AddressExtractor.extract(makeContext("〒I01-0021 東京都千代田区外神田6-10-12"))
+        )
+        assertEquals(
+            "1028151東京都千代田区富士見2-10-2",
+            AddressExtractor.extract(makeContext("東京都千代田区富士見2-10-2I02-8151|"))
+        )
+        assertEquals(
+            "東京都千代田区富士見2-10-2",
+            AddressExtractor.extract(makeContext("東京都千代田区富士見2-10-2"))
+        )
+        assertEquals(
+            "東京都港区1-2-3 100-0001",
+            AddressExtractor.extract(makeContext("東京都港区1-2-3 100-0001"))
+        )
     }
 }
