@@ -46,18 +46,22 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         val offset = intent.getIntExtra("offset", 0).coerceAtLeast(0)
         val limit = intent.getIntExtra("limit", 0).coerceAtLeast(0)
         val ocrDump = intent.getBooleanExtra("ocrDump", false)
+        val zoomDump = intent.getBooleanExtra("zoomDump", false)
         val idsRaw = intent.getStringExtra("ids").orEmpty()
         val ids = idsRaw.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
-        if (ocrDump) {
-            lifecycleScope.launch { runOcrDump(offset, limit, ids, idsRaw.isNotBlank()) }
-        } else {
-            val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
-            val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
-            val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
-            val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
-            val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
-            NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
-            lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant, ids) }
+        when {
+            ocrDump && zoomDump -> tv.text = "ERROR: ocrDump and zoomDump are mutually exclusive"
+            ocrDump -> lifecycleScope.launch { runOcrDump(offset, limit, ids, idsRaw.isNotBlank()) }
+            zoomDump -> lifecycleScope.launch { runZoomDump(offset, limit, ids, idsRaw.isNotBlank()) }
+            else -> {
+                val timeoutSec = intent.getIntExtra("timeoutSec", 15).coerceAtLeast(1)
+                val pauseEvery = intent.getIntExtra("pauseEvery", 30).coerceAtLeast(0)
+                val pauseSec = intent.getIntExtra("pauseSec", 120).coerceAtLeast(0)
+                val retryDelaySec = intent.getIntExtra("retryDelaySec", 3).coerceAtLeast(0)
+                val promptVariant = intent.getStringExtra("promptVariant") ?: "default"
+                NameGuard.enabled = intent.getBooleanExtra("nameGuard", true)
+                lifecycleScope.launch { runBench(offset, limit, timeoutSec, pauseEvery, pauseSec, retryDelaySec, promptVariant, ids) }
+            }
         }
     }
 
@@ -214,17 +218,20 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         finally { if (!timedOut) bmp?.recycle() }
     }
 
-    private suspend fun runOcrDump(offset: Int, limit: Int, ids: Set<Long>, filterByIds: Boolean) {
-        val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
-        val ocrFile = File(outDir, "ocr.tsv")
-        val cards = withContext(Dispatchers.IO) {
+    private suspend fun loadCards(offset: Int, limit: Int, ids: Set<Long>, filterByIds: Boolean): List<Meishi> =
+        withContext(Dispatchers.IO) {
             MeishiDatabaseHelper(this@DebugLocalAiBatchActivity).getAllMeishi()
                 .sortedBy { it.id }
                 .let { if (filterByIds) it.filter { c -> c.id in ids } else it }
                 .drop(offset)
                 .let { if (limit > 0) it.take(limit) else it }
         }
+
+    private suspend fun runOcrDump(offset: Int, limit: Int, ids: Set<Long>, filterByIds: Boolean) {
+        val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
+        val ocrFile = File(outDir, "ocr.tsv")
+        val cards = loadCards(offset, limit, ids, filterByIds)
         val jaClient = TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
         val zhClient = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
         val header = "id\tlang\tengine\tleft\ttop\tright\tbottom\ttext"
@@ -281,9 +288,97 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         }
     }
 
-    private fun ocrRow(id: Long, lang: String, engine: String, line: OcrLine): String {
-        val cleanText = line.text.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
-        return "$id\t$lang\t$engine\t${line.left}\t${line.top}\t${line.right}\t${line.bottom}\t$cleanText"
+    private fun sanitizeTsv(s: String): String =
+        s.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
+
+    private fun ocrRow(id: Long, lang: String, engine: String, line: OcrLine): String =
+        "$id\t$lang\t$engine\t${line.left}\t${line.top}\t${line.right}\t${line.bottom}\t${sanitizeTsv(line.text)}"
+
+    private suspend fun runZoomDump(offset: Int, limit: Int, ids: Set<Long>, filterByIds: Boolean) {
+        val tsDir = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val outDir = File(getExternalFilesDir(null) ?: filesDir, "localai-bench/$tsDir").apply { mkdirs() }
+        val zoomFile = File(outDir, "zoom.tsv")
+        val cards = loadCards(offset, limit, ids, filterByIds)
+        val jaClient = TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+        val header = "id\tidx\tleft\ttop\tright\tbottom\torig\tzoom"
+        val writer = withContext(Dispatchers.IO) {
+            zoomFile.bufferedWriter(Charsets.UTF_8).apply { write(header); newLine(); flush() }
+        }
+        try {
+            for ((idx, card) in cards.withIndex()) {
+                tv.text = "Zoom dump ${idx + 1}/${cards.size} (id=${card.id})\n${outDir.absolutePath}"
+                val rows = zoomCardOcr(card, jaClient)
+                withContext(Dispatchers.IO) {
+                    for (row in rows) {
+                        writer.write(row)
+                        writer.newLine()
+                    }
+                    writer.flush()
+                }
+            }
+        } finally {
+            try { writer.close() } catch (_: Exception) {}
+        }
+        tv.text = "DONE (${cards.size} cards)\n${zoomFile.absolutePath}"
+        Log.i("LocalAiBench", "LocalAiBench DONE ${outDir.absolutePath}")
+    }
+
+    private suspend fun zoomCardOcr(card: Meishi, jaClient: TextRecognizer): List<String> {
+        var bmp: Bitmap? = null
+        return try {
+            if (card.imagePath.isBlank() || !File(card.imagePath).exists()) return listOf("${card.id}\tERR")
+            val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(card.imagePath) }
+                ?: return listOf("${card.id}\tERR")
+            bmp = bitmap
+            val jaLines = recognizeSingle(jaClient, InputImage.fromBitmap(bitmap, 0))
+            jaLines.mapIndexed { idx, line ->
+                val zoomText = zoomLineOcr(bitmap, line, jaClient)
+                "${card.id}\t$idx\t${line.left}\t${line.top}\t${line.right}\t${line.bottom}\t${sanitizeTsv(line.text)}\t$zoomText"
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            listOf("${card.id}\tERR")
+        } finally {
+            bmp?.recycle()
+        }
+    }
+
+    private suspend fun zoomLineOcr(bitmap: Bitmap, line: OcrLine, jaClient: TextRecognizer): String {
+        var cropped: Bitmap? = null
+        var scaled: Bitmap? = null
+        var padded: Bitmap? = null
+        return try {
+            val lineH = (line.bottom - line.top).coerceAtLeast(0)
+            val pad = maxOf(8, (lineH * 0.3f).toInt())
+            val l = (line.left - pad).coerceIn(0, bitmap.width)
+            val t = (line.top - pad).coerceIn(0, bitmap.height)
+            val r = (line.right + pad).coerceIn(0, bitmap.width)
+            val b = (line.bottom + pad).coerceIn(0, bitmap.height)
+            val w = r - l
+            val h = b - t
+            if (w <= 0 || h <= 0) return ""
+            val inputBitmap = withContext(Dispatchers.Default) {
+                val c = Bitmap.createBitmap(bitmap, l, t, w, h).also { cropped = it }
+                val s = Bitmap.createScaledBitmap(c, w * 2, h * 2, true).also { scaled = it }
+                Bitmap.createBitmap(s.width + 32, s.height + 32, Bitmap.Config.ARGB_8888).also { p ->
+                    padded = p
+                    val canvas = Canvas(p)
+                    canvas.drawColor(Color.WHITE)
+                    canvas.drawBitmap(s, 16f, 16f, null)
+                }
+            }
+            val lines = recognizeSingle(jaClient, InputImage.fromBitmap(inputBitmap, 0))
+            lines.sortedBy { it.top }.joinToString(" ") { sanitizeTsv(it.text) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ""
+        } finally {
+            padded?.recycle()
+            if (scaled !== cropped) scaled?.recycle()
+            cropped?.recycle()
+        }
     }
 
     private suspend fun recognizeSingle(client: TextRecognizer, image: InputImage): List<OcrLine> =
