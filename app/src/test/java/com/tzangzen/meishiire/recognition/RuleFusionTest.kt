@@ -2924,4 +2924,88 @@ class RuleFusionTest {
         assertEquals("藤田暢彦", preferRuleNameOverAi("藤田暢彦", "藤田暢彦"))
         assertEquals("ふじた", preferRuleNameOverAi("ふじた", "藤田暢彦"))
     }
+
+    @Test
+    fun email_preferRuleWhenDomainDroppedDot_cases() {
+        // 返回规则：融合域名丢点而规则有更多点
+        assertEquals(
+            "todot@tdicorp.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "todot@tdicorpco.jp"),
+                OcrResult(email = "todot@tdicorp.co.jp")
+            ).email
+        )
+        assertEquals(
+            "pohanw@lueshui.org.tw",
+            RuleFusion.fuse(
+                OcrResult(email = "pohanw@lueshuiorg.tw"),
+                OcrResult(email = "pohanw@lueshui.org.tw")
+            ).email
+        )
+
+        // 不动：规则少点、本地部分不同、F=R
+        assertEquals(
+            "changchien-c@gbpa.org.tw",
+            RuleFusion.fuse(
+                OcrResult(email = "changchien-c@gbpa.org.tw"),
+                OcrResult(email = "changchien-c@gbpa.orgtw")
+            ).email
+        )
+        assertEquals(
+            "a@tdicorpco.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "a@tdicorpco.jp"),
+                OcrResult(email = "b@tdicorp.co.jp")
+            ).email
+        )
+        assertEquals(
+            "todot@tdicorp.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "todot@tdicorp.co.jp"),
+                OcrResult(email = "todot@tdicorp.co.jp")
+            ).email
+        )
+    }
+
+    @Test
+    fun website_preferRuleWhenHostDroppedDot_cases() {
+        // 返回规则：主机丢点而规则有更多点且路径相同
+        assertEquals(
+            "www.shikino.co.jp",
+            RuleFusion.fixFusedWebsite("www.shikinoco.jp", "www.shikino.co.jp", "")
+        )
+        assertEquals(
+            "www.naruto-nori.co.jp",
+            RuleFusion.fixFusedWebsite("www.naruto-norico.jp", "www.naruto-nori.co.jp", "")
+        )
+        assertEquals(
+            "www.shikino.co.jp/about",
+            RuleFusion.fixFusedWebsite("www.shikinoco.jp/about", "www.shikino.co.jp/about", "")
+        )
+        assertEquals(
+            "www.shikino.co.jp",
+            RuleFusion.fuse(
+                OcrResult(website = "www.shikinoco.jp"),
+                OcrResult(website = "www.shikino.co.jp")
+            ).website
+        )
+
+        // 不动：规则少点、路径不同、F=R
+        assertEquals(
+            "www.shikino.co.jp",
+            RuleFusion.fixFusedWebsite("www.shikino.co.jp", "www.shikinoco.jp", "")
+        )
+        assertEquals(
+            "www.shikinoco.jp/a",
+            RuleFusion.fixFusedWebsite("www.shikinoco.jp/a", "www.shikino.co.jp/b", "")
+        )
+        assertEquals(
+            "www.shikinoco.jp",
+            RuleFusion.fixFusedWebsite("www.shikinoco.jp", "www.shikino.co.jp/a", "")
+        )
+        assertEquals(
+            "www.shikino.co.jp",
+            RuleFusion.fixFusedWebsite("www.shikino.co.jp", "www.shikino.co.jp", "")
+        )
+    }
 }

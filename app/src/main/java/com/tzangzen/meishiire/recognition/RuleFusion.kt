@@ -320,9 +320,17 @@ object RuleFusion {
         if (fAt <= 0 || rAt <= 0) return fusedEmail
         val fDomain = fusedEmail.substring(fAt + 1)
         val rDomain = ruleEmail.substring(rAt + 1)
-        if (fDomain.isEmpty() || !fDomain.equals(rDomain, ignoreCase = true)) return fusedEmail
         val fLocal = fusedEmail.substring(0, fAt)
         val rLocal = ruleEmail.substring(0, rAt)
+        if (fLocal == rLocal &&
+            fDomain.isNotEmpty() &&
+            fDomain != rDomain &&
+            fDomain.replace(".", "") == rDomain.replace(".", "") &&
+            rDomain.count { it == '.' } > fDomain.count { it == '.' }
+        ) {
+            return ruleEmail
+        }
+        if (fDomain.isEmpty() || !fDomain.equals(rDomain, ignoreCase = true)) return fusedEmail
         if (GENERIC_EMAIL_LOCAL_REGEX.matches(fLocal) && !GENERIC_EMAIL_LOCAL_REGEX.matches(rLocal)) {
             return ruleEmail
         }
@@ -366,6 +374,20 @@ object RuleFusion {
                 ) {
                     return ruleWeb
                 }
+            }
+            val fSlash = fusedWeb.indexOf('/')
+            val rSlash = ruleWeb.indexOf('/')
+            val fRawHost = if (fSlash >= 0) fusedWeb.substring(0, fSlash) else fusedWeb
+            val rRawHost = if (rSlash >= 0) ruleWeb.substring(0, rSlash) else ruleWeb
+            val fPath = if (fSlash >= 0) fusedWeb.substring(fSlash) else ""
+            val rPath = if (rSlash >= 0) ruleWeb.substring(rSlash) else ""
+            if (fRawHost.isNotEmpty() &&
+                fRawHost != rRawHost &&
+                fRawHost.replace(".", "") == rRawHost.replace(".", "") &&
+                rRawHost.count { it == '.' } > fRawHost.count { it == '.' } &&
+                fPath == rPath
+            ) {
+                return ruleWeb
             }
         }
         val noLeadingL = LEADING_L_WWW_REGEX.replaceFirst(fusedWeb, "")
