@@ -211,6 +211,7 @@
 • 相片還原: %4$d 張</string>
     <string name="restore_failed_rollback">還原過程發生異常，已安全復原交易並維持原狀。您的現有資料未受影響。
 錯誤詳細資訊: %1$s</string>
+    <string name="restore_failed_rollback_failed">還原失敗，且自動回滾也未成功。部分名片可能已遺失。請勿清除應用程式資料或解除安裝應用程式。您先前資料的安全副本已保留於：%1$s。請還原您最新的備份，或聯絡開發者。\n詳細資訊：%2$s</string>
     <string name="label_tags">標籤</string>
     <string name="hint_tags">新增標籤（按 Enter 確認）</string>
     <string name="filter_all">全部</string>

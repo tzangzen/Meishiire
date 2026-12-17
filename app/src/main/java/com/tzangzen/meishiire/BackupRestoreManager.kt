@@ -41,6 +41,12 @@ class VersionIncompatibleException(val dbVersion: Int, val backupFormatVersion: 
 
 class EncryptedBackupPasswordRequiredException : IllegalStateException("Encrypted backup requires password")
 
+class RestoreRollbackFailedException(
+    message: String?,
+    cause: Throwable?,
+    val rescueFile: File?
+) : Exception(message, cause)
+
 sealed class RestoreDecision {
     data class DirectInsert(val obj: JSONObject, val card: Meishi) : RestoreDecision()
     data class Merge(val obj: JSONObject, val targetCard: Meishi, val updatedCard: Meishi) : RestoreDecision()
@@ -616,12 +622,12 @@ object BackupRestoreManager {
             if (!isOverwrite && !committed) deleteFilesQuietly(extractedFileMap.values)
 
             if (!isRollback && isOverwrite && tempSnapshotZip != null && tempSnapshotZip.exists()) {
-                val snapshotToRollback = tempSnapshotZip
-                try {
-                    executeRestore(context, Uri.fromFile(snapshotToRollback), isOverwrite = true, isRollback = true, password = null)
-                } catch (_: Exception) {
-                } finally {
-                    snapshotToRollback.delete()
+                val rescueDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "restore_rescue")
+                val kept = rollbackOrKeepSnapshot(tempSnapshotZip, rescueDir) { snapshot ->
+                    executeRestore(context, Uri.fromFile(snapshot), isOverwrite = true, isRollback = true, password = null)
+                }
+                if (kept != null) {
+                    throw RestoreRollbackFailedException(e.message, e, kept)
                 }
             }
             throw e
@@ -781,5 +787,39 @@ private fun deleteFilesQuietly(paths: Collection<String>) {
             File(path).delete()
         } catch (_: Exception) {
         }
+    }
+}
+
+/** 回滚成功则删除快照并返回 null；回滚失败则保留快照并尽量移至 rescueDir，返回最终所在文件。 */
+internal suspend fun rollbackOrKeepSnapshot(
+    snapshot: File,
+    rescueDir: File,
+    rollback: suspend (File) -> Unit
+): File? {
+    try {
+        rollback(snapshot)
+        snapshot.delete()
+        return null
+    } catch (_: Exception) {
+    }
+
+    val target = File(rescueDir, snapshot.name)
+    return try {
+        rescueDir.mkdirs()
+        if (target.canonicalFile == snapshot.canonicalFile) {
+            return snapshot
+        }
+        if (target.exists()) {
+            target.delete()
+        }
+        if (snapshot.renameTo(target)) {
+            target
+        } else {
+            snapshot.copyTo(target, overwrite = true)
+            snapshot.delete()
+            target
+        }
+    } catch (_: Exception) {
+        snapshot
     }
 }

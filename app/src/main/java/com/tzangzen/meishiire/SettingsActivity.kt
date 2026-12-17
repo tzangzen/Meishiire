@@ -864,6 +864,19 @@ class SettingsActivity : AppCompatActivity() {
             } catch (e: CancellationException) {
                 progressDialog.dismiss()
                 throw e
+            } catch (e: RestoreRollbackFailedException) {
+                progressDialog.dismiss()
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(getString(R.string.dialog_duplicate_title))
+                    .setMessage(
+                        getString(
+                            R.string.restore_failed_rollback_failed,
+                            e.rescueFile?.absolutePath ?: "",
+                            e.message ?: ""
+                        )
+                    )
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
             } catch (e: Exception) {
                 progressDialog.dismiss()
                 val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")

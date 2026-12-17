@@ -212,6 +212,7 @@ Please select restore mode:
 • Photos Restored: %4$d</string>
     <string name="restore_failed_rollback">Restore encountered an error and was safely rolled back. Your existing data remains untouched.
 Details: %1$s</string>
+    <string name="restore_failed_rollback_failed">Restore failed, and the automatic rollback did not succeed either. Some cards may be missing. Do not clear the app data or uninstall the app. A safety copy of your previous data was kept at: %1$s. Restore your latest backup, or contact the developer.\nDetails: %2$s</string>
 <string name="label_tags">Tags</string>
     <string name="hint_tags">Add tags (press Enter to confirm)</string>
     <string name="filter_all">All</string>
