@@ -1072,4 +1072,43 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    @Test
+    fun address_preferRuleAddrWhenAiGarbage_cases() {
+        assertEquals(
+            "5500002大阪府大阪市西区江戸堀2-1-1江戸堀センタービル",
+            RuleFusion.fuse(
+                OcrResult(address = "5S0.0002"),
+                OcrResult(address = "5500002大阪府大阪市西区江戸堀2-1-1江戸堀センタービル")
+            ).address
+        )
+        assertEquals(
+            "1010021東京都千代田区外神田6-10-12KENTビル",
+            RuleFusion.fuse(
+                OcrResult(address = "I01-0021"),
+                OcrResult(address = "1010021東京都千代田区外神田6-10-12KENTビル")
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区外神田6-10-12",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区外神田6-10-12"),
+                OcrResult(address = "1010021東京都千代田区外神田6-10-12KENTビル")
+            ).address
+        )
+        assertEquals(
+            "5S0.0002",
+            RuleFusion.fuse(
+                OcrResult(address = "5S0.0002"),
+                OcrResult(address = "KIBC Bldg.S-5F, 5-5-2, Minatojima Minami-machi, Chuo-ku, Kobe")
+            ).address
+        )
+        assertEquals(
+            "5S0.0002",
+            RuleFusion.fuse(
+                OcrResult(address = "5S0.0002"),
+                OcrResult(address = "")
+            ).address
+        )
+    }
 }

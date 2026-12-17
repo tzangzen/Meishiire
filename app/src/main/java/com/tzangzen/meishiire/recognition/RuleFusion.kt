@@ -42,6 +42,8 @@ object RuleFusion {
     private val JP_PREF_BEFORE_CN_REGEX =
         Regex("""^[\u4e00-\u9fff]{1,4}県(?=[\u4e00-\u9fff]{1,6}(?:省|自治区))""")
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
+    private val ADDR_PREF_CHAR_REGEX = Regex("""[都道府県]""")
+    private val ADDR_MUNI_CHAR_REGEX = Regex("""[市区町村]""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -101,14 +103,17 @@ object RuleFusion {
                 listOf(local.title, rules.title, fusedTitle)
             ),
             // 离线 tune／val 修9／伤0
-            address = fixKanaVoicing(
-                stripJpPrefBeforeCn(
-                    voicingFix(
-                        local.address,
-                        rules.address,
-                        stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            address = preferRuleAddrWhenAiGarbage(
+                fixKanaVoicing(
+                    stripJpPrefBeforeCn(
+                        voicingFix(
+                            local.address,
+                            rules.address,
+                            stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+                        )
                     )
-                )
+                ),
+                rules.address
             )
         )
     }
@@ -340,4 +345,19 @@ object RuleFusion {
         if (ADDR_TAIL_FORBIDDEN_REGEX.containsMatchIn(tail) || tail.endsWith('.')) return localAddr
         return "$localAddr $tail"
     }
+
+    private fun preferRuleAddrWhenAiGarbage(result: String, rulesAddr: String): String {
+        if (countAddrCjk(result) >= 3) return result
+        return if (ADDR_PREF_CHAR_REGEX.containsMatchIn(rulesAddr) &&
+            ADDR_MUNI_CHAR_REGEX.containsMatchIn(rulesAddr) &&
+            countAddrCjk(rulesAddr) >= 6
+        ) {
+            rulesAddr
+        } else {
+            result
+        }
+    }
+
+    private fun countAddrCjk(s: String): Int =
+        s.count { it in '\u4e00'..'\u9fff' || it in 'ぁ'..'ん' || it in 'ァ'..'ヶ' }
 }
