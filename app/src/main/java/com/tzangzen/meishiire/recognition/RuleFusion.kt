@@ -89,6 +89,9 @@ object RuleFusion {
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
+    private val TITLE_DEGREE_REGEX = Regex(
+        """(?<=[A-Za-z一-龥])\s*Ph\.?D\.?$|^Ph\.?D\.?\s*(?=[A-Z])|(?<=[一-龥]{2})(?<!学)\s*博士$"""
+    )
     private val KATAKANA_DEPT_TITLE_REGEX =
         Regex("""([ァ-ヶー]{6,})(マネージャー|ディレクター)""")
     private val KANA_VOICING_FIX = listOf(
@@ -151,7 +154,8 @@ object RuleFusion {
             ),
             listOf(local.title, rules.title, fusedTitle)
         )
-        val (splitDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
+        val (splitDept, rawFinalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
+        val finalTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
         val finalCompany = dropCompanyTailAfterRule(
             preferRuleCompanyOverLatinAi(
                 fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),

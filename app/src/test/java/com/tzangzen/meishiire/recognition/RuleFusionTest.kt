@@ -2244,4 +2244,49 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    @Test
+    fun title_stripDegreeSuffix_cases() {
+        assertEquals(
+            "President",
+            RuleFusion.fuse(OcrResult(title = "PresidentPh.D."), OcrResult()).title
+        )
+        assertEquals(
+            "ManagingDirector&Representative",
+            RuleFusion.fuse(
+                OcrResult(title = "ManagingDirector&RepresentativePh.D."),
+                OcrResult()
+            ).title
+        )
+        assertEquals(
+            "院长",
+            RuleFusion.fuse(OcrResult(title = "院长博士"), OcrResult()).title
+        )
+        assertEquals(
+            "顧問",
+            RuleFusion.fuse(OcrResult(title = "顧問博士"), OcrResult()).title
+        )
+        assertEquals(
+            "DeputyGeneralManager",
+            RuleFusion.fuse(OcrResult(title = "Ph.D.DeputyGeneralManager"), OcrResult()).title
+        )
+
+        // 不动场景
+        assertEquals(
+            "課長農学博士",
+            RuleFusion.fuse(OcrResult(title = "課長農学博士"), OcrResult()).title
+        )
+        assertEquals(
+            "博士",
+            RuleFusion.fuse(OcrResult(title = "博士"), OcrResult()).title
+        )
+        assertEquals(
+            "Ph.D.",
+            RuleFusion.fuse(OcrResult(title = "Ph.D."), OcrResult()).title
+        )
+        assertEquals(
+            "研究員",
+            RuleFusion.fuse(OcrResult(title = "研究員"), OcrResult()).title
+        )
+    }
 }
