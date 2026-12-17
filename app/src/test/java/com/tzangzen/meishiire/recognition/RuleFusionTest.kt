@@ -860,4 +860,73 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    @Test
+    fun department_stripOwnTitleFromDept_cases() {
+        assertEquals(
+            "人材紹介事業部関西統括部関西RA部関西EMCグループ",
+            RuleFusion.fuse(
+                OcrResult(
+                    department = "人材紹介事業部関西統括部関西RA部関西EMCグループリクルーティングアドバイザー",
+                    title = "リクルーティングアドバイザー"
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "人材紹介事業部関西統括部関西RA部関西EMCグループリクルーティングアドバイザー",
+            RuleFusion.fuse(
+                OcrResult(
+                    department = "人材紹介事業部関西統括部関西RA部関西EMCグループリクルーティングアドバイザー",
+                    title = ""
+                ),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "関西支社支配人",
+            RuleFusion.fuse(
+                OcrResult(department = "関西支社支配人", title = "支配人"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業部", title = "部長"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "営業部アドバイザー",
+            RuleFusion.fuse(
+                OcrResult(department = "営業部アドバイザー", title = "アドバイザー"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "技術統括本部統括",
+            RuleFusion.fuse(
+                OcrResult(department = "技術統括本部統括", title = "技術統括本部統括"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "関西統括部営業担当",
+            RuleFusion.fuse(
+                OcrResult(department = "関西統括部営業担当", title = "営業企画"),
+                OcrResult()
+            ).department
+        )
+        assertEquals(
+            "人材紹介事業部関西統括部",
+            RuleFusion.fuse(
+                OcrResult(
+                    department = "人材紹介事業部関西統括部リクルーティングアドバイザー",
+                    title = "アドバイザー"
+                ),
+                OcrResult(title = "リクルーティングアドバイザー")
+            ).department
+        )
+    }
 }

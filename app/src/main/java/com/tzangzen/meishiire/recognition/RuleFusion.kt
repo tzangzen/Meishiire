@@ -54,6 +54,15 @@ object RuleFusion {
         val addrBase = fillIfBlank(local.address, rules.address)
         val fillName = n(local.lastName).isEmpty() && n(local.firstName).isEmpty() &&
             (n(rules.lastName).isNotEmpty() || n(rules.firstName).isNotEmpty())
+        val fusedTitle = voicingFix(
+            local.title,
+            rules.title,
+            if (preferRuleTitle(local.title, rules.title)) {
+                rules.title
+            } else {
+                TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
+            }
+        )
         return local.copy(
             lastName = if (fillName) rules.lastName else local.lastName,
             firstName = if (fillName) rules.firstName else local.firstName,
@@ -69,26 +78,21 @@ object RuleFusion {
             website = fillIfBlank(local.website, rules.website),
             company = fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
             // 离线 tune 修53／伤3、val 修12／伤1
-            title = voicingFix(
-                local.title,
-                rules.title,
-                if (preferRuleTitle(local.title, rules.title)) {
-                    rules.title
-                } else {
-                    TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
-                }
-            ),
+            title = fusedTitle,
             // 离线 tune 修54／伤4、val 修20／伤0
-            department = dropDeptTitleTail(
-                extendDeptByShortRuleTail(
-                    voicingFix(
-                        local.department,
-                        rules.department,
-                        tidyDept(fuseDepartment(local, rules))
+            department = stripOwnTitleFromDept(
+                dropDeptTitleTail(
+                    extendDeptByShortRuleTail(
+                        voicingFix(
+                            local.department,
+                            rules.department,
+                            tidyDept(fuseDepartment(local, rules))
+                        ),
+                        rules.department
                     ),
                     rules.department
                 ),
-                rules.department
+                listOf(local.title, rules.title, fusedTitle)
             ),
             // 离线 tune／val 修9／伤0
             address = fixKanaVoicing(
@@ -193,6 +197,23 @@ object RuleFusion {
             return tidyDept(rulesDept.trim())
         }
         return result
+    }
+
+    private fun stripOwnTitleFromDept(dept: String, titles: List<String>): String {
+        val d = dept.filterNot { it.isWhitespace() }
+        val match = titles
+            .asSequence()
+            .map { it.filterNot { c -> c.isWhitespace() } }
+            .filter { t -> t.length >= 4 && d.endsWith(t) && d.length - t.length >= 4 }
+            .maxByOrNull { it.length }
+            ?: return dept
+        var rem = match.length
+        var cut = dept.length
+        while (cut > 0 && rem > 0) {
+            cut--
+            if (!dept[cut].isWhitespace()) rem--
+        }
+        return tidyDept(dept.substring(0, cut).trim())
     }
 
     private fun tidyDept(d: String): String {
