@@ -2074,6 +2074,27 @@ class RuleFusionTest {
     }
 
     @Test
+    fun name_preferRuleNameOverAi_latinHeadWord_cases() {
+        // 返回规则：规则拉丁姓名比融合拉丁姓名多出首词
+        assertEquals("TeoLakshmi", preferRuleNameOverAi("Lakshmi", "TeoLakshmi"))
+        assertEquals("KohJiaHao", preferRuleNameOverAi("JiaHao", "KohJiaHao"))
+        assertEquals("WiremuLachlan", preferRuleNameOverAi("Lachlan", "WiremuLachlan"))
+
+        val fusedHead = RuleFusion.fuse(
+            OcrResult(firstName = "Lakshmi"),
+            OcrResult(lastName = "Teo", firstName = "Lakshmi")
+        )
+        assertEquals("Teo", fusedHead.lastName)
+        assertEquals("Lakshmi", fusedHead.firstName)
+
+        // 不动：R=F、F 含非拉丁字符、R 比 F 只长 1 字、R 为空
+        assertEquals("Lakshmi", preferRuleNameOverAi("Lakshmi", "Lakshmi"))
+        assertEquals("Lakshmi田中", preferRuleNameOverAi("Lakshmi田中", "TeoLakshmi田中"))
+        assertEquals("Lakshmi", preferRuleNameOverAi("Lakshmi", "ALakshmi"))
+        assertEquals("Lakshmi", preferRuleNameOverAi("Lakshmi", ""))
+    }
+
+    @Test
     fun company_preferRuleCompanyOverLatinAi_cases() {
         assertEquals(
             "フィブイントラロジスティクス株式会社",

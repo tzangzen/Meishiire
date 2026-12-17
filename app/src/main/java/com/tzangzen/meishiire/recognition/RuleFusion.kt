@@ -119,6 +119,9 @@ object RuleFusion {
     )
     private val NAME_ROMAN_TAIL_REGEX = Regex("""[A-Za-z][A-Za-z\-' .]{2,40}""")
     private val NAME_LATIN_REGEX = Regex("""[A-Za-z][A-Za-z\-' .,]{3,40}""")
+    private val NAME_PLAIN_LATIN_REGEX = Regex("""[A-Za-z.]+""")
+    private val NAME_LATIN_WORD_REGEX = Regex("""[A-Z][a-z]{1,8}\.?|[A-Z]\.?""")
+    private val NAME_LATIN_CAMEL_REGEX = Regex("""[A-Z][a-z]+[A-Z][a-z]*""")
     private val JP_CORP_TYPES = listOf("株式会社", "有限会社", "合同会社")
     private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
     private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
@@ -391,6 +394,18 @@ object RuleFusion {
                 }
             }
             if (NAME_LATIN_REGEX.matches(f)) {
+                return ruleName
+            }
+        }
+        if (NAME_PLAIN_LATIN_REGEX.matches(f) &&
+            NAME_PLAIN_LATIN_REGEX.matches(r) &&
+            f.length >= 4 &&
+            r.length <= 24 &&
+            r.endsWith(f) &&
+            r.length - f.length >= 2
+        ) {
+            val t = r.removeSuffix(f)
+            if (NAME_LATIN_WORD_REGEX.matches(t) || NAME_LATIN_CAMEL_REGEX.matches(r)) {
                 return ruleName
             }
         }
