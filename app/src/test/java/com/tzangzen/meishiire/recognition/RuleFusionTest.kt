@@ -1491,4 +1491,51 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(address = "Suite 725 Houston, TX 77056"), OcrResult()).address
         )
     }
+
+    @Test
+    fun address_fixAddrKatakanaConfusion_cases() {
+        assertEquals(
+            "東京都渋谷区東2-23-3 タゴシンビル6F",
+            RuleFusion.fuse(OcrResult(address = "東京都渋谷区東2-23-3 タゴシンセル6F"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都渋谷区東2-23-3 タゴシンビル",
+            RuleFusion.fuse(OcrResult(address = "東京都渋谷区東2-23-3 タゴシンセル"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都港区虎ノ門1-17-1 虎ノ門ヒルズビジネスタワー",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都港区虎ノ門1-17-1 虎ノ門ヒルズピジネスタワー"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "大阪府大阪市北区梅田1-1 サンプルビル 3F",
+            RuleFusion.fuse(OcrResult(address = "大阪府大阪市北区梅田1-1 サンプルピル 3F"), OcrResult()).address
+        )
+        assertEquals(
+            "ABCビル",
+            RuleFusion.fuse(OcrResult(address = "ABCビノレ"), OcrResult()).address
+        )
+        assertEquals(
+            "セルフ通り2-1",
+            RuleFusion.fuse(OcrResult(address = "セルフ通り2-1"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都千代田区セル町1-1",
+            RuleFusion.fuse(OcrResult(address = "東京都千代田区セル町1-1"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都港区芝1-1-1 タゴシンセルタワー",
+            RuleFusion.fuse(OcrResult(address = "東京都港区芝1-1-1 タゴシンセルタワー"), OcrResult()).address
+        )
+        assertEquals(
+            "大阪府大阪市北区梅田1-1 ABCピル 3F",
+            RuleFusion.fuse(OcrResult(address = "大阪府大阪市北区梅田1-1 ABCピル 3F"), OcrResult()).address
+        )
+        assertEquals(
+            "東京都新宿区西新宿2-8-1",
+            RuleFusion.fuse(OcrResult(address = "東京都新宿区西新宿2-8-1"), OcrResult()).address
+        )
+    }
 }

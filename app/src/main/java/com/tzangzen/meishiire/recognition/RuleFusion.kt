@@ -65,6 +65,10 @@ object RuleFusion {
     )
     private val ADDR_JP_OR_CJK_REGEX = Regex("""[\u3040-\u9fff]""")
     private val ADDR_ZIP_STRIP_REGEX = Regex("""〒?\s*\d{3}-?\d{4}""")
+    private val ADDR_SERU_TO_BIRU_REGEX =
+        Regex("""(?<=[ァ-ヶー\u4e00-\u9fff])セル(?=\s*(?:B?\d{0,2}[FＦ階]|$))""")
+    private val ADDR_PIRU_TO_BIRU_REGEX =
+        Regex("""(?<=[ァ-ヶ])ピル(?=\s*(?:B?\d{0,2}[FＦ階]|$))""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -140,13 +144,15 @@ object RuleFusion {
             // 离线 tune 修54／伤4、val 修20／伤0
             department = finalDept,
             // 离线 tune／val 修9／伤0
-            address = stripAddrTrailJunk(
-                extendAddrByRuleInsideTail(
-                    preferRuleAddrWhenAiGarbage(
-                        fixKanaVoicing(addrNoCnZip),
+            address = fixAddrKatakanaConfusion(
+                stripAddrTrailJunk(
+                    extendAddrByRuleInsideTail(
+                        preferRuleAddrWhenAiGarbage(
+                            fixKanaVoicing(addrNoCnZip),
+                            rules.address
+                        ),
                         rules.address
-                    ),
-                    rules.address
+                    )
                 )
             )
         )
@@ -452,5 +458,13 @@ object RuleFusion {
             }
         }
         return if (countAddrCjk(out) < 3) result else out
+    }
+
+    private fun fixAddrKatakanaConfusion(a: String): String {
+        if (!JP_CHAR_REGEX.containsMatchIn(a)) return a
+        var out = a.replace("ピジネス", "ビジネス")
+        out = ADDR_SERU_TO_BIRU_REGEX.replace(out, "ビル")
+        out = ADDR_PIRU_TO_BIRU_REGEX.replace(out, "ビル")
+        return out.replace("ビノレ", "ビル")
     }
 }
