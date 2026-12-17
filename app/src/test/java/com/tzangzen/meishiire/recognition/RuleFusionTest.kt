@@ -685,4 +685,40 @@ class RuleFusionTest {
         assertEquals("", empty.lastName)
         assertEquals("", empty.firstName)
     }
+
+    @Test
+    fun address_stripJpPrefBeforeCn_cases() {
+        assertEquals(
+            "广东省广州市花都区新华街",
+            RuleFusion.fuse(OcrResult(address = "群馬県广东省广州市花都区新华街"), OcrResult()).address
+        )
+        assertEquals(
+            "福建省泉州市丰泽区",
+            RuleFusion.fuse(OcrResult(address = "秋田県福建省泉州市丰泽区"), OcrResult()).address
+        )
+        assertEquals(
+            "广东省广州市花都区新华街",
+            RuleFusion.fuse(OcrResult(address = "  群馬県广东省广州市花都区新华街"), OcrResult()).address
+        )
+        assertEquals(
+            "神奈川県横浜市西区",
+            RuleFusion.fuse(OcrResult(address = "神奈川県横浜市西区"), OcrResult()).address
+        )
+        assertEquals(
+            "1500043東京都渋谷区道玄坂1-12-5",
+            RuleFusion.fuse(OcrResult(address = "1500043東京都渋谷区道玄坂1-12-5"), OcrResult()).address
+        )
+        assertEquals(
+            "广东省深圳市",
+            RuleFusion.fuse(OcrResult(address = "广东省深圳市"), OcrResult()).address
+        )
+        assertEquals(
+            "  广东省深圳市",
+            RuleFusion.fuse(OcrResult(address = "  广东省深圳市"), OcrResult()).address
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(OcrResult(address = ""), OcrResult()).address
+        )
+    }
 }

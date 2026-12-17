@@ -32,6 +32,8 @@ object RuleFusion {
         """(?s)^(.+?(?:部|課|室|局|所|センター|グループ|チーム|本部))\s*(?:副?[部課室]長|グループ長|センター長|チーム長|係長|課長代理|リーダ|副本部長?|副部長)"""
     )
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
+    private val JP_PREF_BEFORE_CN_REGEX =
+        Regex("""^[\u4e00-\u9fff]{1,4}県(?=[\u4e00-\u9fff]{1,6}(?:省|自治区))""")
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
@@ -72,10 +74,12 @@ object RuleFusion {
                 tidyDept(fuseDepartment(local, rules))
             ),
             // 离线 tune／val 修9／伤0
-            address = voicingFix(
-                local.address,
-                rules.address,
-                stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            address = stripJpPrefBeforeCn(
+                voicingFix(
+                    local.address,
+                    rules.address,
+                    stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+                )
             )
         )
     }
@@ -226,6 +230,12 @@ object RuleFusion {
 
     private fun stripAddrOrgTail(a: String): String =
         ADDR_ORG_TAIL_REGEX.replace(a, "").trimEnd().ifEmpty { a }
+
+    private fun stripJpPrefBeforeCn(a: String): String {
+        val trimmed = a.trimStart()
+        val stripped = JP_PREF_BEFORE_CN_REGEX.replaceFirst(trimmed, "")
+        return if (stripped.length == trimmed.length) a else stripped
+    }
 
     private fun fuseAddress(localAddr: String, rulesAddr: String): String {
         val a = cleanAddr(localAddr)
