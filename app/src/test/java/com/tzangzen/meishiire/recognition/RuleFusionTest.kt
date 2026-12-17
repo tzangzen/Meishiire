@@ -2519,4 +2519,59 @@ class RuleFusionTest {
             ).department
         )
     }
+
+    @Test
+    fun company_dropSiteTailFromCompany_cases() {
+        // 剥尾：地名 + 工場／支社／本社／オフィス
+        assertEquals(
+            "株式会社カネカ",
+            RuleFusion.fuse(OcrResult(company = "株式会社カネカ大阪工場"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社フジテックス",
+            RuleFusion.fuse(OcrResult(company = "株式会社フジテックス東京本社"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社奥村組",
+            RuleFusion.fuse(OcrResult(company = "株式会社奥村組東日本支社"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社シー・エス・イー",
+            RuleFusion.fuse(OcrResult(company = "株式会社シー・エス・イー関西オフィス"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社九州ビルサービス",
+            RuleFusion.fuse(OcrResult(company = "株式会社九州ビルサービス東京支社"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社 カネカ",
+            RuleFusion.fuse(OcrResult(company = "株式会社 カネカ 大阪工場"), OcrResult()).company
+        )
+
+        // 不动：製作所／支店、主体不足、无尾、无主体
+        assertEquals(
+            "三菱電機株式会社三田製作所",
+            RuleFusion.fuse(OcrResult(company = "三菱電機株式会社三田製作所"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社カネカ",
+            RuleFusion.fuse(OcrResult(company = "株式会社カネカ"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社大阪工場",
+            RuleFusion.fuse(OcrResult(company = "株式会社大阪工場"), OcrResult()).company
+        )
+        assertEquals(
+            "日本銀行東京支店",
+            RuleFusion.fuse(OcrResult(company = "日本銀行東京支店"), OcrResult()).company
+        )
+        assertEquals(
+            "株式会社奥村組",
+            RuleFusion.fuse(OcrResult(company = "株式会社奥村組"), OcrResult()).company
+        )
+        assertEquals(
+            "東京支社",
+            RuleFusion.fuse(OcrResult(company = "東京支社"), OcrResult()).company
+        )
+    }
 }

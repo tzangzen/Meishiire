@@ -116,6 +116,12 @@ object RuleFusion {
     private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
     private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
     private val COMPANY_CORP_HOJIN_REGEX = Regex("""法人.{1,6}$""")
+    private val COMPANY_SITE_TAIL_SHORT_REGEX = Regex(
+        """^(株式会社(?:[ァ-ヿA-Za-z・]{2}|[一-龥ぁ-ヿ]{3}))(?:[一-龥]{1,4}(?:工場|支社|本社)|[一-龥]{1,3}オフィス)$"""
+    )
+    private val COMPANY_SITE_TAIL_KANA_REGEX = Regex(
+        """^(.*[ァ-ヿ])(?:[一-龥]{2,4}(?:工場|支社|本社)|[一-龥]{1,3}オフィス)$"""
+    )
     private val DEPT_COMPANY_END_REGEX = Regex(
         """(?:事務所|事务所|医院|醫院|組合|会社|公司|法人|財團|基金會|銀行|グループ|Ltd\.?|Centre|Center|Co\.?|Inc\.?)$"""
     )
@@ -167,12 +173,14 @@ object RuleFusion {
         )
         val (splitDept, rawFinalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
         val finalTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
-        val finalCompany = dropCompanyTailAfterRule(
-            preferRuleCompanyOverLatinAi(
-                fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+        val finalCompany = dropSiteTailFromCompany(
+            dropCompanyTailAfterRule(
+                preferRuleCompanyOverLatinAi(
+                    fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+                    rules.company
+                ),
                 rules.company
-            ),
-            rules.company
+            )
         )
         val finalDept = dropCompanyPrefixFromDept(
             dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
@@ -373,6 +381,22 @@ object RuleFusion {
             COMPANY_MUNI_TAIL_REGEX.containsMatchIn(r) ||
             COMPANY_CORP_HOJIN_REGEX.containsMatchIn(r)
         return if (validRuleShape) rule else fused
+    }
+
+    private fun dropSiteTailFromCompany(company: String): String {
+        val c = company.filterNot { it.isWhitespace() }
+        val match = COMPANY_SITE_TAIL_SHORT_REGEX.matchEntire(c)
+            ?: COMPANY_SITE_TAIL_KANA_REGEX.matchEntire(c)
+            ?: return company
+        val keep = match.groupValues[1]
+        if (keep.isEmpty()) return company
+        var rem = keep.length
+        var cut = 0
+        while (cut < company.length && rem > 0) {
+            if (!company[cut].isWhitespace()) rem--
+            cut++
+        }
+        return company.substring(0, cut).trim().ifEmpty { company }
     }
 
     private fun isKanjiName(s: String): Boolean =
