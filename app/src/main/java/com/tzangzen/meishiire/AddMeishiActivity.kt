@@ -79,6 +79,7 @@ class AddMeishiActivity : AppCompatActivity() {
     private var currentBackImagePath: String = ""
     private var existingCreatedAt: String = ""
     private var existingCardLang: String = ""
+    private var detectedCardLang: String? = null
 
     private fun getEffectivePreferredLang(): String {
         return existingCardLang.ifBlank { CardLanguageHelper.getPreferredLanguage(this) }
@@ -674,7 +675,6 @@ class AddMeishiActivity : AppCompatActivity() {
     private fun runOcrRecognition(uri: Uri, isBackSide: Boolean) {
         try {
             val image = InputImage.fromFilePath(this, uri)
-            val targetLang = getEffectivePreferredLang()
 
             recognitionProgressDialog?.dismiss()
             recognitionProgressDialog = RecognitionProgressDialog(this).apply {
@@ -689,17 +689,12 @@ class AddMeishiActivity : AppCompatActivity() {
                 )
             }
 
-            OcrRecognizerManager.recognizeForScan(
-                image = image,
-                preferredLang = targetLang,
-                onSuccess = { batchOutput ->
-                    val rawText = batchOutput.rawText
-                    if (rawText.isBlank() && batchOutput.lines.isEmpty()) {
-                        recognitionProgressDialog?.dismiss()
-                        Toast.makeText(this, getString(R.string.toast_ocr_empty), Toast.LENGTH_SHORT).show()
-                        return@recognizeForScan
-                    }
-
+            val handleOcrSuccess: (OcrRecognizerManager.OcrBatchOutput, String) -> Unit = { batchOutput, targetLang ->
+                val rawText = batchOutput.rawText
+                if (rawText.isBlank() && batchOutput.lines.isEmpty()) {
+                    recognitionProgressDialog?.dismiss()
+                    Toast.makeText(this, getString(R.string.toast_ocr_empty), Toast.LENGTH_SHORT).show()
+                } else {
                     val baseFormBeforeScan = captureCurrentFormAsOcrResult()
                     val effectiveOcrLines = batchOutput.lines.ifEmpty {
                         rawText.lines().map { OcrLine(text = it) }
@@ -716,11 +711,45 @@ class AddMeishiActivity : AppCompatActivity() {
                         baseFormBeforeScan = baseFormBeforeScan,
                         isBackSide = isBackSide
                     )
-                },
-                onFailure = { e ->
-                    Toast.makeText(this, getString(R.string.toast_ocr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
-            )
+            }
+
+            val handleOcrFailure: (Exception) -> Unit = { e ->
+                Toast.makeText(this, getString(R.string.toast_ocr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+            }
+
+            if (existingCardLang.isBlank() && CardLanguageHelper.isAuto(this)) {
+                val fallbackLang = CardLanguageHelper.getPreferredLanguage(this)
+                OcrRecognizerManager.recognizeForScanAuto(
+                    image = image,
+                    fallbackLang = fallbackLang,
+                    onSuccess = { batchOutput, detectedLang ->
+                        if (batchOutput.rawText.isBlank() && batchOutput.lines.isEmpty()) {
+                            handleOcrSuccess(batchOutput, detectedLang)
+                            return@recognizeForScanAuto
+                        }
+                        val existingDetected = detectedCardLang
+                        val targetLang = if (isBackSide && existingDetected != null) {
+                            existingDetected
+                        } else {
+                            detectedCardLang = detectedLang
+                            detectedLang
+                        }
+                        handleOcrSuccess(batchOutput, targetLang)
+                    },
+                    onFailure = handleOcrFailure
+                )
+            } else {
+                val targetLang = getEffectivePreferredLang()
+                OcrRecognizerManager.recognizeForScan(
+                    image = image,
+                    preferredLang = targetLang,
+                    onSuccess = { batchOutput ->
+                        handleOcrSuccess(batchOutput, targetLang)
+                    },
+                    onFailure = handleOcrFailure
+                )
+            }
         } catch (e: Exception) {
             Toast.makeText(this, getString(R.string.toast_image_read_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
@@ -917,7 +946,7 @@ class AddMeishiActivity : AppCompatActivity() {
             imagePath = currentFrontImagePath,
             backImagePath = currentBackImagePath,
             createdAt = createdAtValue,
-            cardLang = existingCardLang.ifBlank { null },
+            cardLang = existingCardLang.ifBlank { detectedCardLang },
         )
     }
 

@@ -69,6 +69,49 @@ object OcrRecognizerManager {
     }
 
     /**
+     * 自动语言扫描入口：
+     * 先用日文识别器识别并判定语言；若判定为 zh-CN / zh-TW，则补跑中文为主的双识别器合并（失败时回落日文结果）。
+     */
+    fun recognizeForScanAuto(
+        image: InputImage,
+        fallbackLang: String,
+        onSuccess: (OcrBatchOutput, String) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val jaClient = getJapaneseClient()
+        jaClient.process(image)
+            .addOnSuccessListener { visionText ->
+                val lines = extractOcrLines(visionText)
+                val effectiveLines = if (lines.isNotEmpty()) {
+                    lines
+                } else {
+                    visionText.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
+                }
+                val jaOutput = OcrBatchOutput(visionText.text, effectiveLines)
+                val detected = CardLanguageDetector.detect(effectiveLines.joinToString("\n") { it.text })
+                if (detected == CardLanguageHelper.LANG_ZH_CN || detected == CardLanguageHelper.LANG_ZH_TW) {
+                    runDualRecognizers(
+                        image = image,
+                        primaryClient = getChineseClient(),
+                        secondaryClient = getJapaneseClient(),
+                        primaryIsChinese = true,
+                        onSuccess = { dualOutput ->
+                            onSuccess(dualOutput, detected)
+                        },
+                        onFailure = {
+                            onSuccess(jaOutput, detected)
+                        }
+                    )
+                } else {
+                    onSuccess(jaOutput, detected ?: fallbackLang)
+                }
+            }
+            .addOnFailureListener { e ->
+                onFailure(e)
+            }
+    }
+
+    /**
      * “重新识别”入口：
      * 两个识别器合并，按优先语言调整主辅先后顺序：
      * - zh-CN / zh-TW：中文识别器为主，日文识别器为辅
