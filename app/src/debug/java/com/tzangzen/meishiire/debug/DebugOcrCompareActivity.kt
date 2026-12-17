@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -15,6 +16,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.tzangzen.meishiire.util.EdgeToEdgeHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +45,11 @@ class DebugOcrCompareActivity : AppCompatActivity() {
             setTextIsSelectable(false)
             text = "准备中…"
         }
-        setContentView(textView)
+        val frame = FrameLayout(this).apply {
+            addView(textView)
+        }
+        setContentView(frame)
+        EdgeToEdgeHelper.applyEdgeToEdge(this, frame, applyTopPadding = true, applyBottomPadding = true)
         lifecycleScope.launch(Dispatchers.IO) {
             runCompare(textView)
         }
