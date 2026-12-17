@@ -33,6 +33,11 @@ object RuleFusion {
         """(?s)^(.+?(?:部|課|室|局|所|センター|グループ|チーム|本部))\s*(?:副?[部課室]長|グループ長|センター長|チーム長|係長|課長代理|リーダ|副本部長?|副部長)"""
     )
     private val DEPT_TITLE_TAIL_REGEX = Regex("長|兼|主幹")
+    private val DEPT_TAIL_UNIT_REGEX =
+        Regex("""[^長主担]*(?:部|課|室|グループ|Gr|G|チーム|センター)""")
+    private val DEPT_TAIL_PAREN_REGEX = Regex("""[(（][^()（）]+[)）]""")
+    private val DEPT_TAIL_FORBIDDEN_REGEX = Regex("""本社|www|□|[A-Za-z]{6,}\.|\d{3}|・""")
+    private val DEPT_LOWEST_UNIT_END_REGEX = Regex("""(?:課|グループ|Gr|チーム|係|G)$""")
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
     private val JP_PREF_BEFORE_CN_REGEX =
         Regex("""^[\u4e00-\u9fff]{1,4}県(?=[\u4e00-\u9fff]{1,6}(?:省|自治区))""")
@@ -183,8 +188,19 @@ object RuleFusion {
     private fun extendDeptByShortRuleTail(result: String, rulesDept: String): String {
         val a = result.filterNot { it.isWhitespace() }
         val b = rulesDept.filterNot { it.isWhitespace() }
-        if (a.isNotEmpty() && b.startsWith(a) && (b.length - a.length) in 1..4) {
-            return tidyDept(rulesDept.trim())
+        if (a.isEmpty() || !b.startsWith(a)) return result
+        val diff = b.length - a.length
+        if (diff in 1..4) return tidyDept(rulesDept.trim())
+        if (diff in 5..20) {
+            val t = b.substring(a.length)
+            val validShape = DEPT_TAIL_UNIT_REGEX.matches(t) || DEPT_TAIL_PAREN_REGEX.matches(t)
+            if (validShape &&
+                !DEPT_TAIL_FORBIDDEN_REGEX.containsMatchIn(t) &&
+                !DEPT_LOWEST_UNIT_END_REGEX.containsMatchIn(a) &&
+                longestCommonSubstringLength(a, t, 3) < 3
+            ) {
+                return tidyDept(rulesDept.trim())
+            }
         }
         return result
     }
@@ -270,8 +286,8 @@ object RuleFusion {
         return true
     }
 
-    private fun longestCommonSubstringLength(a: String, b: String): Int {
-        if (a.length < 6 || b.length < 6) return 0
+    private fun longestCommonSubstringLength(a: String, b: String, minLen: Int = 6): Int {
+        if (a.length < minLen || b.length < minLen) return 0
         val dp = IntArray(b.length + 1)
         var maxLen = 0
         for (i in 1..a.length) {

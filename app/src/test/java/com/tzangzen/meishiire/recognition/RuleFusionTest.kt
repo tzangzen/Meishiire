@@ -796,15 +796,17 @@ class RuleFusionTest {
                 OcrResult(department = "技術事業部モデリング室CAD2")
             ).department
         )
+        // PD8T 取代 PD5T 的封顶 4 字
         assertEquals(
-            "開発本部",
+            "開発本部開発第4部",
             RuleFusion.fuse(
                 OcrResult(department = "開発本部"),
                 OcrResult(department = "開発本部開発第4部")
             ).department
         )
+        // PD8T 取代 PD5T 的封顶 4 字
         assertEquals(
-            "土木営業本部",
+            "土木営業本部(官庁担当)",
             RuleFusion.fuse(
                 OcrResult(department = "土木営業本部"),
                 OcrResult(department = "土木営業本部(官庁担当)")
@@ -951,6 +953,122 @@ class RuleFusionTest {
                     title = "アドバイザー"
                 ),
                 OcrResult(title = "リクルーティングアドバイザー")
+            ).department
+        )
+    }
+
+    @Test
+    fun department_extendDeptByCleanLongRuleTail_cases() {
+        assertEquals(
+            "タイヤ技術本部総務グループ",
+            RuleFusion.fuse(
+                OcrResult(department = "タイヤ技術本部"),
+                OcrResult(department = "タイヤ技術本部総務グループ")
+            ).department
+        )
+        assertEquals(
+            "VICT技術本部第三技術部",
+            RuleFusion.fuse(
+                OcrResult(department = "VICT技術本部"),
+                OcrResult(department = "VICT技術本部第三技術部")
+            ).department
+        )
+        assertEquals(
+            "車両開発本部車両性能開発部機能開発室人間工学Gr",
+            RuleFusion.fuse(
+                OcrResult(department = "車両開発本部車両性能開発部機能開発室"),
+                OcrResult(department = "車両開発本部車両性能開発部機能開発室人間工学Gr")
+            ).department
+        )
+        assertEquals(
+            "神戸事業所AD&ADAS技術2部第1技術室",
+            RuleFusion.fuse(
+                OcrResult(department = "神戸事業所"),
+                OcrResult(department = "神戸事業所AD&ADAS技術2部第1技術室")
+            ).department
+        )
+        assertEquals(
+            "総務部人材開発課",
+            RuleFusion.fuse(
+                OcrResult(department = "総務部人材開発課"),
+                OcrResult(department = "総務部人材開発課東京準備室")
+            ).department
+        )
+        assertEquals(
+            "第2技術部",
+            RuleFusion.fuse(
+                OcrResult(department = "第2技術部"),
+                OcrResult(department = "第2技術部人夢・技術グループ")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部開発営業部長")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部営業部長室")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部営業担当部")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部本社研究所")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部本社営業部")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部www.u-dsk.co.jp事業部")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部sample.jp営業部")
+            ).department
+        )
+        assertEquals(
+            "開発本部",
+            RuleFusion.fuse(
+                OcrResult(department = "開発本部"),
+                OcrResult(department = "開発本部第123開発部")
+            ).department
+        )
+        assertEquals(
+            "技術開発部",
+            RuleFusion.fuse(
+                OcrResult(department = "技術開発部"),
+                OcrResult(department = "技術開発部技術開発課")
+            ).department
+        )
+        assertEquals(
+            "神戸事業所",
+            RuleFusion.fuse(
+                OcrResult(department = "神戸事業所"),
+                OcrResult(department = "神戸事業所一二三四五六七八九十一二三四五六七八九十部")
             ).department
         )
     }
