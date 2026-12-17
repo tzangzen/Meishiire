@@ -53,6 +53,8 @@ object RuleFusion {
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
+    private val KATAKANA_DEPT_TITLE_REGEX =
+        Regex("""([ァ-ヶー]{6,})(マネージャー|ディレクター)""")
     private val KANA_VOICING_FIX = listOf(
         Regex("バーク") to "パーク",
         Regex("ブライム") to "プライム",
@@ -77,6 +79,21 @@ object RuleFusion {
                 TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
             }
         )
+        val fusedDept = stripOwnTitleFromDept(
+            dropDeptTitleTail(
+                extendDeptByShortRuleTail(
+                    voicingFix(
+                        local.department,
+                        rules.department,
+                        tidyDept(fuseDepartment(local, rules))
+                    ),
+                    rules.department
+                ),
+                rules.department
+            ),
+            listOf(local.title, rules.title, fusedTitle)
+        )
+        val (finalDept, finalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
         return local.copy(
             lastName = if (fillName) rules.lastName else local.lastName,
             firstName = if (fillName) rules.firstName else local.firstName,
@@ -92,22 +109,9 @@ object RuleFusion {
             website = fillIfBlank(local.website, rules.website),
             company = fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
             // 离线 tune 修53／伤3、val 修12／伤1
-            title = fusedTitle,
+            title = finalTitle,
             // 离线 tune 修54／伤4、val 修20／伤0
-            department = stripOwnTitleFromDept(
-                dropDeptTitleTail(
-                    extendDeptByShortRuleTail(
-                        voicingFix(
-                            local.department,
-                            rules.department,
-                            tidyDept(fuseDepartment(local, rules))
-                        ),
-                        rules.department
-                    ),
-                    rules.department
-                ),
-                listOf(local.title, rules.title, fusedTitle)
-            ),
+            department = finalDept,
             // 离线 tune／val 修9／伤0
             address = stripAddrTrailJunk(
                 extendAddrByRuleInsideTail(
@@ -127,6 +131,15 @@ object RuleFusion {
                 )
             )
         )
+    }
+
+    private fun splitKatakanaDeptTitle(department: String, title: String): Pair<String, String> {
+        if (department.trim().isNotEmpty()) return department to title
+        val compactTitle = title.filterNot { it.isWhitespace() }
+        val match = KATAKANA_DEPT_TITLE_REGEX.matchEntire(compactTitle) ?: return department to title
+        // プロジェクト／プロダクト＋マネージャーは職位全体として標注される（q d s53q_0311）
+        if (match.groupValues[1] == "プロジェクト" || match.groupValues[1] == "プロダクト") return department to title
+        return match.groupValues[1] to match.groupValues[2]
     }
 
     private fun fixKanaVoicing(s: String): String {

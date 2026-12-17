@@ -1209,4 +1209,49 @@ class RuleFusionTest {
             ).address
         )
     }
+
+    @Test
+    fun splitKatakanaDeptTitle_cases() {
+        val managerFused = RuleFusion.fuse(
+            OcrResult(department = "", title = "コーポレートアカウントマネージャー"),
+            OcrResult()
+        )
+        assertEquals("コーポレートアカウント", managerFused.department)
+        assertEquals("マネージャー", managerFused.title)
+
+        val directorFused = RuleFusion.fuse(
+            OcrResult(department = "", title = "リージョナルセールス ディレクター"),
+            OcrResult()
+        )
+        assertEquals("リージョナルセールス", directorFused.department)
+        assertEquals("ディレクター", directorFused.title)
+
+        val nonEmptyDept = RuleFusion.fuse(
+            OcrResult(department = "営業部", title = "コーポレートアカウントマネージャー"),
+            OcrResult()
+        )
+        assertEquals("営業部", nonEmptyDept.department)
+        assertEquals("コーポレートアカウントマネージャー", nonEmptyDept.title)
+
+        val shortKana = RuleFusion.fuse(
+            OcrResult(department = "", title = "プロダクトマネージャー"),
+            OcrResult()
+        )
+        assertEquals("", shortKana.department)
+        assertEquals("プロダクトマネージャー", shortKana.title)
+
+        val englishTitle = RuleFusion.fuse(
+            OcrResult(department = "", title = "Manager"),
+            OcrResult()
+        )
+        assertEquals("", englishTitle.department)
+        assertEquals("Manager", englishTitle.title)
+
+        val kanjiTitle = RuleFusion.fuse(
+            OcrResult(department = "", title = "営業マネージャー"),
+            OcrResult()
+        )
+        assertEquals("", kanjiTitle.department)
+        assertEquals("営業マネージャー", kanjiTitle.title)
+    }
 }
