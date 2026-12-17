@@ -37,13 +37,39 @@ object RuleFusion {
         phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
         // 离线 tune 修4／伤0、val 修1／伤0
         phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
+        company = voicingFix(local.company, rules.company, local.company),
         // 离线 tune 修53／伤3、val 修12／伤1
-        title = TitleGuard.stripQualTail(fuseTitle(local.title, rules.title)),
+        title = voicingFix(
+            local.title,
+            rules.title,
+            TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
+        ),
         // 离线 tune 修54／伤4、val 修20／伤0
-        department = tidyDept(fuseDepartment(local, rules)),
+        department = voicingFix(
+            local.department,
+            rules.department,
+            tidyDept(fuseDepartment(local, rules))
+        ),
         // 离线 tune／val 修9／伤0
-        address = stripAddrOrgTail(fuseAddress(local.address, rules.address))
+        address = voicingFix(
+            local.address,
+            rules.address,
+            stripAddrOrgTail(fuseAddress(local.address, rules.address))
+        )
     )
+
+    private fun voicingFix(local: String, rules: String, fused: String): String {
+        if (local.length != rules.length || local == rules) return fused
+        for (i in local.indices) {
+            val l = local[i]
+            val r = rules[i]
+            if (l == r) continue
+            val rNfd = Normalizer.normalize(r.toString(), Normalizer.Form.NFD)
+            val lNfd = Normalizer.normalize(l.toString(), Normalizer.Form.NFD)
+            if ('\u309A' !in rNfd || '\u3099' !in lNfd) return fused
+        }
+        return rules
+    }
 
     private fun n(s: String): String =
         STRIP_FOR_COMPARE.replace(Normalizer.normalize(s, Normalizer.Form.NFKC), "")
