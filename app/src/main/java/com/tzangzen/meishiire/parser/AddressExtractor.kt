@@ -22,6 +22,9 @@ object AddressExtractor {
     private val IN_FACILITY_CONT_REGEX = Regex(
         """^[(（]?([^()（）]*(?:株式会社|有限会社|合同会社|工場|製作所|研究所|事業所)[^()（）]*内)[)）]?$"""
     )
+    private val SITE_IN_FACILITY_CONT_REGEX = Regex("""^[(（]?([ァ-ヶー\u4E00-\u9FFF·・]{2,}サイト[^()（）]*内)[)）]?$""")
+    private val TRAILING_JP_POSTAL_REGEX = Regex("""\s*〒\s*(?:(\d{2,3})-?(\d{4}))\s*$""")
+    private val NEW_ADDR_SEGMENT_LABEL_REGEX = Regex("""^(?:【[^】]{1,12}】|\S{0,10}(?:本社|本店|支社|支店|営業所|事務所|工場|センター)\s*[:：]?)""")
 
     private val JP_POSTAL_REGEX = Regex("""(?:〒\s*\d{3}-?\d{4}|(?<![\d\-])(?<!\d\))(?<!\d\)\s)\d{3}-\d{4}(?![\d\-])|(?<![A-Za-z0-9])T\s?\d{3}-?\d{4}(?![\d\-]))""")
     private val POSTAL_T_PREFIX_REGEX = Regex("""(?<![A-Za-z0-9])T\s?(\d{3}-?\d{4})(?![\d\-])""")
@@ -138,7 +141,11 @@ object AddressExtractor {
                         var seenPostal = false
                         for (bItem in blockItems) {
                             val hasPostal = JP_POSTAL_REGEX.containsMatchIn(bItem.norm)
-                            if (seenPostal && hasPostal) {
+                            val startsNewAddress = bItem.norm.startsWith("〒") ||
+                                POSTAL_T_AT_START_REGEX.containsMatchIn(bItem.norm) ||
+                                PREFECTURES.any { bItem.norm.contains(it) } ||
+                                NEW_ADDR_SEGMENT_LABEL_REGEX.containsMatchIn(bItem.norm)
+                            if (seenPostal && hasPostal && startsNewAddress) {
                                 segments.add(current)
                                 current = mutableListOf()
                             }
@@ -159,10 +166,23 @@ object AddressExtractor {
                         blockItems
                     }
 
+                    var hasPostalInChosen = false
                     val fullText = chosenItems.mapIndexed { idx, bItem ->
                         var cleaned = stripOfficeLabel(bItem.norm.replace(ADDRESS_PREFIX_REGEX, "").trim())
                         if (idx == 0 && pref == "ja") {
                             cleaned = stripJaAddressLabel(cleaned)
+                        }
+                        if (idx > 0) {
+                            val pm = TRAILING_JP_POSTAL_REGEX.find(cleaned)
+                            if (pm != null) {
+                                val isSevenDigits = pm.groupValues[1].length + pm.groupValues[2].length == 7
+                                if (!isSevenDigits || hasPostalInChosen) {
+                                    cleaned = cleaned.substring(0, pm.range.first).trim()
+                                }
+                            }
+                        }
+                        if (JP_POSTAL_REGEX.containsMatchIn(cleaned)) {
+                            hasPostalInChosen = true
                         }
                         matchInFacilityContinuation(cleaned) ?: cleaned
                     }.joinToString(" ")
@@ -203,6 +223,7 @@ object AddressExtractor {
     }
 
     private val POSTAL_GLYPH_PREFIX_REGEX = Regex("""^〒?\s*([0-9OISlBZo|.\-]{6,12})(?=\s*[\u4E00-\u9FFF])""")
+    private val POSTAL_EXPLICIT_SUFFIX_REGEX = Regex("""^(?!〒|\d{7})([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*〒\s*(\d{3})-?(\d{4})\|?$""")
     private val POSTAL_GLYPH_SUFFIX_REGEX = Regex("""^([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*〒?\s*([0-9OISlBZo|](?:[.\-]*[0-9OISlBZo|]){6})\|?$""")
 
     private fun fixPostalGlyphs(s: String): String {
@@ -230,6 +251,11 @@ object AddressExtractor {
             val digits = mapDigits(prefix) ?: return s
             val head = m.value.length - prefix.length
             return s.substring(0, head).trim() + digits + s.substring(m.value.length)
+        }
+
+        val esm = POSTAL_EXPLICIT_SUFFIX_REGEX.find(s)
+        if (esm != null) {
+            return esm.groupValues[2] + esm.groupValues[3] + esm.groupValues[1].trimEnd()
         }
 
         val sm = POSTAL_GLYPH_SUFFIX_REGEX.find(s) ?: return s
@@ -285,9 +311,13 @@ object AddressExtractor {
                 !CompanyExtractor.containsLegalEntityKeyword(line) &&
                 BUILDING_WING_CONT_REGEX.containsMatchIn(line)
             ) return true
-            if (IN_FACILITY_CONT_REGEX.matches(line)) return true
+            if (PhoneExtractor.extractPhoneNumbersFromSegment(line).isEmpty() &&
+                IN_FACILITY_CONT_REGEX.matches(line)
+            ) return true
         }
         if (isStopLineForAddress(line)) return false
+        if (!CompanyExtractor.containsLegalEntityKeyword(line) && SITE_IN_FACILITY_CONT_REGEX.matches(line)) return true
+        if (isJapaneseTrailingPostalCont(line)) return true
         if (EN_COUNTRY_LINE_REGEX.matches(line) || isPlainLatin(line) && EN_POSTAL_LINE_REGEX.matches(line)) return true
         if (SG_UNIT_LINE_REGEX.containsMatchIn(line)) return true
         if (isAddressStartLine(line)) return true
@@ -308,9 +338,20 @@ object AddressExtractor {
         return false
     }
 
+    private fun isJapaneseTrailingPostalCont(line: String): Boolean {
+        val m = TRAILING_JP_POSTAL_REGEX.find(line) ?: return false
+        val body = line.substring(0, m.range.first).trim()
+        val compact = body.replace(" ", "")
+        if (compact.length < 4) return false
+        if (!compact.all { TextNormalizer.isCjkOrKana(it) || it in "ー々ヶ・·" }) return false
+        if (DeptTitleExtractor.isSingleWholeTitle(body, "ja")) return false
+        return true
+    }
+
     private fun matchInFacilityContinuation(line: String): String? {
         if (PhoneExtractor.hasExplicitPhoneOrFaxLabel(line) || ContactExtractor.hasEmailOrWebsite(line)) return null
-        return IN_FACILITY_CONT_REGEX.matchEntire(line)?.groupValues?.get(1)?.trim()
+        return (IN_FACILITY_CONT_REGEX.matchEntire(line) ?: SITE_IN_FACILITY_CONT_REGEX.matchEntire(line))
+            ?.groupValues?.get(1)?.trim()
     }
 
     private val CLEAN_TAIL_CJK_OR_DIGIT_REGEX = Regex("""[\u3040-\u30FF\u4E00-\u9FFF\d]""")

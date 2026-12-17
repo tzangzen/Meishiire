@@ -1,5 +1,6 @@
 package com.tzangzen.meishiire.parser
 
+import com.tzangzen.meishiire.OcrParser
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -105,6 +106,105 @@ class AddressExtractorTest {
         assertEquals(
             "東京都港区1-2-3 100-0001",
             AddressExtractor.extract(makeContext("東京都港区1-2-3 100-0001"))
+        )
+    }
+
+    @Test
+    fun testBuildingContinuationWithIncompleteTrailingPostal() {
+        val ctx = makeContext(
+            "東京都品川区東五反田2-17-1",
+            "オーバルコート大崎マークウエスト 〒41-8639",
+            "E-mail: test@example.com"
+        )
+        assertEquals(
+            "東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト",
+            AddressExtractor.extract(ctx)
+        )
+
+        val withLeadingPostal = makeContext(
+            "〒141-8639 東京都品川区東五反田2-17-1",
+            "オーバルコート大崎マークウエスト 〒141-8639",
+            "E-mail: test@example.com"
+        )
+        assertEquals(
+            "〒141-8639 東京都品川区東五反田2-17-1 オーバルコート大崎マークウエスト",
+            AddressExtractor.extract(withLeadingPostal)
+        )
+    }
+
+    @Test
+    fun testBuildingContinuationWithTrailingPostalMovesPostalToPrefix() {
+        val ctx = makeContext(
+            "東京都港区芝浦1-1-1",
+            "浜松町ビルディング(総合受付 26F) 〒105-0023",
+            "Tel: 080-9367-7371"
+        )
+        assertEquals(
+            "1050023東京都港区芝浦1-1-1 浜松町ビルディング総合受付 26F",
+            AddressExtractor.extract(ctx)
+        )
+
+        val spacedFloorResult = OcrParser.parse(
+            "東京都港区芝浦1-1-1\n浜松町ビルディング(総合受付 26 F) 〒105-0023\nTel: 080-9367-7371"
+        )
+        assertEquals(
+            "1050023東京都港区芝浦1-1-1 浜松町ビルディング総合受付 26 F",
+            spacedFloorResult.address
+        )
+        assertEquals("080-9367-7371", spacedFloorResult.phoneMobile)
+    }
+
+    @Test
+    fun testSiteInFacilityContinuation() {
+        val ctx = makeContext(
+            "〒525-0055 滋賀県草津市野路町3023番地",
+            "ニプロ·ライフサイエンスサイト内",
+            "TEL077-562-1234"
+        )
+        assertEquals(
+            "〒525-0055 滋賀県草津市野路町3023番地 ニプロ·ライフサイエンスサイト内",
+            AddressExtractor.extract(ctx)
+        )
+
+        val parsed = OcrParser.parse(
+            "〒525-0055 滋賀県草津市野路町3023番地\nニプロ·ライフサイエンスサイト内\nTEL077-562-1234"
+        )
+        assertEquals(
+            "〒525-0055 滋賀県草津市野路町3023番地 ニプロ・ライフサイエンスサイト内",
+            parsed.address
+        )
+        assertEquals("077-562-1234", parsed.phoneMain)
+    }
+
+    @Test
+    fun testContinuationGuardsRejectNonAddressLines() {
+        assertEquals(
+            "東京都品川区東五反田2-17-1",
+            AddressExtractor.extract(
+                makeContext(
+                    "東京都品川区東五反田2-17-1",
+                    "株式会社テスト 〒41-8639"
+                )
+            )
+        )
+        assertEquals(
+            "東京都品川区東五反田2-17-1",
+            AddressExtractor.extract(
+                makeContext(
+                    "東京都品川区東五反田2-17-1",
+                    "テスト 〒41-8639"
+                )
+            )
+        )
+        assertEquals(
+            "東京都品川区東五反田2-17-1",
+            AddressExtractor.extract(
+                makeContext(
+                    "東京都品川区東五反田2-17-1",
+                    "営業部",
+                    "オーバルコート大崎マークウエスト 〒41-8639"
+                )
+            )
         )
     }
 }

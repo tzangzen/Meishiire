@@ -10,7 +10,7 @@ data class PhoneParseResult(
 object PhoneExtractor {
 
     private val ZH = "[传傳侍使博停傅][真員頁页](?=\\s*[:：]?\\s*[(+\\d])"
-    private val FAX_RE = Regex("""(?i)\b(?:F ?A ?X(?=\b|\d)|F\b)|ファックス|ファクス|传真|傳真|""" + ZH)
+    private val FAX_RE = Regex("""(?i)\b(?:F ?A ?X(?=\b|\d)|(?:(?<!\d\s)|(?=\s*[:：.]?\s*[(+]?\d))F\b)|ファックス|ファクス|传真|傳真|""" + ZH)
     private val DASHY = Regex("""\(?0(?:[\s\-().]{0,4}\d){9,10}(?![\s\-]?\d)""")
     private val DASHY_OK = Regex("""\(?0\d{1,4}[-)]{1,2}\(?\d{1,4}[-)]\d{3,4}""")
 
