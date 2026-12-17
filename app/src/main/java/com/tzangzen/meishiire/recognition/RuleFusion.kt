@@ -183,14 +183,17 @@ object RuleFusion {
         )
         val (splitDept, rawFinalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
         val finalTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
-        val finalCompany = dropSiteTailFromCompany(
-            dropCompanyTailAfterRule(
-                preferRuleCompanyOverLatinAi(
-                    fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+        val finalCompany = preferRuleCompanyCorpSuffix(
+            dropSiteTailFromCompany(
+                dropCompanyTailAfterRule(
+                    preferRuleCompanyOverLatinAi(
+                        fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+                        rules.company
+                    ),
                     rules.company
-                ),
-                rules.company
-            )
+                )
+            ),
+            rules.company
         )
         val finalDept = dropCompanyPrefixFromDept(
             dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
@@ -452,6 +455,19 @@ object RuleFusion {
             cut++
         }
         return company.substring(0, cut).trim().ifEmpty { company }
+    }
+
+    private fun preferRuleCompanyCorpSuffix(fused: String, rule: String): String {
+        val f = fused.filterNot { it.isWhitespace() }
+        val r = rule.filterNot { it.isWhitespace() }
+        if (f.isEmpty() || r.isEmpty() || f == r) return fused
+        if (r == "${f}株式会社" || r == "${f}有限会社") return rule
+        if (f.length > 3 && f.endsWith("式会社") && f[f.length - 4] != '株' &&
+            r == "${f.dropLast(3)}株式会社"
+        ) {
+            return rule
+        }
+        return fused
     }
 
     private fun isKanjiName(s: String): Boolean =

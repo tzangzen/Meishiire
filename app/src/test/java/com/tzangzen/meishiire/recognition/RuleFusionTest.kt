@@ -2826,4 +2826,67 @@ class RuleFusionTest {
             ).email
         )
     }
+
+    @Test
+    fun company_preferRuleCompanyCorpSuffix_cases() {
+        // 返回规则：补回株式会社／有限会社，或修复缺「株」的「式会社」
+        assertEquals(
+            "住友電工システムソリューション株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "住友電工システムソリューション"),
+                OcrResult(company = "住友電工システムソリューション株式会社")
+            ).company
+        )
+        assertEquals(
+            "サンプル有限会社",
+            RuleFusion.fuse(
+                OcrResult(company = "サンプル"),
+                OcrResult(company = "サンプル有限会社")
+            ).company
+        )
+        assertEquals(
+            "ニチコン株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "ニチコン式会社"),
+                OcrResult(company = "ニチコン株式会社")
+            ).company
+        )
+
+        // 不动：F=R、AI 含株式会社而规则不含、R 为空、F 为空、仅「式会社」无主体
+        assertEquals(
+            "住友電工システムソリューション株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "住友電工システムソリューション株式会社"),
+                OcrResult(company = "住友電工システムソリューション株式会社")
+            ).company
+        )
+        assertEquals(
+            "ニチコン株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "ニチコン株式会社"),
+                OcrResult(company = "ニチコン")
+            ).company
+        )
+        assertEquals(
+            "住友電工システムソリューション",
+            RuleFusion.fuse(
+                OcrResult(company = "住友電工システムソリューション"),
+                OcrResult(company = "")
+            ).company
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(company = ""),
+                OcrResult(company = "")
+            ).company
+        )
+        assertEquals(
+            "式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "式会社"),
+                OcrResult(company = "株式会社")
+            ).company
+        )
+    }
 }
