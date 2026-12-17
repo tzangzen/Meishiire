@@ -41,6 +41,10 @@ object RuleFusion {
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
     private val JP_PREF_BEFORE_CN_REGEX =
         Regex("""^[\u4e00-\u9fff]{1,4}県(?=[\u4e00-\u9fff]{1,6}(?:省|自治区))""")
+    private val JP_PREF_BEFORE_CN_EXT_REGEX = Regex(
+        """^(\s*(?:PC\.?\s*)?\d{0,7}\s*)(?:東京都|北海道|大阪府|京都府|[\u4e00-\u9fff]{2,3}県)\s*(?=[^\s]*[省區縣镇鎮樓楼层層號])"""
+    )
+    private val JP_KANA_REGEX = Regex("""[\u3040-\u30ff\uff66-\uff9f]""")
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val ADDR_PREF_CHAR_REGEX = Regex("""[都道府県]""")
     private val ADDR_MUNI_CHAR_REGEX = Regex("""[市区町村]""")
@@ -357,7 +361,13 @@ object RuleFusion {
     private fun stripJpPrefBeforeCn(a: String): String {
         val trimmed = a.trimStart()
         val stripped = JP_PREF_BEFORE_CN_REGEX.replaceFirst(trimmed, "")
-        return if (stripped.length == trimmed.length) a else stripped
+        if (stripped.length != trimmed.length) return stripped
+        val match = JP_PREF_BEFORE_CN_EXT_REGEX.find(a) ?: return a
+        val rest = a.substring(match.range.last + 1)
+        val head = rest.take(4)
+        if ('県' in head || '府' in head) return a
+        if (JP_KANA_REGEX.containsMatchIn(rest)) return a
+        return match.groupValues[1] + rest
     }
 
     private fun fuseAddress(localAddr: String, rulesAddr: String): String {

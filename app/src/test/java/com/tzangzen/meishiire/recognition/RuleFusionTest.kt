@@ -745,6 +745,90 @@ class RuleFusionTest {
             "",
             RuleFusion.fuse(OcrResult(address = ""), OcrResult()).address
         )
+        assertEquals(
+            "广东省深圳市福田区深南大道4003号三辉大厦15层",
+            RuleFusion.fuse(
+                OcrResult(address = "大阪府广东省深圳市福田区深南大道4003号三辉大厦15层"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "吉林省吉林市船营区解放大路58号",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都吉林省吉林市船营区解放大路58号"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "上海市浦东新区张江高科技园区祖冲之路887弄71号3楼",
+            RuleFusion.fuse(
+                OcrResult(address = "山口県上海市浦东新区张江高科技园区祖冲之路887弄71号3楼"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "新北市汐止區新台五路一段97號13樓",
+            RuleFusion.fuse(
+                OcrResult(address = "宮崎県新北市汐止區新台五路一段97號13樓"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "235 桃園市桃園區中正路1200號8樓",
+            RuleFusion.fuse(
+                OcrResult(address = "235 愛知県桃園市桃園區中正路1200號8樓"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "臺中市西屯區臺灣大道四段1000號",
+            RuleFusion.fuse(
+                OcrResult(address = "兵庫県臺中市西屯區臺灣大道四段1000號"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "PC. 235 桃園市桃園區中正路1200號8樓",
+            RuleFusion.fuse(
+                OcrResult(address = "PC. 235 愛知県桃園市桃園區中正路1200號8樓"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "愛知県豊田市小坂本町1-9 豊田小坂ビル2階",
+            RuleFusion.fuse(
+                OcrResult(address = "愛知県豊田市小坂本町1-9 豊田小坂ビル2階"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区丸の内1-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区丸の内1-1-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "兵庫県神戸市中央区筒井町2-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "兵庫県神戸市中央区筒井町2-1-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都府中市新町1-1-1樓",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都府中市新町1-1-1樓"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都新宿区西新宿1-1-1の樓",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都新宿区西新宿1-1-1の樓"),
+                OcrResult()
+            ).address
+        )
     }
 
     @Test
