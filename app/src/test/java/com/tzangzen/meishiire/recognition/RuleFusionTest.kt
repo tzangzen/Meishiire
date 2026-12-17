@@ -1111,4 +1111,35 @@ class RuleFusionTest {
             ).address
         )
     }
+
+    @Test
+    fun address_extendAddrByRuleInsideTail_cases() {
+        val siteFused = RuleFusion.fuse(
+            OcrResult(address = "〒525-0055 滋賀県草津市野路町3023番地"),
+            OcrResult(address = "〒525-0055 滋賀県草津市野路町3023番地 ニプロ・ライフサイエンスサイト内")
+        ).address
+        assertTrue(siteFused.contains("ニプロ・ライフサイエンスサイト内"))
+
+        val floorFused = RuleFusion.fuse(
+            OcrResult(address = "〒171-0051 東京都豊島区長崎1-28-23"),
+            OcrResult(address = "東京都豊島区長崎1-28-23 〒171-0051 MUSE西池袋5階")
+        ).address
+        assertTrue(floorFused.contains("MUSE西池袋5階"))
+
+        assertEquals(
+            "〒674-8555 兵庫県明石市大久保町西脇64番地",
+            RuleFusion.fuse(
+                OcrResult(address = "〒674-8555 兵庫県明石市大久保町西脇64番地"),
+                OcrResult(address = "兵庫県明石市大久保町西脇64番地 〒674-8555 富士通株式会社 明石工場内")
+            ).address
+        )
+
+        assertEquals(
+            "〒650-0047 兵庫県神戸市中央区港島南町5-5-2",
+            RuleFusion.fuse(
+                OcrResult(address = "〒650-0047 兵庫県神戸市中央区港島南町5-5-2"),
+                OcrResult(address = "兵庫県神戸市中央区港島南町5-5-2,,JAPAN本社神戸市中央区港島南町5-5-2KIBCビル")
+            ).address
+        )
+    }
 }

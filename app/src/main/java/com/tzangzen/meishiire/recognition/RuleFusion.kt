@@ -44,6 +44,9 @@ object RuleFusion {
     private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
     private val ADDR_PREF_CHAR_REGEX = Regex("""[都道府県]""")
     private val ADDR_MUNI_CHAR_REGEX = Regex("""[市区町村]""")
+    private val ADDR_ZIP_REGEX = Regex("""〒?\s*\d{3}\s*-?\s*\d{4}""")
+    private val ADDR_INSIDE_TAIL_FORBIDDEN_REGEX =
+        Regex("""株|(?i:www)|@|(?<![A-Za-z])(?i:tel|fax)|[A-Za-z]{8,}""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -103,15 +106,18 @@ object RuleFusion {
                 listOf(local.title, rules.title, fusedTitle)
             ),
             // 离线 tune／val 修9／伤0
-            address = preferRuleAddrWhenAiGarbage(
-                fixKanaVoicing(
-                    stripJpPrefBeforeCn(
-                        voicingFix(
-                            local.address,
-                            rules.address,
-                            stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            address = extendAddrByRuleInsideTail(
+                preferRuleAddrWhenAiGarbage(
+                    fixKanaVoicing(
+                        stripJpPrefBeforeCn(
+                            voicingFix(
+                                local.address,
+                                rules.address,
+                                stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+                            )
                         )
-                    )
+                    ),
+                    rules.address
                 ),
                 rules.address
             )
@@ -360,4 +366,16 @@ object RuleFusion {
 
     private fun countAddrCjk(s: String): Int =
         s.count { it in '\u4e00'..'\u9fff' || it in 'ぁ'..'ん' || it in 'ァ'..'ヶ' }
+
+    private fun extendAddrByRuleInsideTail(result: String, rulesAddr: String): String {
+        val a = ADDR_ZIP_REGEX.replace(result, "").filterNot { it.isWhitespace() }
+        if (a.isEmpty()) return result
+        val b = ADDR_ZIP_REGEX.replace(rulesAddr, "").filterNot { it.isWhitespace() }
+        if (!b.startsWith(a)) return result
+        val t = b.substring(a.length)
+        if (t.length !in 3..20) return result
+        if (!t.endsWith('内') && !t.endsWith('階')) return result
+        if (ADDR_INSIDE_TAIL_FORBIDDEN_REGEX.containsMatchIn(t)) return result
+        return "${result.trimEnd()} $t"
+    }
 }
