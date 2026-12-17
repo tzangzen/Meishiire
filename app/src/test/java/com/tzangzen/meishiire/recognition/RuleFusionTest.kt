@@ -2289,4 +2289,74 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(title = "研究員"), OcrResult()).title
         )
     }
+
+    @Test
+    fun email_preferRuleEmailOverGenericAi_cases() {
+        // 取规则：AI 选通用邮箱而规则有个人邮箱
+        assertEquals(
+            "shizukay@kawasemi-kobo.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "info@kawasemi-kobo.co.jp"),
+                OcrResult(email = "shizukay@kawasemi-kobo.co.jp")
+            ).email
+        )
+        assertEquals(
+            "k.takada@nishiki-setsubi.com",
+            RuleFusion.fuse(
+                OcrResult(email = "soumu@nishiki-setsubi.com"),
+                OcrResult(email = "k.takada@nishiki-setsubi.com")
+            ).email
+        )
+        assertEquals(
+            "yen-i@ndut.edu.tw",
+            RuleFusion.fuse(
+                OcrResult(email = "emailyen-i@ndut.edu.tw"),
+                OcrResult(email = "yen-i@ndut.edu.tw")
+            ).email
+        )
+        assertEquals(
+            "s.wong@nexa.sg",
+            RuleFusion.fuse(
+                OcrResult(email = "enquiry@nexa.sg"),
+                OcrResult(email = "s.wong@nexa.sg")
+            ).email
+        )
+
+        // 不动场景
+        assertEquals(
+            "info@a.com",
+            RuleFusion.fuse(
+                OcrResult(email = "info@a.com"),
+                OcrResult(email = "tanaka@b.com")
+            ).email
+        )
+        assertEquals(
+            "info@a.com",
+            RuleFusion.fuse(
+                OcrResult(email = "info@a.com"),
+                OcrResult(email = "sales@a.com")
+            ).email
+        )
+        assertEquals(
+            "info@a.com",
+            RuleFusion.fuse(
+                OcrResult(email = "info@a.com"),
+                OcrResult(email = "")
+            ).email
+        )
+        assertEquals(
+            "shimizuk@keyence.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "shimizuk@keyence.co.jp"),
+                OcrResult(email = "shim_izuk@keyence.co.jp")
+            ).email
+        )
+        assertEquals(
+            "tanaka@a.com",
+            RuleFusion.fuse(
+                OcrResult(email = "tanaka@a.com"),
+                OcrResult(email = "suzuki@a.com")
+            ).email
+        )
+    }
 }

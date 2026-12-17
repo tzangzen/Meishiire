@@ -118,6 +118,10 @@ object RuleFusion {
         """^(.{3,24}?(?:事務所|事务所|医院|醫院|協同組合|有限公司|株式会社|有限会社))(.{2,}(?:部|課|课|室|組|组|班|科|局|中心|センター))$"""
     )
     private val DEPT_COMPANY_FORBIDDEN_REGEX = Regex("""事務所|事务所|医院|醫院|公司|会社|法人""")
+    private val GENERIC_EMAIL_LOCAL_REGEX = Regex(
+        """^(?:info|office|hr|sales|soumu|inquiry|enquiry|webmaster|support|contact|admin|mail|service|eigyo|jinji|keiri|somu|general|marketing|careers?|recruit|press|customer|cs|ir|reception|hello|email)$""",
+        RegexOption.IGNORE_CASE
+    )
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
         val addrBase = fillIfBlank(local.address, rules.address)
@@ -193,7 +197,10 @@ object RuleFusion {
             phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
             // 离线 tune 修4／伤0、val 修1／伤0
             phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
-            email = fillIfBlank(local.email, rules.email),
+            email = preferRuleEmailOverGenericAi(
+                fillIfBlank(local.email, rules.email),
+                rules.email
+            ),
             website = fillIfBlank(local.website, rules.website),
             company = finalCompany,
             // 离线 tune 修53／伤3、val 修12／伤1
@@ -258,6 +265,25 @@ object RuleFusion {
 
     private fun fillIfBlank(localVal: String, rulesVal: String): String =
         if (n(localVal).isEmpty() && n(rulesVal).isNotEmpty()) rulesVal else localVal
+
+    private fun preferRuleEmailOverGenericAi(fusedEmail: String, ruleEmail: String): String {
+        if (fusedEmail == ruleEmail) return fusedEmail
+        val fAt = fusedEmail.indexOf('@')
+        val rAt = ruleEmail.indexOf('@')
+        if (fAt <= 0 || rAt <= 0) return fusedEmail
+        val fDomain = fusedEmail.substring(fAt + 1)
+        val rDomain = ruleEmail.substring(rAt + 1)
+        if (fDomain.isEmpty() || !fDomain.equals(rDomain, ignoreCase = true)) return fusedEmail
+        val fLocal = fusedEmail.substring(0, fAt)
+        val rLocal = ruleEmail.substring(0, rAt)
+        if (GENERIC_EMAIL_LOCAL_REGEX.matches(fLocal) && !GENERIC_EMAIL_LOCAL_REGEX.matches(rLocal)) {
+            return ruleEmail
+        }
+        if (fLocal.lowercase() == "email${rLocal.lowercase()}") {
+            return ruleEmail
+        }
+        return fusedEmail
+    }
 
     private fun preferRuleNameOverAi(fusedName: String, ruleName: String): String {
         val f = fusedName.filterNot { it.isWhitespace() }
