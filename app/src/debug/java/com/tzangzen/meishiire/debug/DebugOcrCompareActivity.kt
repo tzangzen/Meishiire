@@ -92,8 +92,12 @@ class DebugOcrCompareActivity : AppCompatActivity() {
                         put("image_file", file.name)
                         put("width", bitmap.width)
                         put("height", bitmap.height)
+                        val jaStart = System.nanoTime()
                         put("ja", recognizeToJson(jaClient, image))
+                        put("ja_ms", (System.nanoTime() - jaStart) / 1_000_000L)
+                        val zhStart = System.nanoTime()
                         put("zh", recognizeToJson(zhClient, image))
+                        put("zh_ms", (System.nanoTime() - zhStart) / 1_000_000L)
                     }
                     val outFile = File(outDir, "${file.nameWithoutExtension}.json")
                     outFile.writeText(root.toString(2), Charsets.UTF_8)
