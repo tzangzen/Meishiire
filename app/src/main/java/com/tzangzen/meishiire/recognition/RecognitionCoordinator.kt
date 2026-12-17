@@ -124,19 +124,38 @@ class RecognitionCoordinator(
             .filterIsInstance<RecognizeOutcome.Success>()
         val first = rawSuccessful.firstOrNull()
         val rulesOutcome = activeOutcomes[RecognitionPlanner.Method.RULES] as? RecognizeOutcome.Success
-        val successful = if (first?.method == RecognitionPlanner.Method.LOCAL_DIRECT && rulesOutcome != null) {
-            listOf(first.copy(result = RuleFusion.fuse(first.result, rulesOutcome.result))) + rawSuccessful.drop(1)
+        val fusedResult = if (first?.method == RecognitionPlanner.Method.LOCAL_DIRECT && rulesOutcome != null) {
+            RuleFusion.fuse(first.result, rulesOutcome.result)
+        } else {
+            null
+        }
+        val successful = if (first != null && fusedResult != null) {
+            listOf(first.copy(result = fusedResult)) + rawSuccessful.drop(1)
         } else {
             rawSuccessful
         }
 
         if (RecognitionLog.isActive()) {
             val attemptsSnapshot = synchronized(attempts) { attempts.toList() }
+            val fusion = if (first != null && fusedResult != null) {
+                val b = first.result
+                listOf(
+                    "fax" to (b.fax to fusedResult.fax),
+                    "phoneMain" to (b.phoneMain to fusedResult.phoneMain),
+                    "phoneMobile" to (b.phoneMobile to fusedResult.phoneMobile),
+                    "title" to (b.title to fusedResult.title),
+                    "department" to (b.department to fusedResult.department)
+                ).filter { (_, v) -> v.first != v.second }
+                    .joinToString("；") { (k, v) -> "$k:「${v.first}」→「${v.second}」" }
+            } else {
+                ""
+            }
             RecognitionLog.record(
                 RecognitionLog.Entry(
                     timeMs = startMs,
                     attempts = attemptsSnapshot,
-                    adopted = successful.firstOrNull()?.method
+                    adopted = successful.firstOrNull()?.method,
+                    fusion = fusion
                 )
             )
         }

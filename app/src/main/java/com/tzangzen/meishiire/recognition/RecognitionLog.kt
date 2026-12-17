@@ -19,7 +19,8 @@ object RecognitionLog {
     data class Entry(
         val timeMs: Long,
         val attempts: List<Attempt>,
-        val adopted: RecognitionPlanner.Method?
+        val adopted: RecognitionPlanner.Method?,
+        val fusion: String = ""
     )
 
     internal var debugBuild: Boolean = BuildConfig.DEBUG
@@ -54,11 +55,14 @@ object RecognitionLog {
 
     fun formatLine(e: Entry): String {
         val timeStr = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(e.timeMs))
-        val parts = ArrayList<String>(e.attempts.size + 2)
+        val parts = ArrayList<String>(e.attempts.size + 3)
         parts.add(timeStr)
         for (attempt in e.attempts) {
             val labelPart = if (!attempt.label.isNullOrEmpty()) "[${attempt.label}]" else ""
             parts.add("${attempt.method.name}$labelPart ${attempt.elapsedMs}ms ${attempt.result}")
+        }
+        if (e.fusion.isNotEmpty()) {
+            parts.add("融合[${e.fusion}]")
         }
         val adoptedStr = e.adopted?.name ?: "无"
         parts.add("采用=$adoptedStr")
