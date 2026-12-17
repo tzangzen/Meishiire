@@ -17,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.tzangzen.meishiire.util.EdgeToEdgeHelper
 
 class PinAuthActivity : AppCompatActivity() {
 
@@ -45,6 +46,7 @@ class PinAuthActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pin_auth)
+        EdgeToEdgeHelper.applyEdgeToEdgeWithIme(this, findViewById(R.id.pin_root_layout))
 
         pinManager = AppPinManager.getInstance(this)
         mode = intent.getIntExtra(EXTRA_MODE, MODE_UNLOCK)
