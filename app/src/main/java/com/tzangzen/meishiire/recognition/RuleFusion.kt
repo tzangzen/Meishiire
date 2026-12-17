@@ -309,6 +309,12 @@ object RuleFusion {
         if (fLocal.lowercase() == "email${rLocal.lowercase()}") {
             return ruleEmail
         }
+        if (fDomain == rDomain && rLocal.replace(".", "").replace("_", "") == fLocal) {
+            val parts = rLocal.split('.', '_')
+            // 排除 2 段短碎片（如 shim_izuk），多为换行造成的假分隔符；单字符首段（如 t.yamada）不排除
+            val isShortSplit = parts.size == 2 && parts[0].length in 2..4 && parts[1].length <= 4
+            if (!isShortSplit) return ruleEmail
+        }
         return fusedEmail
     }
 

@@ -2665,4 +2665,67 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(company = "東京支社"), OcrResult()).company
         )
     }
+
+    @Test
+    fun email_preferRuleWithSeparatorOverAi_cases() {
+        // 返回规则：AI 丢了点号或下划线分隔符
+        assertEquals(
+            "t.yamada@hoshino-js.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "tyamada@hoshino-js.co.jp"),
+                OcrResult(email = "t.yamada@hoshino-js.co.jp")
+            ).email
+        )
+        assertEquals(
+            "liu_yating@dadi-eco.com.tw",
+            RuleFusion.fuse(
+                OcrResult(email = "liuyating@dadi-eco.com.tw"),
+                OcrResult(email = "liu_yating@dadi-eco.com.tw")
+            ).email
+        )
+        assertEquals(
+            "nakayama_sota@bellwood-jp.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "nakayamasota@bellwood-jp.co.jp"),
+                OcrResult(email = "nakayama_sota@bellwood-jp.co.jp")
+            ).email
+        )
+
+        // 不动：2 段短碎片排除、域名不同、去分隔符后不相等、R 或 F 为空
+        assertEquals(
+            "shimizuk@keyence.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "shimizuk@keyence.co.jp"),
+                OcrResult(email = "shim_izuk@keyence.co.jp")
+            ).email
+        )
+        assertEquals(
+            "tyamada@a.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "tyamada@a.co.jp"),
+                OcrResult(email = "t.yamada@b.co.jp")
+            ).email
+        )
+        assertEquals(
+            "yamada@hoshino-js.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "yamada@hoshino-js.co.jp"),
+                OcrResult(email = "t.yamada@hoshino-js.co.jp")
+            ).email
+        )
+        assertEquals(
+            "tyamada@hoshino-js.co.jp",
+            RuleFusion.fuse(
+                OcrResult(email = "tyamada@hoshino-js.co.jp"),
+                OcrResult(email = "")
+            ).email
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(email = ""),
+                OcrResult(email = "")
+            ).email
+        )
+    }
 }
