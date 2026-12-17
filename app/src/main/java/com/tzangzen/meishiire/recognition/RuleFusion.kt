@@ -37,37 +37,48 @@ object RuleFusion {
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
 
-    fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
-        // 离线 tune 修27／伤0、val 修5／伤0
-        fax = fillIfBlank(local.fax, rules.fax),
-        // 离线 tune 修9／伤0、val 修4／伤1
-        phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
-        // 离线 tune 修4／伤0、val 修1／伤0
-        phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
-        company = voicingFix(local.company, rules.company, local.company),
-        // 离线 tune 修53／伤3、val 修12／伤1
-        title = voicingFix(
-            local.title,
-            rules.title,
-            if (preferRuleTitle(local.title, rules.title)) {
-                rules.title
-            } else {
-                TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
-            }
-        ),
-        // 离线 tune 修54／伤4、val 修20／伤0
-        department = voicingFix(
-            local.department,
-            rules.department,
-            tidyDept(fuseDepartment(local, rules))
-        ),
-        // 离线 tune／val 修9／伤0
-        address = voicingFix(
-            local.address,
-            rules.address,
-            stripAddrOrgTail(fuseAddress(local.address, rules.address))
+    fun fuse(local: OcrResult, rules: OcrResult): OcrResult {
+        val addrBase = fillIfBlank(local.address, rules.address)
+        val fillName = n(local.lastName).isEmpty() && n(local.firstName).isEmpty() &&
+            (n(rules.lastName).isNotEmpty() || n(rules.firstName).isNotEmpty())
+        return local.copy(
+            lastName = if (fillName) rules.lastName else local.lastName,
+            firstName = if (fillName) rules.firstName else local.firstName,
+            lastNameKana = if (fillName) rules.lastNameKana else local.lastNameKana,
+            firstNameKana = if (fillName) rules.firstNameKana else local.firstNameKana,
+            // 离线 tune 修27／伤0、val 修5／伤0
+            fax = fillIfBlank(local.fax, rules.fax),
+            // 离线 tune 修9／伤0、val 修4／伤1
+            phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
+            // 离线 tune 修4／伤0、val 修1／伤0
+            phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
+            email = fillIfBlank(local.email, rules.email),
+            website = fillIfBlank(local.website, rules.website),
+            company = voicingFix(local.company, rules.company, local.company),
+            // 离线 tune 修53／伤3、val 修12／伤1
+            title = voicingFix(
+                local.title,
+                rules.title,
+                if (preferRuleTitle(local.title, rules.title)) {
+                    rules.title
+                } else {
+                    TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
+                }
+            ),
+            // 离线 tune 修54／伤4、val 修20／伤0
+            department = voicingFix(
+                local.department,
+                rules.department,
+                tidyDept(fuseDepartment(local, rules))
+            ),
+            // 离线 tune／val 修9／伤0
+            address = voicingFix(
+                local.address,
+                rules.address,
+                stripAddrOrgTail(fuseAddress(addrBase, rules.address))
+            )
         )
-    )
+    }
 
     private fun voicingFix(local: String, rules: String, fused: String): String {
         if (local.length != rules.length || local == rules) return fused

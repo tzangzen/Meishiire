@@ -300,10 +300,10 @@ class RuleFusionTest {
     }
 
     @Test
-    fun address_localEmpty_keepsAi() {
+    fun address_localEmpty_usesRules() {
         val local = OcrResult(address = "")
         val rules = OcrResult(address = "東京都港区芝1-1-1 芝ビル")
-        assertEquals("", RuleFusion.fuse(local, rules).address)
+        assertEquals("東京都港区芝1-1-1 芝ビル", RuleFusion.fuse(local, rules).address)
     }
 
     @Test
@@ -584,5 +584,105 @@ class RuleFusionTest {
         val local = OcrResult(title = "SENIOR DEPUTY MANAGER")
         val rules = OcrResult(title = "上席主任チーム統括")
         assertEquals("上席主任チーム統括", RuleFusion.fuse(local, rules).title)
+    }
+
+    @Test
+    fun email_fillBlankCases() {
+        assertEquals(
+            "rules@example.com",
+            RuleFusion.fuse(OcrResult(email = ""), OcrResult(email = "rules@example.com")).email
+        )
+        assertEquals(
+            "ai@example.com",
+            RuleFusion.fuse(
+                OcrResult(email = "ai@example.com"),
+                OcrResult(email = "rules@example.com")
+            ).email
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(OcrResult(email = ""), OcrResult(email = "")).email
+        )
+    }
+
+    @Test
+    fun website_fillBlankCases() {
+        assertEquals(
+            "https://rules.example.com",
+            RuleFusion.fuse(
+                OcrResult(website = ""),
+                OcrResult(website = "https://rules.example.com")
+            ).website
+        )
+        assertEquals(
+            "https://ai.example.com",
+            RuleFusion.fuse(
+                OcrResult(website = "https://ai.example.com"),
+                OcrResult(website = "https://rules.example.com")
+            ).website
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(OcrResult(website = ""), OcrResult(website = "")).website
+        )
+    }
+
+    @Test
+    fun address_fillBlankCases() {
+        assertEquals(
+            "東京都港区芝1-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都港区芝1-1-1"),
+                OcrResult(address = "大阪府大阪市2-2-2")
+            ).address
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(OcrResult(address = ""), OcrResult(address = "")).address
+        )
+    }
+
+    @Test
+    fun name_fillBlankCases() {
+        val filled = RuleFusion.fuse(
+            OcrResult(lastName = "", firstName = "", nameConfidence = "low"),
+            OcrResult(
+                lastName = "山田",
+                firstName = "太郎",
+                lastNameKana = "ヤマダ",
+                firstNameKana = "タロウ",
+                nameConfidence = "high"
+            )
+        )
+        assertEquals("山田", filled.lastName)
+        assertEquals("太郎", filled.firstName)
+        assertEquals("ヤマダ", filled.lastNameKana)
+        assertEquals("タロウ", filled.firstNameKana)
+        assertEquals("low", filled.nameConfidence)
+
+        val partial = RuleFusion.fuse(
+            OcrResult(lastName = "佐藤", firstName = ""),
+            OcrResult(
+                lastName = "山田",
+                firstName = "太郎",
+                lastNameKana = "ヤマダ",
+                firstNameKana = "タロウ"
+            )
+        )
+        assertEquals("佐藤", partial.lastName)
+        assertEquals("", partial.firstName)
+        assertEquals("", partial.lastNameKana)
+        assertEquals("", partial.firstNameKana)
+
+        val kept = RuleFusion.fuse(
+            OcrResult(lastName = "佐藤", firstName = "花子"),
+            OcrResult(lastName = "山田", firstName = "太郎")
+        )
+        assertEquals("佐藤", kept.lastName)
+        assertEquals("花子", kept.firstName)
+
+        val empty = RuleFusion.fuse(OcrResult(), OcrResult())
+        assertEquals("", empty.lastName)
+        assertEquals("", empty.firstName)
     }
 }
