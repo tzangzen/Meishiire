@@ -31,6 +31,26 @@ object DepartmentGuard {
         """(長(代理)?兼?|リーダー?|マネ[ー]?ジャー?|担当|専任|主務|主任|主査|主事)$"""
     )
     private val DUP_TEAM_GROUP_REGEX = Regex("""(グループ|チーム)\1$""")
+    private val TAIL_BRACKET_REGEX = Regex("""\s*[\[［][^\]］]*[\]］]$""")
+    private val TAIL_DUP_BU_KA_REGEX = Regex("""(部|課)\1+$""")
+    private val TAIL_DUP_CHOON_REGEX = Regex("""ー{2,}$""")
+    private val TAIL_INQUIRY_REGEX = Regex("""(?:お問い合わせ|お問合せ)[:：].*$""")
+
+    fun cleanTail(department: String): String {
+        if (department.isEmpty()) return department
+        var s = department
+        val bracketMatch = TAIL_BRACKET_REGEX.find(s)
+        if (bracketMatch != null) {
+            val prefix = s.substring(0, bracketMatch.range.first)
+            if (prefix.isNotEmpty() && '[' !in prefix && '［' !in prefix) {
+                s = prefix
+            }
+        }
+        s = TAIL_DUP_BU_KA_REGEX.replace(s, "$1")
+        s = TAIL_DUP_CHOON_REGEX.replace(s, "ー")
+        s = TAIL_INQUIRY_REGEX.replace(s, "")
+        return s.ifEmpty { department }
+    }
 
     fun guard(department: String): String {
         if (department.isEmpty()) return department

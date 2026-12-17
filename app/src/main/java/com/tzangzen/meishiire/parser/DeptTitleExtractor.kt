@@ -269,7 +269,7 @@ object DeptTitleExtractor {
             }
         }
 
-        return DeptTitleParseResult(department, titles)
+        return DeptTitleParseResult(DepartmentGuard.cleanTail(department), titles)
     }
 
     private fun findAdjacentEnglishDepartment(

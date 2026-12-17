@@ -108,4 +108,45 @@ class DepartmentGuardTest {
             DepartmentGuard.splitDept("VICT技術本部第三技術部アルゴ開発チームリーダ")
         )
     }
+
+    @Test
+    fun cleanTail_stripsTrailingBracketSuffix() {
+        assertEquals(
+            "産業用途電池営業部",
+            DepartmentGuard.cleanTail("産業用途電池営業部[東京OFFICE]")
+        )
+    }
+
+    @Test
+    fun cleanTail_collapsesRepeatedBuOrKa() {
+        assertEquals("技術営業部", DepartmentGuard.cleanTail("技術営業部部"))
+    }
+
+    @Test
+    fun cleanTail_collapsesRepeatedChoon() {
+        assertEquals("名古屋統括センター", DepartmentGuard.cleanTail("名古屋統括センターー"))
+    }
+
+    @Test
+    fun cleanTail_stripsTrailingInquiry() {
+        assertEquals(
+            "第1チーム",
+            DepartmentGuard.cleanTail("第1チームお問い合わせ:東コンタクトセンター")
+        )
+    }
+
+    @Test
+    fun cleanTail_keepsCleanDepartmentUnchanged() {
+        assertEquals("姫路事業所設計技術部", DepartmentGuard.cleanTail("姫路事業所設計技術部"))
+    }
+
+    @Test
+    fun cleanTail_returnsEmptyForEmptyInput() {
+        assertEquals("", DepartmentGuard.cleanTail(""))
+    }
+
+    @Test
+    fun cleanTail_keepsBracketOnlyStringWhenPrefixIsEmpty() {
+        assertEquals("[東京OFFICE]", DepartmentGuard.cleanTail("[東京OFFICE]"))
+    }
 }
