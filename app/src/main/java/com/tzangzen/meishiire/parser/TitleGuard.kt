@@ -22,6 +22,10 @@ object TitleGuard {
     private val QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級建築士|二級建築士|一級土木|二級土木|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士"""
     )
+    private val JAPANESE_CHAR_REGEX = Regex("[\u3040-\u30ff\u4e00-\u9fff]")
+    private val MULTI_WORD_EN_REGEX = Regex(
+        """^(?=.{10,}$)[A-Za-z][A-Za-z.,&'/()\-]*(?: [A-Za-z.,&'/()\-]+)+$"""
+    )
 
     fun stripQualTail(title: String): String {
         if (title.isEmpty()) return ""
@@ -30,7 +34,12 @@ object TitleGuard {
             if (m != null && m.range.first >= 2) line.substring(0, m.range.first) else line
         }
         val kept = truncated.filter { QUAL_REGEX.find(it)?.range?.first != 0 }
-        return (if (kept.isNotEmpty()) kept else truncated).joinToString("\n")
+        val lines = if (kept.isNotEmpty()) kept else truncated
+        if (lines.none { JAPANESE_CHAR_REGEX.containsMatchIn(it) }) {
+            return lines.joinToString("\n")
+        }
+        val nonEn = lines.filterNot { MULTI_WORD_EN_REGEX.matches(it.trim()) }
+        return (if (nonEn.isNotEmpty()) nonEn else lines).joinToString("\n")
     }
 
     private fun norm(s: String): String = NORM_REGEX.replace(s, "")

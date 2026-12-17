@@ -115,4 +115,15 @@ class TitleGuardTest {
         assertEquals("", TitleGuard.stripQualTail(""))
         assertEquals("執行役員国際事業部長", TitleGuard.stripQualTail("執行役員国際事業部長"))
     }
+
+    @Test
+    fun stripQualTail_dropsMultiWordEnglishLinesWhenJapaneseLinePresent() {
+        assertEquals("課長", TitleGuard.stripQualTail("Assistant Manager\n課長"))
+        assertEquals("副支店長", TitleGuard.stripQualTail("副支店長\nDeputy General Manager"))
+        assertEquals("代表取締役\nCEO", TitleGuard.stripQualTail("代表取締役\nCEO"))
+        assertEquals("GL\n主任", TitleGuard.stripQualTail("GL\n主任"))
+        assertEquals("Deputy General Manager", TitleGuard.stripQualTail("Deputy General Manager"))
+        assertEquals("部長", TitleGuard.stripQualTail("部長\nGeneral Manager\n技術士(建設部門)"))
+        assertEquals("", TitleGuard.stripQualTail(""))
+    }
 }
