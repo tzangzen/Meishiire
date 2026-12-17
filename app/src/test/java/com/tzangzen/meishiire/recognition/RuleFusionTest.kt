@@ -3141,4 +3141,78 @@ class RuleFusionTest {
             ).company
         )
     }
+
+    @Test
+    fun department_preferRuleDeptWhenMiddleDropped_cases() {
+        // 返回规则：融合部门是规则部门删掉中间 2–4 字
+        assertEquals(
+            "営業本部東京支社東部営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部東部営業部"),
+                OcrResult(department = "営業本部東京支社東部営業部")
+            ).department
+        )
+        assertEquals(
+            "営業本部東日本営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部営業部"),
+                OcrResult(department = "営業本部東日本営業部")
+            ).department
+        )
+
+        // 不动：f=r、r 只比 f 多 1 字、r 比 f 多 5 字、f 长度 <5、仅末尾追加、f 为空
+        assertEquals(
+            "営業本部東部営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部東部営業部"),
+                OcrResult(department = "営業本部東部営業部")
+            ).department
+        )
+        assertEquals(
+            "営業本部東部営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部東部営業部"),
+                OcrResult(department = "営業本部東東部営業部")
+            ).department
+        )
+        assertEquals(
+            "営業本部東部営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業本部東部営業部"),
+                OcrResult(department = "営業本部東京支社第東部営業部")
+            ).department
+        )
+        assertEquals(
+            "営業総部",
+            RuleFusion.fuse(
+                OcrResult(department = "営業総部"),
+                OcrResult(department = "営業東京総部")
+            ).department
+        )
+        assertEquals(
+            "営業本部東部営業部",
+            RuleFusion.preferRuleDeptWhenMiddleDropped(
+                "営業本部東部営業部",
+                "営業本部東部営業部企画"
+            )
+        )
+        assertEquals(
+            "技術営業部",
+            RuleFusion.fuse(
+                OcrResult(department = "技術営業部営業部"),
+                OcrResult(department = "技術営業部営業部")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.fuse(
+                OcrResult(department = ""),
+                OcrResult(department = "XYZ")
+            ).department
+        )
+        assertEquals(
+            "",
+            RuleFusion.preferRuleDeptWhenMiddleDropped("", "営業本部")
+        )
+    }
 }

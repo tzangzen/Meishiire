@@ -209,11 +209,14 @@ object RuleFusion {
             ),
             rules.company
         )
-        val finalDept = dropCompanyPrefixFromDept(
-            dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
-            finalCompany,
-            rules.company,
-            local.company
+        val finalDept = preferRuleDeptWhenMiddleDropped(
+            dropCompanyPrefixFromDept(
+                dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
+                finalCompany,
+                rules.company,
+                local.company
+            ),
+            rules.department
         )
         val addrVoiced = voicingFix(
             local.address,
@@ -669,6 +672,19 @@ object RuleFusion {
         if (tail.length < 3) return dept
         val t = title.filterNot { it.isWhitespace() }
         return if (t.startsWith(tail)) ruleDept else dept
+    }
+
+    internal fun preferRuleDeptWhenMiddleDropped(dept: String, ruleDept: String): String {
+        val f = dept.filterNot { it.isWhitespace() }
+        val r = ruleDept.filterNot { it.isWhitespace() }
+        if (f.length < 5 || r == f || r.length - f.length !in 2..4) return dept
+        if (r.startsWith(f) || r.endsWith(f)) return dept
+        for (i in 2..f.length - 2) {
+            if (r.startsWith(f.substring(0, i)) && r.endsWith(f.substring(i))) {
+                return ruleDept
+            }
+        }
+        return dept
     }
 
     private fun dropCompanyPrefixFromDept(
