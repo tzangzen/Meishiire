@@ -29,6 +29,10 @@ object RuleFusion {
     )
     private val DEPT_END_UNIT_REGEX = Regex("""(?:部|課|室|センター|本部|研究所|グループ|チーム)$""")
     private val ADDR_ORG_TAIL_REGEX = Regex("""(?<=\d)\s*(?:本\s*社|[^\d\s]{1,3}工場)$""")
+    private val JP_CHAR_REGEX = Regex("""[\u3040-\u30ff\u4e00-\u9fff]""")
+    private val TITLE_QUAL_REGEX = Regex(
+        """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
+    )
 
     fun fuse(local: OcrResult, rules: OcrResult): OcrResult = local.copy(
         // 离线 tune 修27／伤0、val 修5／伤0
@@ -42,7 +46,11 @@ object RuleFusion {
         title = voicingFix(
             local.title,
             rules.title,
-            TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
+            if (preferRuleTitle(local.title, rules.title)) {
+                rules.title
+            } else {
+                TitleGuard.stripQualTail(fuseTitle(local.title, rules.title))
+            }
         ),
         // 离线 tune 修54／伤4、val 修20／伤0
         department = voicingFix(
@@ -84,6 +92,26 @@ object RuleFusion {
         val a = n(localTitle)
         val r = n(rulesTitle)
         return if (r.isNotEmpty() && (a.isEmpty() || r in a || a in r)) rulesTitle else localTitle
+    }
+
+    private fun preferRuleTitle(local: String, rules: String): Boolean {
+        val l = local.filterNot { it.isWhitespace() }
+        val r = rules.filterNot { it.isWhitespace() }
+        if (r.isEmpty() || l == r) return false
+        if (r.length > l.length && l !in r && isSubsequence(l, r)) return true
+        if (!JP_CHAR_REGEX.containsMatchIn(l) && JP_CHAR_REGEX.containsMatchIn(r)) return true
+        return TITLE_QUAL_REGEX.containsMatchIn(l) && !TITLE_QUAL_REGEX.containsMatchIn(r)
+    }
+
+    private fun isSubsequence(sub: String, full: String): Boolean {
+        var i = 0
+        for (c in full) {
+            if (i < sub.length && c == sub[i]) {
+                i++
+                if (i == sub.length) return true
+            }
+        }
+        return i == sub.length
     }
 
     private fun fuseDepartment(local: OcrResult, rules: OcrResult): String {

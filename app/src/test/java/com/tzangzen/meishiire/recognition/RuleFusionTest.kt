@@ -2,6 +2,8 @@ package com.tzangzen.meishiire.recognition
 
 import com.tzangzen.meishiire.OcrResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RuleFusionTest {
@@ -485,5 +487,34 @@ class RuleFusionTest {
                 OcrResult(department = "")
             ).department
         )
+    }
+
+    private fun preferRuleTitle(local: String, rules: String): Boolean {
+        val method = RuleFusion::class.java.getDeclaredMethod(
+            "preferRuleTitle",
+            String::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(RuleFusion, local, rules) as Boolean
+    }
+
+    @Test
+    fun title_preferRuleTitle_cases() {
+        assertTrue(preferRuleTitle("執行役員CI技術本部長", "執行役員事業統括本部CI事業統括兼CI技術本部長"))
+        assertTrue(preferRuleTitle("SENIOR DEPUTY MANAGER", "上席主任チーム統括"))
+        assertTrue(preferRuleTitle("技術士(上下水道部門)\n測量士", "副査"))
+        assertFalse(preferRuleTitle("取締役経理・総務部長", "取締役総務部長"))
+        assertFalse(preferRuleTitle("AssistantManager課長", "機械設計部課長"))
+        assertFalse(preferRuleTitle("部長", "部長"))
+        assertFalse(preferRuleTitle("課長", ""))
+        assertFalse(preferRuleTitle("技術士", "技術士"))
+    }
+
+    @Test
+    fun title_englishOnlyLocal_usesRulesInFuse() {
+        val local = OcrResult(title = "SENIOR DEPUTY MANAGER")
+        val rules = OcrResult(title = "上席主任チーム統括")
+        assertEquals("上席主任チーム統括", RuleFusion.fuse(local, rules).title)
     }
 }
