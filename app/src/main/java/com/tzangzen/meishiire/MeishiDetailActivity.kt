@@ -50,6 +50,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import com.tzangzen.meishiire.util.CardLanguageDetector
 import com.tzangzen.meishiire.util.CardLanguageHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
 import android.widget.Toast
@@ -426,7 +427,8 @@ class MeishiDetailActivity : AppCompatActivity() {
         if (!file.exists()) return
 
         val card = currentMeishi ?: return
-        val targetLang = overrideLang ?: card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }
+        val isAutoDetect = overrideLang == null && card.cardLang.isNullOrBlank() && CardLanguageHelper.isAuto(this)
+        val initialLang = overrideLang ?: card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }
 
         val bitmap = BitmapFactory.decodeFile(imagePath) ?: return
         val inputImage = InputImage.fromBitmap(bitmap, 0)
@@ -450,20 +452,21 @@ class MeishiDetailActivity : AppCompatActivity() {
         )
         val coordinator = RecognitionCoordinator(recognizers)
 
-        OcrRecognizerManager.recognizeForReOcr(
-            image = inputImage,
-            preferredLang = targetLang,
-            onSuccess = { batchOutput ->
+        fun proceed(
+            batchOutput: OcrRecognizerManager.OcrBatchOutput,
+            resolvedLang: String,
+            resolvedLangChange: Boolean
+        ) {
                 if (isCancelled || isFinishing || isDestroyed) {
                     progressDialog.dismiss()
-                    return@recognizeForReOcr
+                    return
                 }
 
                 val lines = batchOutput.lines
                 if (lines.isEmpty()) {
                     progressDialog.dismiss()
                     Toast.makeText(this, getString(R.string.toast_ocr_empty), Toast.LENGTH_SHORT).show()
-                    return@recognizeForReOcr
+                    return
                 }
 
                 val rawText = batchOutput.rawText
@@ -482,7 +485,7 @@ class MeishiDetailActivity : AppCompatActivity() {
                     bitmap = bitmap,
                     ocrLines = lines,
                     rawText = rawText,
-                    preferredLang = targetLang
+                    preferredLang = resolvedLang
                 )
 
                 var hasNotifiedFallback = false
@@ -536,7 +539,7 @@ class MeishiDetailActivity : AppCompatActivity() {
                                 if (coordResult.successfulOutcomes.isNotEmpty()) {
                                     val bestOutcome = coordResult.successfulOutcomes.first()
                                     val diffs = buildDifferenceList(card, bestOutcome.result)
-                                    handleReRecognizeResult(diffs, targetLang, isLanguageChange)
+                                    handleReRecognizeResult(diffs, resolvedLang, resolvedLangChange)
                                 }
                             }
                         }
@@ -547,6 +550,37 @@ class MeishiDetailActivity : AppCompatActivity() {
                             progressDialog.dismiss()
                         }
                     }
+                }
+        }
+
+        OcrRecognizerManager.recognizeForReOcr(
+            image = inputImage,
+            preferredLang = initialLang,
+            onSuccess = { batchOutput ->
+                if (isCancelled || isFinishing || isDestroyed) {
+                    progressDialog.dismiss()
+                    return@recognizeForReOcr
+                }
+                if (!isAutoDetect || batchOutput.lines.isEmpty()) {
+                    proceed(batchOutput, initialLang, isLanguageChange)
+                    return@recognizeForReOcr
+                }
+                val detected = CardLanguageDetector.detect(batchOutput.lines.joinToString("\n") { it.text })
+                if ((detected == CardLanguageHelper.LANG_ZH_CN || detected == CardLanguageHelper.LANG_ZH_TW) &&
+                    detected != initialLang
+                ) {
+                    OcrRecognizerManager.recognizeForReOcr(
+                        image = inputImage,
+                        preferredLang = detected,
+                        onSuccess = { zhOutput ->
+                            proceed(zhOutput, detected, true)
+                        },
+                        onFailure = {
+                            proceed(batchOutput, detected, true)
+                        }
+                    )
+                } else {
+                    proceed(batchOutput, detected ?: initialLang, if (detected != null) true else isLanguageChange)
                 }
             },
             onFailure = {
