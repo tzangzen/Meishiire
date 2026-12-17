@@ -69,6 +69,9 @@ object RuleFusion {
         Regex("""(?<=[ァ-ヶー\u4e00-\u9fff])セル(?=\s*(?:B?\d{0,2}[FＦ階]|$))""")
     private val ADDR_PIRU_TO_BIRU_REGEX =
         Regex("""(?<=[ァ-ヶ])ピル(?=\s*(?:B?\d{0,2}[FＦ階]|$))""")
+    private val ADDR_CHOME_BAR_REGEX = Regex("""ー(?=丁目)""")
+    private val ADDR_CHOME_AFTER_NUM_REGEX = Regex("""(?<=[\d二三四五六七八九十])丁日""")
+    private val ADDR_CHOME_BEFORE_DIGIT_REGEX = Regex("""丁日(?=\d)""")
     private val TITLE_QUAL_REGEX = Regex(
         """技術士|労働安全コンサルタント|コンクリート診断士|宅地建物取引士|管理業務主任者|一級|二級|1級|2級|JSTQB|認定|測量士|主任技士|フェロー|AFP|RCCM|施工管理技士|技能士|電気工事士|組立士|博士|技術者"""
     )
@@ -144,14 +147,16 @@ object RuleFusion {
             // 离线 tune 修54／伤4、val 修20／伤0
             department = finalDept,
             // 离线 tune／val 修9／伤0
-            address = fixAddrKatakanaConfusion(
-                stripAddrTrailJunk(
-                    extendAddrByRuleInsideTail(
-                        preferRuleAddrWhenAiGarbage(
-                            fixKanaVoicing(addrNoCnZip),
+            address = fixAddrChomeConfusion(
+                fixAddrKatakanaConfusion(
+                    stripAddrTrailJunk(
+                        extendAddrByRuleInsideTail(
+                            preferRuleAddrWhenAiGarbage(
+                                fixKanaVoicing(addrNoCnZip),
+                                rules.address
+                            ),
                             rules.address
-                        ),
-                        rules.address
+                        )
                     )
                 )
             )
@@ -466,5 +471,12 @@ object RuleFusion {
         out = ADDR_SERU_TO_BIRU_REGEX.replace(out, "ビル")
         out = ADDR_PIRU_TO_BIRU_REGEX.replace(out, "ビル")
         return out.replace("ビノレ", "ビル")
+    }
+
+    private fun fixAddrChomeConfusion(a: String): String {
+        if (!JP_CHAR_REGEX.containsMatchIn(a)) return a
+        var out = ADDR_CHOME_BAR_REGEX.replace(a, "1")
+        out = ADDR_CHOME_AFTER_NUM_REGEX.replace(out, "丁目")
+        return ADDR_CHOME_BEFORE_DIGIT_REGEX.replace(out, "丁目")
     }
 }

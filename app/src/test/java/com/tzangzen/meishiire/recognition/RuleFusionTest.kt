@@ -1538,4 +1538,71 @@ class RuleFusionTest {
             RuleFusion.fuse(OcrResult(address = "東京都新宿区西新宿2-8-1"), OcrResult()).address
         )
     }
+
+    @Test
+    fun address_fixAddrChomeConfusion_cases() {
+        assertEquals(
+            "大阪府大阪市淀川区西宮原1丁目5-10 ミタビル",
+            RuleFusion.fuse(
+                OcrResult(address = "大阪府大阪市淀川区西宮原ー丁目5-10 ミタビル"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "神奈川県伊勢原市伊勢原2丁目7-1",
+            RuleFusion.fuse(
+                OcrResult(address = "神奈川県伊勢原市伊勢原2丁日7-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "神奈川県横須賀市大滝町2丁目6番",
+            RuleFusion.fuse(
+                OcrResult(address = "神奈川県横須賀市大滝町2丁日6番"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "横浜市西区高島二丁目16-1",
+            RuleFusion.fuse(
+                OcrResult(address = "横浜市西区高島二丁日16-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都渋谷区神宮前丁目1-2",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都渋谷区神宮前丁日1-2"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "東京都千代田区丸の内1丁目1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "東京都千代田区丸の内1丁目1-1"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "札幌市中央区北四条西12丁目1番28号",
+            RuleFusion.fuse(
+                OcrResult(address = "札幌市中央区北四条西12丁目1番28号"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "ミタビルー階",
+            RuleFusion.fuse(
+                OcrResult(address = "ミタビルー階"),
+                OcrResult()
+            ).address
+        )
+        assertEquals(
+            "日本橋1-1-1",
+            RuleFusion.fuse(
+                OcrResult(address = "日本橋1-1-1"),
+                OcrResult()
+            ).address
+        )
+    }
 }
