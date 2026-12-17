@@ -1838,4 +1838,94 @@ class RuleFusionTest {
         assertEquals("乾", shortKanaTailKept.lastName)
         assertEquals("裕いぬい", shortKanaTailKept.firstName)
     }
+
+    @Test
+    fun company_preferRuleCompanyOverLatinAi_cases() {
+        assertEquals(
+            "フィブイントラロジスティクス株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "FivesIntralogisticsK.K."),
+                OcrResult(company = "フィブイントラロジスティクス株式会社")
+            ).company
+        )
+        assertEquals(
+            "IMV株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "IMVCORPORATION"),
+                OcrResult(company = "IMV株式会社")
+            ).company
+        )
+        assertEquals(
+            "サンプル 有限会社",
+            RuleFusion.fuse(
+                OcrResult(company = "Sample Inc."),
+                OcrResult(company = "サンプル 有限会社")
+            ).company
+        )
+        assertEquals(
+            "合同会社テスト",
+            RuleFusion.fuse(
+                OcrResult(company = "Test LLC"),
+                OcrResult(company = "合同会社テスト")
+            ).company
+        )
+
+        // 不动场景
+        assertEquals(
+            "Toyota Motor Corporation",
+            RuleFusion.fuse(
+                OcrResult(company = "Toyota Motor Corporation"),
+                OcrResult(company = "")
+            ).company
+        )
+        assertEquals(
+            "ABC Co.,Ltd.",
+            RuleFusion.fuse(
+                OcrResult(company = "ABC Co.,Ltd."),
+                OcrResult(company = "ABC Co.,Ltd.")
+            ).company
+        )
+        assertEquals(
+            "日本電気株式会社",
+            RuleFusion.fuse(
+                OcrResult(company = "日本電気株式会社"),
+                OcrResult(company = "NEC株式会社")
+            ).company
+        )
+        assertEquals(
+            "ファイブズ",
+            RuleFusion.fuse(
+                OcrResult(company = "ファイブズ"),
+                OcrResult(company = "フィブイントラロジスティクス株式会社")
+            ).company
+        )
+        assertEquals(
+            "Fives",
+            RuleFusion.fuse(
+                OcrResult(company = "Fives"),
+                OcrResult(company = "Fives Inc.")
+            ).company
+        )
+        assertEquals(
+            "Example Corp.",
+            RuleFusion.fuse(
+                OcrResult(company = "Example Corp."),
+                OcrResult(company = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふ株式会社")
+            ).company
+        )
+        assertEquals(
+            "Fives",
+            RuleFusion.fuse(
+                OcrResult(company = "Fives"),
+                OcrResult(company = "フィブイントラロジスティクス")
+            ).company
+        )
+        assertEquals(
+            "12345",
+            RuleFusion.fuse(
+                OcrResult(company = "12345"),
+                OcrResult(company = "サンプル株式会社")
+            ).company
+        )
+    }
 }
