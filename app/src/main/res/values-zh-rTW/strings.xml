@@ -429,7 +429,8 @@
     <string name="btn_cancel">取消</string>
     
     <string name="pref_card_language_title">優先識別語言</string>
-    <string name="pref_card_language_summary">用於名片文字識別習慣及字形展示</string>
+    <string name="pref_card_language_summary">自動：依名片文字判斷日文／中文；用於識別習慣及字形展示</string>
+    <string name="card_lang_auto">自動</string>
     <string name="card_lang_ja">日文</string>
     <string name="card_lang_zh_cn">簡體中文</string>
     <string name="card_lang_zh_tw">繁體中文</string>

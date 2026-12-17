@@ -429,7 +429,8 @@ Androidバージョン: %2$s
     <string name="btn_cancel">キャンセル</string>
     
     <string name="pref_card_language_title">優先認識言語</string>
-    <string name="pref_card_language_summary">名刺の文字認識ルールおよび字形表示に適用されます</string>
+    <string name="pref_card_language_summary">自動：名刺の文字から日本語／中国語を判定。認識ルールと字形表示に適用</string>
+    <string name="card_lang_auto">自動</string>
     <string name="card_lang_ja">日本語</string>
     <string name="card_lang_zh_cn">簡体字中国語</string>
     <string name="card_lang_zh_tw">繁体字中国語</string>

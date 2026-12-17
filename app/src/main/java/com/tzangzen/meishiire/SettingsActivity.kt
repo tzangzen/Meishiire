@@ -945,14 +945,14 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun updateCardLanguageSummary() {
-        val currentCode = CardLanguageHelper.getPreferredLanguage(this)
+        val currentCode = CardLanguageHelper.getStoredChoice(this)
         tvCurrentCardLanguageSummary.text = CardLanguageHelper.getLanguageLabel(this, currentCode)
     }
 
     private fun showCardLanguageDialog() {
-        val langs = CardLanguageHelper.SUPPORTED_LANGS
+        val langs = CardLanguageHelper.CHOICES
         val labels = langs.map { CardLanguageHelper.getLanguageLabel(this, it) }.toTypedArray()
-        val currentCode = CardLanguageHelper.getPreferredLanguage(this)
+        val currentCode = CardLanguageHelper.getStoredChoice(this)
         val selectedIdx = langs.indexOf(currentCode).let { if (it >= 0) it else 0 }
 
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)

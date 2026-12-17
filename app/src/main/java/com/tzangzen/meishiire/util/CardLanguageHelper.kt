@@ -11,12 +11,14 @@ object CardLanguageHelper {
     private const val PREFS_NAME = "meishiire_prefs"
     const val KEY_PREFERRED_CARD_LANG = "pref_card_language"
 
+    const val LANG_AUTO = "auto"
     const val LANG_JA = "ja"
     const val LANG_ZH_CN = "zh-CN"
     const val LANG_ZH_TW = "zh-TW"
     const val LANG_EN = "en"
 
     val SUPPORTED_LANGS = arrayOf(LANG_JA, LANG_ZH_CN, LANG_ZH_TW, LANG_EN)
+    val CHOICES = arrayOf(LANG_AUTO) + SUPPORTED_LANGS
 
     fun getDefaultLanguage(context: Context): String {
         val appLocales = AppCompatDelegate.getApplicationLocales()
@@ -45,9 +47,16 @@ object CardLanguageHelper {
         }
     }
 
-    fun getPreferredLanguage(context: Context): String {
+    fun getStoredChoice(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_PREFERRED_CARD_LANG, null) ?: getDefaultLanguage(context)
+        return prefs.getString(KEY_PREFERRED_CARD_LANG, null) ?: LANG_AUTO
+    }
+
+    fun isAuto(context: Context): Boolean = getStoredChoice(context) == LANG_AUTO
+
+    fun getPreferredLanguage(context: Context): String {
+        val choice = getStoredChoice(context)
+        return if (choice == LANG_AUTO) getDefaultLanguage(context) else choice
     }
 
     fun setPreferredLanguage(context: Context, langCode: String) {
@@ -57,6 +66,7 @@ object CardLanguageHelper {
 
     fun getLanguageLabel(context: Context, langCode: String): String {
         return when (langCode) {
+            LANG_AUTO -> context.getString(R.string.card_lang_auto)
             LANG_JA -> context.getString(R.string.card_lang_ja)
             LANG_ZH_CN -> context.getString(R.string.card_lang_zh_cn)
             LANG_ZH_TW -> context.getString(R.string.card_lang_zh_tw)
