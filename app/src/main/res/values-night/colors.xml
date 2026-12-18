@@ -7,7 +7,6 @@
     <color name="md_theme_surfaceVariant">#16202C</color>
     <color name="md_theme_onSurfaceVariant">#D1D5DB</color>
     <color name="md_theme_background">#0F1216</color>
-    <color name="md_theme_onBackground">#FFFFFF</color>
     <color name="md_theme_outline">#6B7280</color>
     <color name="md_theme_outlineVariant">#2A3A4E</color>
     <color name="md_theme_error">#E25C5C</color>
@@ -24,7 +23,6 @@
     <color name="search_bar_bg">#1E232B</color>
 <color name="digital_card_bg">#182330</color>
     <color name="digital_card_border">#334155</color>
-    <color name="digital_card_company">#93C5FD</color>
     <color name="caution_badge_bg">#361416</color>
     <color name="caution_badge_border">#7F1D1D</color>
     <color name="caution_badge_text">#F87171</color>
@@ -35,7 +33,6 @@
     <color name="md_theme_onSecondaryContainer">#D2E4FF</color>
     <color name="md_theme_errorContainer">#441A1A</color>
     <color name="md_theme_onErrorContainer">#FFDAD6</color>
-    <color name="btn_danger_text">#E25C5C</color>
     <color name="gemini_banner_bg">#15202D</color>
     <color name="gemini_banner_stroke">#28394F</color>
     <color name="gemini_pill_bg">#1E3550</color>
