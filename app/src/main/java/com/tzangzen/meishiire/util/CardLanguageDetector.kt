@@ -10,6 +10,9 @@ object CardLanguageDetector {
 
     private val tradHintRegex = Regex("""\+886|\+852|\+853|台灣|臺灣|香港|台北|新北|高雄|臺""")
     private val simpHintRegex = Regex("""\+86[^0-9]|(?<![0-9])1[3-9][0-9]{9}(?![0-9])""")
+    private val chineseClueRegex = Regex("""有限公司|有限责任公司|有限責任公司|邮编|郵遞區號|邮政编码|郵政編碼|\+86[^0-9]|\+886|\+852|\+853|(?<![0-9])1[3-9][0-9]{9}(?![0-9])|統一編號""")
+
+    fun hasChineseClue(text: String): Boolean = chineseClueRegex.containsMatchIn(text)
 
     fun detect(text: String): String? {
         if (text.isEmpty()) return null

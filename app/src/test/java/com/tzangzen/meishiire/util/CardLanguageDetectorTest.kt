@@ -1,7 +1,9 @@
 package com.tzangzen.meishiire.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardLanguageDetectorTest {
@@ -118,5 +120,35 @@ class CardLanguageDetectorTest {
             "ja",
             CardLanguageDetector.detect("株式会社サンプル\nビジネス部\nヤマ田太郎")
         )
+    }
+
+    @Test
+    fun hasChineseClueWithCompanySuffix() {
+        assertTrue(CardLanguageDetector.hasChineseClue("华东科技有限公司\n张伟"))
+    }
+
+    @Test
+    fun hasChineseClueWithPlus86() {
+        assertTrue(CardLanguageDetector.hasChineseClue("张伟\n+86 138 0013 8000"))
+    }
+
+    @Test
+    fun hasChineseClueWithPlus886() {
+        assertTrue(CardLanguageDetector.hasChineseClue("林經理\n+886-2-2345-6789"))
+    }
+
+    @Test
+    fun hasChineseClueWithMainlandMobile() {
+        assertTrue(CardLanguageDetector.hasChineseClue("张伟\n13812345678"))
+    }
+
+    @Test
+    fun hasChineseClueWithTaiwanTaxId() {
+        assertTrue(CardLanguageDetector.hasChineseClue("統一編號 12345678"))
+    }
+
+    @Test
+    fun hasChineseClueFalseForPureJapaneseCard() {
+        assertFalse(CardLanguageDetector.hasChineseClue("株式会社サンプル\n〒100-0001 東京都千代田区\n03-1234-5678"))
     }
 }

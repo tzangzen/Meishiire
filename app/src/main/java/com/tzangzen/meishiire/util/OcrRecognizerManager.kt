@@ -89,7 +89,8 @@ object OcrRecognizerManager {
                     visionText.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
                 }
                 val jaOutput = OcrBatchOutput(visionText.text, effectiveLines)
-                val detected = CardLanguageDetector.detect(effectiveLines.joinToString("\n") { it.text })
+                val jaText = effectiveLines.joinToString("\n") { it.text }
+                val detected = CardLanguageDetector.detect(jaText)
                 if (detected == CardLanguageHelper.LANG_ZH_CN || detected == CardLanguageHelper.LANG_ZH_TW) {
                     runDualRecognizers(
                         image = image,
@@ -101,6 +102,34 @@ object OcrRecognizerManager {
                         },
                         onFailure = {
                             onSuccess(jaOutput, detected)
+                        }
+                    )
+                } else if (detected == null) {
+                    runDualRecognizers(
+                        image = image,
+                        primaryClient = getChineseClient(),
+                        secondaryClient = getJapaneseClient(),
+                        primaryIsChinese = true,
+                        onSuccess = { dualOutput ->
+                            val dualText = if (dualOutput.lines.isNotEmpty()) {
+                                dualOutput.lines.joinToString("\n") { it.text }
+                            } else {
+                                dualOutput.rawText
+                            }
+                            val d2 = CardLanguageDetector.detect(dualText)
+                            val isZh2 = d2 == CardLanguageHelper.LANG_ZH_CN || d2 == CardLanguageHelper.LANG_ZH_TW
+                            if (isZh2 && CardLanguageDetector.hasChineseClue("$jaText\n$dualText")) {
+                                onSuccess(dualOutput, d2)
+                            } else {
+                                withNameArbitration(image, jaOutput) { finalOutput ->
+                                    onSuccess(finalOutput, detected)
+                                }
+                            }
+                        },
+                        onFailure = {
+                            withNameArbitration(image, jaOutput) { finalOutput ->
+                                onSuccess(finalOutput, detected)
+                            }
                         }
                     )
                 } else {
