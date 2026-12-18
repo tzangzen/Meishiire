@@ -12,8 +12,6 @@
     <string name="section_back_side">Back Side</string>
     <string name="btn_scan_side">Take Photo</string>
     <string name="btn_import_side">Choose Image</string>
-    <string name="btn_view_front">Front</string>
-    <string name="btn_view_back">Back</string>
 
     <string name="hint_last_name">Last Name (Required)</string>
     <string name="hint_first_name">First Name</string>
@@ -41,11 +39,7 @@
     <string name="label_website">Website</string>
     <string name="label_address">Address</string>
     <string name="label_notes">Notes</string>
-    <string name="label_created_at">Date Recorded</string>
 
-    <string name="placeholder_not_filled">Not Provided</string>
-    <string name="placeholder_no_notes">No notes</string>
-    <string name="placeholder_not_recorded">Not recorded</string>
     <string name="placeholder_no_company">No Company</string>
     <string name="placeholder_no_role">No Department / Title</string>
 
@@ -62,70 +56,24 @@
     <string name="toast_card_deleted">Card deleted</string>
     <string name="toast_camera_error">Cannot launch camera: %s</string>
     <string name="toast_scanner_fallback">Document scanner unavailable, falling back to standard camera</string>
-    <string name="toast_ocr_running">Recognizing card text...</string>
     <string name="toast_ocr_empty">No clear text detected. Please enter manually or retake photo.</string>
-    <string name="toast_ocr_done">Rule recognition completed.</string>
     <string name="toast_ocr_failed">OCR failed: %s</string>
     <string name="toast_image_read_failed">Failed to read image: %s</string>
     <string name="toast_cannot_open_url">Cannot open this website URL</string>
     <string name="chooser_send_email">Select Email App</string>
 
     <string name="title_settings">Settings</string>
-    <string name="settings_section_theme">Appearance Theme</string>
-    <string name="settings_theme_system">Follow System</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
 
-    <string name="settings_section_language">App Language</string>
-    <string name="settings_lang_system">Follow System</string>
-    <string name="settings_lang_en">English</string>
-    <string name="settings_lang_ja">日本語</string>
-    <string name="settings_lang_zh_hans">简体中文</string>
-    <string name="settings_lang_zh_hant">繁體中文</string>
 
-    <string name="settings_section_parser">Default Card Parser</string>
-    <string name="settings_parser_ai">Prefer On-device AI (AICore / Gemini Nano)</string>
-    <string name="settings_parser_rule">Rule-Based Parser Only</string>
 
-    <string name="status_parser_rule">Current: Rule-based parser</string>
-    <string name="status_parser_ai_running">Current: Rule filled, running On-device AI...</string>
-    <string name="status_parser_ai_applied">Current: On-device AI result applied</string>
-    <string name="status_parser_ai_ready_manual">AI ready (not auto-applied due to manual edits)</string>
+
     <string name="btn_compare_parsers">Compare Rule vs AI</string>
 
-    <string name="toast_ai_unavailable">On-device AI is not supported on this device. Using rule parser.</string>
-    <string name="toast_ai_downloading">On-device AI model is downloading in background. Using rule parser for now.</string>
-    <string name="toast_ai_fallback">On-device AI parse failed, kept rule-based result.</string>
-    <string name="toast_ai_done_applied">On-device AI refinement applied.</string>
-    <string name="toast_ai_done_manual_protect">AI parse finished. Since you edited the form, tap Compare to review or apply.</string>
-
-    <string name="dialog_compare_title">Rule vs On-device AI Comparison</string>
-    <string name="dialog_compare_btn_use_rule">Apply Rule Result</string>
-    <string name="dialog_compare_btn_use_ai">Apply AI Result</string>
     <string name="compare_col_field">Field</string>
-    <string name="compare_col_rule">Rule Parser</string>
-    <string name="compare_col_ai">On-device AI</string>
 <string name="menu_sort">Sort By</string>
     <string name="sort_by_created_at">Date Added (Newest First)</string>
     <string name="sort_by_company">Company Name</string>
     <string name="sort_by_name_reading">Name Reading (A-Z / Kana)</string>
-<string name="dialog_duplicate_title">Possible Duplicate Found</string>
-        <string name="dialog_duplicate_message">This contact may already exist.
-
-Matching Factors:
-%1$s
-
-Existing Card:
-• Name: %2$s
-• Company: %3$s
-• Title: %4$s
-• Email: %5$s
-• Phone: %6$s
-
-Please select an action:</string>
-    <string name="dialog_btn_merge">Merge &amp; Update</string>
-    <string name="dialog_btn_keep_both">Keep as New</string>
-    <string name="dialog_btn_discard">Discard</string>
     <string name="toast_card_merged">Card merged and updated</string>
     <string name="dup_reason_email">Matching Email</string>
     <string name="dup_reason_personal_phone">Matching Mobile/Direct Phone</string>

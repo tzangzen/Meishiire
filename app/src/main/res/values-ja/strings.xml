@@ -12,8 +12,6 @@
     <string name="section_back_side">裏面</string>
     <string name="btn_scan_side">撮影</string>
     <string name="btn_import_side">画像選択</string>
-    <string name="btn_view_front">表面</string>
-    <string name="btn_view_back">裏面</string>
 
     <string name="hint_last_name">姓（必須）</string>
     <string name="hint_first_name">名</string>
@@ -41,11 +39,7 @@
     <string name="label_website">企業ホームページ</string>
     <string name="label_address">所在地</string>
     <string name="label_notes">メモ</string>
-    <string name="label_created_at">登録日時</string>
 
-    <string name="placeholder_not_filled">未登録</string>
-    <string name="placeholder_no_notes">メモなし</string>
-    <string name="placeholder_not_recorded">記録なし</string>
     <string name="placeholder_no_company">会社名未設定</string>
     <string name="placeholder_no_role">部署・役職未設定</string>
 
@@ -62,70 +56,24 @@
     <string name="toast_card_deleted">名刺を削除しました</string>
     <string name="toast_camera_error">カメラを起動できません: %s</string>
     <string name="toast_scanner_fallback">スキャナを起動できないため、通常カメラに切り替えます</string>
-    <string name="toast_ocr_running">名刺の文字を読み取り中…</string>
     <string name="toast_ocr_empty">文字が認識されませんでした。手動で入力するか再撮影してください。</string>
-    <string name="toast_ocr_done">ルール解析が完了しました。</string>
     <string name="toast_ocr_failed">文字認識に失敗しました: %s</string>
     <string name="toast_image_read_failed">画像の読み込みに失敗しました: %s</string>
     <string name="toast_cannot_open_url">指定されたウェブサイトを開けません</string>
     <string name="chooser_send_email">メールアプリを選択</string>
 
     <string name="title_settings">設定</string>
-    <string name="settings_section_theme">外観テーマ</string>
-    <string name="settings_theme_system">システム設定に従う</string>
-    <string name="settings_theme_light">ライトテーマ</string>
-    <string name="settings_theme_dark">ダークテーマ</string>
 
-    <string name="settings_section_language">表示言語</string>
-    <string name="settings_lang_system">システム設定に従う</string>
-    <string name="settings_lang_en">English</string>
-    <string name="settings_lang_ja">日本語</string>
-    <string name="settings_lang_zh_hans">简体中文</string>
-    <string name="settings_lang_zh_hant">繁體中文</string>
 
-    <string name="settings_section_parser">標準の解析エンジン</string>
-    <string name="settings_parser_ai">端末内AI (AICore / Gemini Nano) を優先</string>
-    <string name="settings_parser_rule">ルールベース解析のみ使用</string>
 
-    <string name="status_parser_rule">現在: ルール解析を適用中</string>
-    <string name="status_parser_ai_running">現在: ルール反映済・端末内AI解析中…</string>
-    <string name="status_parser_ai_applied">現在: 端末内AI解析を適用中</string>
-    <string name="status_parser_ai_ready_manual">AI解析完了（手動編集を保護するため未上書き）</string>
+
     <string name="btn_compare_parsers">ルール vs AI 比較</string>
 
-    <string name="toast_ai_unavailable">この端末は端末内AI非対応のため、ルール解析を使用します。</string>
-    <string name="toast_ai_downloading">端末内AIモデルを準備中です。今回はルール解析を使用します。</string>
-    <string name="toast_ai_fallback">AI解析結果を取得できなかったため、ルール解析を維持します。</string>
-    <string name="toast_ai_done_applied">端末内AIの解析結果を反映しました。</string>
-    <string name="toast_ai_done_manual_protect">AI解析が完了しました。入力欄が編集されたため、「ルール vs AI 比較」から確認・適用できます。</string>
-
-    <string name="dialog_compare_title">ルール解析とAI解析の比較</string>
-    <string name="dialog_compare_btn_use_rule">ルール結果を採用</string>
-    <string name="dialog_compare_btn_use_ai">AI結果を採用</string>
     <string name="compare_col_field">項目</string>
-    <string name="compare_col_rule">ルール解析</string>
-    <string name="compare_col_ai">端末内AI</string>
 <string name="menu_sort">並び替え</string>
     <string name="sort_by_created_at">登録日時（新しい順）</string>
     <string name="sort_by_company">会社名順</string>
     <string name="sort_by_name_reading">氏名（五十音順）</string>
-<string name="dialog_duplicate_title">重複の可能性がある名刺</string>
-        <string name="dialog_duplicate_message">既存の名刺と重複している可能性があります。
-
-一致項目:
-%1$s
-
-既存の名刺:
-・氏名: %2$s
-・会社名: %3$s
-・役職: %4$s
-・メール: %5$s
-・電話: %6$s
-
-処理を選択してください:</string>
-    <string name="dialog_btn_merge">統合して更新</string>
-    <string name="dialog_btn_keep_both">別の名刺として保存</string>
-    <string name="dialog_btn_discard">破棄</string>
     <string name="toast_card_merged">名刺情報を統合・更新しました</string>
     <string name="dup_reason_email">メールアドレス一致</string>
     <string name="dup_reason_personal_phone">携帯/直通電話一致</string>

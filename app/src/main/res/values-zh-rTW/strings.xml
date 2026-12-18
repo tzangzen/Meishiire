@@ -12,8 +12,6 @@
     <string name="section_back_side">背面</string>
     <string name="btn_scan_side">拍攝</string>
     <string name="btn_import_side">選擇圖片</string>
-    <string name="btn_view_front">正面</string>
-    <string name="btn_view_back">背面</string>
 
     <string name="hint_last_name">姓（必填）</string>
     <string name="hint_first_name">名</string>
@@ -41,11 +39,7 @@
     <string name="label_website">公司主頁</string>
     <string name="label_address">公司地址（含郵遞區號）</string>
     <string name="label_notes">會面備註</string>
-    <string name="label_created_at">建立日期</string>
 
-    <string name="placeholder_not_filled">未填寫</string>
-    <string name="placeholder_no_notes">無備註</string>
-    <string name="placeholder_not_recorded">未記錄</string>
     <string name="placeholder_no_company">未填寫公司</string>
     <string name="placeholder_no_role">未填寫部門/職位</string>
 
@@ -62,70 +56,24 @@
     <string name="toast_card_deleted">名片已刪除</string>
     <string name="toast_camera_error">無法啟動相機: %s</string>
     <string name="toast_scanner_fallback">文件掃描器暫不可用，已切換為一般拍照</string>
-    <string name="toast_ocr_running">正在辨識名片文字…</string>
     <string name="toast_ocr_empty">未辨識到清晰文字，請手動輸入或重新拍攝。</string>
-    <string name="toast_ocr_done">規則解析已完成。</string>
     <string name="toast_ocr_failed">文字辨識失敗: %s</string>
     <string name="toast_image_read_failed">讀取圖片失敗: %s</string>
     <string name="toast_cannot_open_url">無法打開該網址</string>
     <string name="chooser_send_email">選擇郵件應用程式</string>
 
     <string name="title_settings">設定</string>
-    <string name="settings_section_theme">外觀主題</string>
-    <string name="settings_theme_system">依照系統設定</string>
-    <string name="settings_theme_light">淺色模式</string>
-    <string name="settings_theme_dark">深色模式</string>
 
-    <string name="settings_section_language">顯示語言</string>
-    <string name="settings_lang_system">依照系統設定</string>
-    <string name="settings_lang_en">English</string>
-    <string name="settings_lang_ja">日本語</string>
-    <string name="settings_lang_zh_hans">简体中文</string>
-    <string name="settings_lang_zh_hant">繁體中文</string>
 
-    <string name="settings_section_parser">預設名片解析引擎</string>
-    <string name="settings_parser_ai">優先使用本機AI (AICore / Gemini Nano)</string>
-    <string name="settings_parser_rule">僅使用規則解析</string>
 
-    <string name="status_parser_rule">目前：使用規則解析結果</string>
-    <string name="status_parser_ai_running">目前：已填入規則結果，本機AI正在解析…</string>
-    <string name="status_parser_ai_applied">目前：已套用本機AI解析結果</string>
-    <string name="status_parser_ai_ready_manual">本機AI已就緒（因您已手動修改表單，未自動覆蓋）</string>
+
     <string name="btn_compare_parsers">對比 規則 vs AI</string>
 
-    <string name="toast_ai_unavailable">目前裝置不支援本機AI，已自動降級為規則解析。</string>
-    <string name="toast_ai_downloading">本機AI模型尚未下載完成，本次已降級為規則解析（背景準備模型中）。</string>
-    <string name="toast_ai_fallback">本機AI解析未傳回有效結構，已保留規則解析結果。</string>
-    <string name="toast_ai_done_applied">已更新為本機AI解析結果。</string>
-    <string name="toast_ai_done_manual_protect">本機AI解析完成。偵測到您已手動修改表單，請點擊「對比 規則 vs AI」檢視或選擇套用。</string>
-
-    <string name="dialog_compare_title">規則解析 vs 本機AI對比</string>
-    <string name="dialog_compare_btn_use_rule">採用規則結果</string>
-    <string name="dialog_compare_btn_use_ai">採用 AI 結果</string>
     <string name="compare_col_field">欄位</string>
-    <string name="compare_col_rule">規則解析</string>
-    <string name="compare_col_ai">本機AI</string>
 <string name="menu_sort">排序方式</string>
     <string name="sort_by_created_at">建立時間（最新優先）</string>
     <string name="sort_by_company">公司名稱</string>
     <string name="sort_by_name_reading">姓名讀音（五十音/拼音）</string>
-<string name="dialog_duplicate_title">發現疑似重複名片</string>
-        <string name="dialog_duplicate_message">偵測到系統中已有高度相似的名片。
-
-符合項目:
-%1$s
-
-現有名片資訊:
-• 姓名: %2$s
-• 公司: %3$s
-• 職位: %4$s
-• 電子郵件: %5$s
-• 電話: %6$s
-
-請選擇處理方式:</string>
-    <string name="dialog_btn_merge">合併並更新</string>
-    <string name="dialog_btn_keep_both">作為獨立名片保留</string>
-    <string name="dialog_btn_discard">放棄</string>
     <string name="toast_card_merged">名片已合併並更新</string>
     <string name="dup_reason_email">電子郵件一致</string>
     <string name="dup_reason_personal_phone">手機/直通電話一致</string>
