@@ -83,7 +83,6 @@
     <string name="merge_history_tag">[Merged %1$s] Replaced: %2$s</string>
 <string name="btn_import_csv">Import CSV</string>
     <string name="title_csv_mapping">CSV Column Mapping</string>
-    <string name="subtitle_csv_mapping">Map columns in your CSV file to Meishi fields</string>
     <string name="csv_col_none">-- Do not import --</string>
     <string name="csv_target_full_name">Full name</string>
     <string name="csv_target_id" translatable="false">ID</string>
@@ -95,18 +94,6 @@
     <string name="dialog_btn_done">Done</string>
     <string name="csv_progress_title">Importing CSV</string>
     <string name="csv_progress_message">Processing row %1$d...</string>
-    <string name="csv_batch_dup_title">Duplicate Policy for Remaining Rows</string>
-    <string name="csv_batch_dup_message">A duplicate was detected for "%1$s". How would you like to handle duplicates in this batch?</string>
-    <string name="csv_batch_opt_ask">Ask for each duplicate</string>
-    <string name="csv_batch_opt_merge_all">Merge all remaining duplicates</string>
-    <string name="csv_batch_opt_keep_all">Keep all remaining duplicates as new</string>
-    <string name="csv_batch_opt_skip_all">Skip all remaining duplicates</string>
-    <string name="csv_result_title">Import Finished</string>
-    <string name="csv_result_message">Import summary:
-• Newly Added: %1$d
-• Merged &amp; Updated: %2$d
-• Duplicates Skipped: %3$d
-• Invalid Rows Skipped: %4$d</string>
     <string name="toast_csv_read_failed">Failed to read CSV file: %1$s</string>
     <string name="toast_csv_empty">CSV file contains no readable data</string>
     <string name="csv_update_confirm_title">Update existing cards</string>
@@ -115,10 +102,8 @@
     <string name="pref_category_data">Data Management</string>
     <string name="pref_import_csv_summary">Import contacts in bulk from a CSV file</string>
     <string name="pref_theme_title">Appearance &amp; Theme</string>
-    <string name="pref_language_title">Language</string>
     <string name="pref_category_language">Language</string>
     <string name="pref_display_language_title">Display Language</string>
-    <string name="pref_parser_strategy_title">AI Engine</string>
     <string name="theme_mode_system">System Default</string>
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
@@ -133,7 +118,6 @@
     <string name="pref_restore_backup_summary">Restore contacts and photo files from a ZIP archive</string>
     <string name="backup_share_title">Save or Share Meishiire Backup</string>
     <string name="backup_action_save_to">Save to…</string>
-    <string name="backup_action_share">Share</string>
     <string name="backup_saved_toast">Backup saved</string>
     <string name="backup_save_fail_toast">Failed to save backup: %1$s</string>
     <string name="backup_success_toast">Backup created successfully (%1$d cards)</string>
@@ -141,13 +125,6 @@
     <string name="restore_version_too_new">This backup file was created by a newer version of Meishiire (DB version: %1$d, Backup version: %2$d).
 Current app (DB version: %3$d, Backup version: %4$d) cannot restore it. Please update the application first.</string>
     <string name="restore_dialog_title">Restore from Backup</string>
-    <string name="restore_dialog_message">Backup Information:
-• Created: %1$s
-• Cards Count: %2$d
-
-Please select restore mode:
-• Overwrite: Clears all current cards and photos, restoring exact backup state.
-• Merge: Retains current cards and imports backup items (duplicate rules apply).</string>
     <string name="restore_btn_overwrite">Overwrite All</string>
     <string name="restore_btn_merge">Merge</string>
     <string name="restore_overwrite_confirm_title">Confirm Data Overwrite</string>
@@ -163,9 +140,7 @@ Details: %1$s</string>
     <string name="restore_failed_rollback_failed">Restore failed, and the automatic rollback did not succeed either. Some cards may be missing. Do not clear the app data or uninstall the app. A safety copy of your previous data was kept at: %1$s. Restore your latest backup, or contact the developer.\nDetails: %2$s</string>
     <string name="restore_failed_title">Restore Failed</string>
 <string name="label_tags">Tags</string>
-    <string name="hint_tags">Add tags (press Enter to confirm)</string>
     <string name="filter_all">All</string>
-    <string name="tag_already_exists">Tag already exists</string>
     <string name="title_meeting_memos">Meeting Records</string>
     <string name="btn_add_memo">+ Add Record</string>
     <string name="hint_meeting_date">Meeting Date</string>
@@ -201,8 +176,6 @@ Details: %1$s</string>
     <string name="biometric_error_no_hardware">This device does not support biometric hardware</string>
     <string name="biometric_error_hw_unavailable">Biometric hardware is currently unavailable</string>
     <string name="biometric_error_none_enrolled">No screen lock or biometrics set up on device. Please configure a screen lock or biometric in system settings first.</string>
-    <string name="biometric_auth_failed">Authentication failed, please try again</string>
-    <string name="biometric_cancel_app_exit">Authentication cancelled, app closed</string>
     <string name="action_share_vcard">Share vCard (.vcf)</string>
     <string name="action_show_qrcode">Business Card QR Code</string>
     <string name="dialog_qrcode_title">Business Card QR Code</string>
@@ -214,8 +187,6 @@ Details: %1$s</string>
     <string name="toast_export_csv_failed">Failed to export CSV</string>
     <string name="toast_export_csv_empty">No business cards available to export</string>
     <string name="hint_name_split_guess">Name split is a guess, please verify</string>
-    <string name="compare_src_rule">Rule</string>
-    <string name="compare_src_ai">AI</string>
     <string name="action_search">Search</string>
     <string name="action_clear_search">Clear search</string>
 
@@ -223,7 +194,6 @@ Details: %1$s</string>
     <string name="batch_selected_count">%1$d selected</string>
     <string name="batch_select_all">Select All</string>
     <string name="batch_deselect_all">Deselect</string>
-    <string name="batch_close">Exit selection</string>
     <string name="batch_export_csv">Export as CSV</string>
     <string name="batch_export_zip">Export as ZIP</string>
     <string name="batch_delete">Delete</string>
@@ -232,16 +202,12 @@ Details: %1$s</string>
     <string name="batch_delete_dialog_confirm">Delete</string>
     <string name="batch_delete_success">Deleted %1$d cards</string>
     <string name="batch_delete_failed">Deletion failed: rolled back</string>
-    <string name="batch_exporting_title">Exporting...</string>
     <string name="batch_export_csv_success">Exported %1$d cards to CSV</string>
     <string name="batch_export_zip_success">Exported %1$d cards to ZIP</string>
 
-    <string name="common_menu">メニュー</string>
     <string name="batch_export_failed">Export failed: %s</string>
     <string name="menu_export">Export</string>
     
-    <string name="menu_save_to_photos">Save to Photos</string>
-    <string name="menu_copy_image">Copy Image</string>
     <string name="menu_re_recognize">Re-recognize</string>
     <string name="toast_save_photo_success">Saved to Photos</string>
     <string name="toast_save_photo_failed">Failed to save image</string>
@@ -273,11 +239,9 @@ Details: %1$s</string>
     <string name="toast_tag_empty">Tag cannot be empty</string>
 
     <string name="pref_external_ai_summary">Connect external cloud LLMs for advanced analysis</string>
-    <string name="badge_coming_soon">Coming soon</string>
 
     
     <string name="pref_biometric_timeout_title">Require authentication</string>
-    <string name="pref_biometric_timeout_summary">Re-lock after leaving the app</string>
     <string name="biometric_timeout_immediately">Immediately</string>
     <string name="biometric_timeout_1m">After 1 minute</string>
     <string name="biometric_timeout_5m">After 5 minutes</string>
@@ -294,9 +258,6 @@ Details: %1$s</string>
     <string name="dup_title_suspected">Suspected Duplicate</string>
     <string name="dup_progress_format">%1$d / %2$d</string>
     <string name="dup_reasons_header">Reasons for duplicate detection</string>
-    <string name="dup_reason_phone_val">Matching phone: %1$s</string>
-    <string name="dup_reason_email_val">Matching email: %1$s</string>
-    <string name="dup_reason_name_val">Matching name: %1$s</string>
     <string name="dup_warn_name_only">Only the name matches. Company, phone, and email are completely different. This is likely a different person and will not be automatically merged.</string>
     <string name="dup_tag_existing">Existing card</string>
     <string name="dup_tag_incoming">Importing card</string>
@@ -304,8 +265,6 @@ Details: %1$s</string>
     <string name="dup_csv_row_format">CSV row %1$d</string>
     <string name="dup_csv_row_no_scan">CSV row %1$d (No scanned image)</string>
 
-    <string name="dup_pick_existing">Use existing</string>
-    <string name="dup_pick_incoming">Use importing</string>
     <string name="dup_hint_incoming_empty">Not present in incoming card, keeping existing</string>
     <string name="dup_hint_existing_empty">Existing card is empty, filling from incoming</string>
     <string name="dup_hint_existing_more_complete">Existing value is more complete</string>
@@ -371,12 +330,9 @@ Language: %4$s
     <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
     <string name="pref_ai_direct_image_summary">On-device AI reads the image directly (select devices only). Details: <annotation link="on_device">here</annotation>.</string>
     <string name="pref_ai_direct_image_unavailable_summary">Not supported on this device. Details: <annotation link="on_device">here</annotation>.</string>
-    <string name="progress_ai_direct_reading">On-device AI is analyzing card image…</string>
-    <string name="toast_ai_direct_fallback">AI image reading failed or unavailable; falling back to local OCR and rules</string>
     <string name="btn_cancel">Cancel</string>
     
     <string name="pref_card_language_title">Preferred Recognition Language</string>
-    <string name="pref_card_language_summary">Auto picks Chinese/Japanese from the card text; applies to recognition rules and typography</string>
     <string name="card_lang_auto">Auto</string>
     <string name="card_lang_ja">Japanese (日本語)</string>
     <string name="card_lang_zh_cn">Simplified Chinese (简体中文)</string>
@@ -384,7 +340,6 @@ Language: %4$s
     <string name="card_lang_en">English</string>
     <string name="menu_change_lang_re_recognize">Change Card Language &amp; Re-recognize</string>
     <string name="dialog_select_card_lang_title">Select Recognition Language</string>
-    <string name="dialog_re_recognizing_title">Re-recognizing...</string>
     <string name="btn_re_recognize_confirm">Re-recognize</string>
     <string name="title_external_gemini">Connect Gemini API</string>
     <string name="external_gemini_info">Specifications and setup guide: <annotation link="gemini_api">here ↗</annotation></string>
@@ -402,7 +357,6 @@ Language: %4$s
     <string name="toast_key_empty">API key cannot be blank</string>
     <string name="toast_key_deleted">API key deleted</string>
     <string name="dialog_delete_key_title">Delete API Key</string>
-    <string name="dialog_delete_key_msg">Are you sure you want to delete this API key? External Gemini will be disabled.</string>
     <string name="dialog_enable_gemini_title">Before using Gemini API Key, please note</string>
     <string name="dialog_enable_gemini_msg">When enabled, business card images and recognized text will be sent to Google\'s servers for recognition.\n\nIf you are using a free-tier API key, according to Google\'s currently published terms, the submitted content may be used to improve Google products and may be read by human reviewers. Business cards contain personal information such as other people\'s names, phone numbers, and emails, so please use it with caution.\n\nWe recommend using a paid API key. Under Google\'s current terms, data sent through paid services will not be used to train or improve its products. Terms may vary by region; please refer to Google\'s latest terms.\n\nPlease comply with Google\'s terms: the Gemini API is intended for professional or business use, and if you are in the EEA, Switzerland, or the UK, please use a paid API key.\n\nWhen this feature is disabled, the app will not transmit any content externally.</string>
     <string name="btn_enable_gemini_confirm">I Understand, Enable</string>
@@ -430,18 +384,15 @@ Language: %4$s
     <string name="gemini_err_unknown">An unexpected error occurred.</string>
     <string name="pref_recognition_methods_title">Recognition Methods</string>
     <string name="recognition_methods_info">Recognition priority: External AI, On-device AI, Rule-based. The top two enabled engines will be compared.</string>
-    <string name="gemini_api_key_unavailable">API key unavailable</string>
     <string name="pref_rule_parser_title">Rule-based Parser</string>
     <string name="pref_rule_parser_summary">Offline rules and dictionary splitting</string>
     <string name="pref_rule_parser_always_on">Always on</string>
     <string name="method_external_gemini">External %1$s</string>
-    <string name="method_local_ai">On-device AI</string>
     <string name="method_rules">Rule-based</string>
     <string name="status_parser_applied_format">Applied: %s</string>
     <string name="btn_compare_available">New result ready, tap to compare</string>
     <string name="dialog_compare_multi_title">Compare Recognition Results</string>
     <string name="dialog_compare_apply_selection">Apply Selection</string>
-    <string name="progress_recognizing">Recognizing card...</string>
     <string name="toast_recognition_cancelled">Recognition cancelled</string>
     <string name="status_gemini_key_invalid">API key unavailable</string>
     <string name="toast_fallback_invalid_key_both">%1$s API key invalid. Switched to on-device AI and rules.</string>
@@ -490,8 +441,6 @@ Language: %4$s
     <string name="dup_card_no_scan">No image</string>
     <string name="dup_btn_merge_backup_with_count">Merge (update %1$d items)</string>
     <string name="dup_btn_merge_backup_no_update">Merge (keep existing)</string>
-    <string name="dup_backup_date_format">Backup %1$s</string>
-    <string name="dup_backup_item">Backup card</string>
     <string name="restore_aborted_message">Restore was cancelled. No changes were made.</string>
     <string name="dup_val_empty">(Empty)</string>
 
@@ -503,8 +452,6 @@ Language: %4$s
     <string name="dup_tag_backup">Backup Card</string>
     <string name="dup_tag_new_card">New Card to Save</string>
     <string name="dup_tag_existing_current">Current Card</string>
-    <string name="dup_pick_incoming_new">Use New</string>
-    <string name="dup_pick_incoming_backup">Use Backup</string>
     <string name="dup_hint_incoming_more_complete_new">New card contains more details</string>
     <string name="dup_hint_different_default_incoming_new">Different notation, prefer new card</string>
     <string name="dup_hint_incoming_more_complete_backup">Backup card contains more details</string>
