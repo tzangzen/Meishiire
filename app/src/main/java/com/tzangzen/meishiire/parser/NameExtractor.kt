@@ -32,8 +32,6 @@ object NameExtractor {
         }
     }
 
-    private var spaceSpacingConflictCount = 0
-
     data class NameSplitOutcome(
         val lastName: String,
         val firstName: String,
@@ -358,14 +356,6 @@ object NameExtractor {
             if (splitIdx in 1 until charsWithoutSpace.length) {
                 val lastNameFromSpacing = charsWithoutSpace.substring(0, splitIdx)
                 val firstNameFromSpacing = charsWithoutSpace.substring(splitIdx)
-
-                if (clean.contains(" ")) {
-                    val parts = clean.split(" ").filter { it.isNotEmpty() }
-                    val lastNameFromSpace = parts.getOrNull(0) ?: ""
-                    if (lastNameFromSpace != lastNameFromSpacing) {
-                        spaceSpacingConflictCount++
-                    }
-                }
                 return NameSplitOutcome(lastNameFromSpacing, firstNameFromSpacing, "high")
             }
         }
