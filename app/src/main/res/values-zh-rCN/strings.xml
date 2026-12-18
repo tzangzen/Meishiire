@@ -80,7 +80,6 @@
     <string name="dup_reason_name">姓名一致</string>
     <string name="dup_reason_company">公司名称一致</string>
     <string name="dup_reason_main_phone">总机电话一致</string>
-    <string name="merge_history_tag">[%1$s 合并更新] 原信息变更前为: %2$s</string>
 <string name="btn_import_csv">导入 CSV</string>
     <string name="title_csv_mapping">CSV 列与字段映射</string>
     <string name="csv_col_none">-- 不导入此列 --</string>
@@ -126,8 +125,6 @@
     <string name="restore_dialog_title">从备份文件恢复</string>
     <string name="restore_btn_overwrite">覆盖现有数据</string>
     <string name="restore_btn_merge">合并入现有数据</string>
-    <string name="restore_overwrite_confirm_title">确认覆盖现有数据</string>
-    <string name="restore_overwrite_confirm_message">系统将清空当前所有名片和照片。系统已在缓存中建立临时快照以备回滚。确认继续覆盖吗？</string>
     <string name="restore_success_title">恢复完成</string>
     <string name="restore_success_message">恢复结果统计:
 • 成功新增: %1$d 条

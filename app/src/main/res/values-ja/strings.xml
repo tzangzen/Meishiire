@@ -80,7 +80,6 @@
     <string name="dup_reason_name">氏名一致</string>
     <string name="dup_reason_company">会社名一致</string>
     <string name="dup_reason_main_phone">代表電話一致</string>
-    <string name="merge_history_tag">[%1$s 統合更新] 変更前の情報: %2$s</string>
 <string name="btn_import_csv">CSV取込</string>
     <string name="title_csv_mapping">CSV列のマッピング</string>
     <string name="csv_col_none">-- 取込しない --</string>
@@ -126,8 +125,6 @@
     <string name="restore_dialog_title">バックアップからの復元</string>
     <string name="restore_btn_overwrite">すべて上書き</string>
     <string name="restore_btn_merge">統合して復元</string>
-    <string name="restore_overwrite_confirm_title">データ上書きの確認</string>
-    <string name="restore_overwrite_confirm_message">現在のすべての名刺と画像が削除されます。万一の失敗に備えてキャッシュに一時退避スナップショットを生成します。本当に上書きしますか？</string>
     <string name="restore_success_title">復元完了</string>
     <string name="restore_success_message">復元結果一覧:
 ・新規登録: %1$d 件

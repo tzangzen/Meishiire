@@ -252,13 +252,6 @@ class MeishiDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABAS
         return db.delete(TABLE_NAME, "$COL_ID = ?", arrayOf(id.toString()))
     }
 
-    fun deleteAllMeishi(): Int {
-        val db = writableDatabase
-        db.delete(TABLE_MEMOS, null, null)
-        db.delete(TABLE_RELATIONS, null, null)
-        return db.delete(TABLE_NAME, null, null)
-    }
-
     fun getMeishiById(id: Long): Meishi? {
         val db = readableDatabase
         val cursor = db.query(TABLE_NAME, null, "$COL_ID = ?", arrayOf(id.toString()), null, null, null)

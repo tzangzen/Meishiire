@@ -80,7 +80,6 @@
     <string name="dup_reason_name">姓名一致</string>
     <string name="dup_reason_company">公司名稱一致</string>
     <string name="dup_reason_main_phone">總機電話一致</string>
-    <string name="merge_history_tag">[%1$s 合併更新] 原資訊變更前為: %2$s</string>
 <string name="btn_import_csv">匯入 CSV</string>
     <string name="title_csv_mapping">CSV 欄位對應設定</string>
     <string name="csv_col_none">-- 不匯入此欄位 --</string>
@@ -126,8 +125,6 @@
     <string name="restore_dialog_title">從備份檔案還原</string>
     <string name="restore_btn_overwrite">覆蓋現有資料</string>
     <string name="restore_btn_merge">合併至現有資料</string>
-    <string name="restore_overwrite_confirm_title">確認覆蓋現有資料</string>
-    <string name="restore_overwrite_confirm_message">系統將清空目前所有名片和相片。系統已在快取中建立暫時快照以供還原。確認繼續覆蓋嗎？</string>
     <string name="restore_success_title">還原完成</string>
     <string name="restore_success_message">還原結果統計:
 • 成功新增: %1$d 筆

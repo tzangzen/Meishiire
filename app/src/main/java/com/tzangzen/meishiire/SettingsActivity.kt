@@ -805,19 +805,6 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmOverwrite(zipUri: Uri) {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.restore_overwrite_confirm_title))
-            .setMessage(getString(R.string.restore_overwrite_confirm_message))
-            .setPositiveButton(getString(R.string.restore_btn_overwrite)) { _, _ ->
-                val restorePwd = pendingBackupPassword?.copyOf()
-                clearPendingBackupPassword()
-                executeRestoreWorkflow(zipUri, isOverwrite = true, password = restorePwd)
-            }
-            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
-            .show()
-    }
-
     private fun executeRestoreWorkflow(zipUri: Uri, isOverwrite: Boolean, password: CharArray? = null) {
         val progressDialog = BackupProgressDialog(this)
         progressDialog.showRestore()

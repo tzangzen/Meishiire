@@ -80,7 +80,6 @@
     <string name="dup_reason_name">Matching Name</string>
     <string name="dup_reason_company">Matching Company</string>
     <string name="dup_reason_main_phone">Matching Main Phone</string>
-    <string name="merge_history_tag">[Merged %1$s] Replaced: %2$s</string>
 <string name="btn_import_csv">Import CSV</string>
     <string name="title_csv_mapping">CSV Column Mapping</string>
     <string name="csv_col_none">-- Do not import --</string>
@@ -127,8 +126,6 @@ Current app (DB version: %3$d, Backup version: %4$d) cannot restore it. Please u
     <string name="restore_dialog_title">Restore from Backup</string>
     <string name="restore_btn_overwrite">Overwrite All</string>
     <string name="restore_btn_merge">Merge</string>
-    <string name="restore_overwrite_confirm_title">Confirm Data Overwrite</string>
-    <string name="restore_overwrite_confirm_message">All current contacts and photos will be erased. An automatic temporary rollback snapshot will be created in cache. Proceed with overwrite?</string>
     <string name="restore_success_title">Restore Completed</string>
     <string name="restore_success_message">Restore summary:
 • Newly Added: %1$d

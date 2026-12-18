@@ -1,8 +1,6 @@
 package com.tzangzen.meishiire
 
 import com.google.mlkit.genai.prompt.GenerativeModel
-import com.google.mlkit.genai.prompt.TextPart
-import com.google.mlkit.genai.prompt.generateContentRequest
 import com.tzangzen.meishiire.parser.DeptTitleExtractor
 import com.tzangzen.meishiire.parser.OrgDictionaries
 import com.tzangzen.meishiire.parser.TextNormalizer
@@ -462,39 +460,6 @@ Example 2:
 $dataLines
 </DATA>
         """.trimIndent()
-    }
-
-    suspend fun parseWithModel(
-        model: GenerativeModel,
-        ocrLines: List<OcrLine>,
-        fallbackRuleResult: OcrResult,
-        preferredLang: String = "ja"
-    ): OcrResult? {
-        val candidates = extractCandidateLines(ocrLines, fallbackRuleResult)
-        if (candidates.isEmpty()) {
-            return fallbackRuleResult
-        }
-        lastDebugPrompt = ""
-        lastDebugRawOutput = ""
-        lastDebugError = ""
-        return try {
-            val promptText = buildPrompt(candidates, useEnglishPrompt, preferredLang)
-            lastDebugPrompt = promptText
-            val request = generateContentRequest(TextPart(promptText)) {
-                temperature = 0.0f
-            }
-            val response = model.generateContent(request)
-            val outputText = response.candidates.firstOrNull()?.text
-            if (outputText == null) {
-                lastDebugError = "Model response has no text in candidate"
-                return null
-            }
-            lastDebugRawOutput = outputText
-            parseJsonToOcrResult(outputText, candidates, fallbackRuleResult, preferredLang)
-        } catch (e: Exception) {
-            lastDebugError = "Exception during inference: ${e.message}"
-            null
-        }
     }
 
     fun parseJsonToOcrResult(

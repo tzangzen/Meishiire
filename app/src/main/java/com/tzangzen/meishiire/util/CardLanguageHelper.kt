@@ -1,8 +1,6 @@
 package com.tzangzen.meishiire.util
 
 import android.content.Context
-import android.graphics.Paint
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
 import com.tzangzen.meishiire.R
 import java.util.Locale
@@ -92,13 +90,5 @@ object CardLanguageHelper {
             getPreferredLanguage(context)
         }
         return toLocale(effectiveLang)
-    }
-
-    fun applyLocaleToView(view: TextView, locale: Locale) {
-        view.textLocale = locale
-    }
-
-    fun applyLocaleToPaint(paint: Paint, locale: Locale) {
-        paint.textLocale = locale
     }
 }

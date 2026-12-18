@@ -128,18 +128,6 @@ object AppPreferences {
             .apply()
     }
 
-    fun applySavedThemeAndLanguage(context: Context) {
-        val themeMode = getThemeMode(context)
-        AppCompatDelegate.setDefaultNightMode(themeMode)
-
-        val langTag = getLanguageTag(context)
-        val localeList = if (langTag.isEmpty()) {
-            LocaleListCompat.getEmptyLocaleList()
-        } else {
-            LocaleListCompat.forLanguageTags(langTag)
-        }
-        AppCompatDelegate.setApplicationLocales(localeList)
-    }
     const val KEY_USE_EXTERNAL_GEMINI = "pref_use_external_gemini"
     const val KEY_EXTERNAL_PROVIDER = "pref_external_provider"
     const val KEY_GEMINI_MODEL = "pref_gemini_model"

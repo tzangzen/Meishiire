@@ -34,9 +34,6 @@ object NameExtractor {
 
     private var spaceSpacingConflictCount = 0
 
-    fun getSpaceSpacingConflictCount(): Int = spaceSpacingConflictCount
-    fun resetSpaceSpacingConflictCount() { spaceSpacingConflictCount = 0 }
-
     data class NameSplitOutcome(
         val lastName: String,
         val firstName: String,
