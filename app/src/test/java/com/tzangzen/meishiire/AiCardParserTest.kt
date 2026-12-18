@@ -1,52 +1,12 @@
 package com.tzangzen.meishiire
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AiCardParserTest {
-
-    @Test
-    fun testShouldTriggerAi_conditions() {
-        val completeLines = listOf(
-            OcrLine(text = "架空商事株式会社", top = 10, bottom = 40),
-            OcrLine(text = "営業部長", top = 50, bottom = 80),
-            OcrLine(text = "山田 太郎", top = 90, bottom = 140),
-            OcrLine(text = "TEL 03-1234-5678", top = 150, bottom = 180)
-        )
-        val perfectRule = OcrResult(
-            lastName = "山田",
-            firstName = "太郎",
-            company = "架空商事株式会社",
-            title = "営業部長",
-            phoneMain = "03-1234-5678",
-            nameConfidence = "high",
-            sourceLines = mapOf(
-                "company" to listOf(0),
-                "title" to listOf(1),
-                "name" to listOf(2),
-                "phoneMain" to listOf(3)
-            )
-        )
-        // 规则已完备且全部行已归类 -> 不触发 AI
-        assertFalse(AiCardParser.shouldTriggerAi(completeLines, perfectRule))
-
-        // 条件1：公司为空 -> 触发
-        assertTrue(AiCardParser.shouldTriggerAi(completeLines, perfectRule.copy(company = "")))
-
-        // 条件2：未找到姓名 -> 触发
-        assertTrue(AiCardParser.shouldTriggerAi(completeLines, perfectRule.copy(lastName = "", firstName = "")))
-
-        // 条件3：姓名置信度为 low -> 触发
-        assertTrue(AiCardParser.shouldTriggerAi(completeLines, perfectRule.copy(nameConfidence = "low")))
-
-        // 条件4：存在未被规则归类的有效行 -> 触发
-        val extraLines = completeLines + listOf(OcrLine(text = "DX推進室", top = 190, bottom = 220))
-        assertTrue(AiCardParser.shouldTriggerAi(extraLines, perfectRule))
-    }
 
     @Test
     fun testMergeFieldLevel_protectsContactAndRefinesUncertainFields() {

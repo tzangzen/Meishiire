@@ -74,18 +74,6 @@ object AiCardParser {
         val posEn: String
     )
 
-    fun shouldTriggerAi(
-        ocrLines: List<OcrLine>,
-        ruleResult: OcrResult
-    ): Boolean {
-        if (ruleResult.company.isBlank()) return true
-        if (ruleResult.lastName.isBlank()) return true
-        if (ruleResult.nameConfidence.lowercase() == "low") return true
-
-        val candidates = extractCandidateLines(ocrLines, ruleResult)
-        return candidates.isNotEmpty()
-    }
-
     fun mergeFieldLevel(
         rule: OcrResult,
         ai: OcrResult

@@ -63,16 +63,16 @@ class RF3TTest {
     @Test
     fun testNegativesReturnNull() {
         for (line in listOf("部長 営業部", "営業部 部長", "主任技師")) {
-            assertNull("ja negative [$line]", DeptTitleExtractor.splitTitleAndName(line, "ja"))
+            assertNull("ja negative [$line]", DeptTitleExtractor.splitTitleAndNameWithPos(line, "ja"))
         }
         for (line in listOf("高级经理", "销售部经理", "区域经理")) {
-            assertNull("zh-CN negative [$line]", DeptTitleExtractor.splitTitleAndName(line, "zh-CN"))
+            assertNull("zh-CN negative [$line]", DeptTitleExtractor.splitTitleAndNameWithPos(line, "zh-CN"))
         }
         for (line in listOf("高級主任", "董事兼總經理")) {
-            assertNull("zh-TW negative [$line]", DeptTitleExtractor.splitTitleAndName(line, "zh-TW"))
+            assertNull("zh-TW negative [$line]", DeptTitleExtractor.splitTitleAndNameWithPos(line, "zh-TW"))
         }
         for (line in listOf("Finance Design Engineer", "Regional Sales Manager", "Global Account Manager")) {
-            assertNull("en negative [$line]", DeptTitleExtractor.splitTitleAndName(line, "en"))
+            assertNull("en negative [$line]", DeptTitleExtractor.splitTitleAndNameWithPos(line, "en"))
         }
     }
 

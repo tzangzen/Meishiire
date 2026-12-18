@@ -695,10 +695,7 @@ object DeptTitleExtractor {
         return isTitleToken(c, lang)
     }
 
-    internal fun splitTitleAndName(line: String, lang: String): Pair<String, String>? =
-        splitTitleAndNameWithPos(line, lang)?.let { it.first to it.second }
-
-    private fun splitTitleAndNameWithPos(line: String, lang: String): Triple<String, String, Boolean>? {
+    internal fun splitTitleAndNameWithPos(line: String, lang: String): Triple<String, String, Boolean>? {
         val trimmed = line.trim()
         val k = trimmed.split(Regex("\\s+"))
         for (n in k.size - 1 downTo 1) {
