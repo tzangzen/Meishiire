@@ -151,4 +151,84 @@ class CardLanguageDetectorTest {
     fun hasChineseClueFalseForPureJapaneseCard() {
         assertFalse(CardLanguageDetector.hasChineseClue("株式会社サンプル\n〒100-0001 東京都千代田区\n03-1234-5678"))
     }
+
+    @Test
+    fun detectWithZhSimplifiedEightCharsWithKanaReturnsZhCn() {
+        assertEquals(
+            "zh-CN",
+            CardLanguageDetector.detectWithZh(
+                jaText = "株式会社サンプル\nあいうえおか",
+                zhText = "专业丛东丝丢两严丧丰临"
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhTraditionalFiveCharsWithoutKanaOrClueReturnsZhTw() {
+        assertEquals(
+            "zh-TW",
+            CardLanguageDetector.detectWithZh(
+                jaText = "田中太郎",
+                zhText = "丟亂亞佇佈"
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhTraditionalFiveCharsWithSixPlusKanaReturnsNull() {
+        assertNull(
+            CardLanguageDetector.detectWithZh(
+                jaText = "あいうえおか",
+                zhText = "丟亂亞佇佈"
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhSimplifiedThreeCharsWithAndWithoutCompanyClue() {
+        assertEquals(
+            "zh-CN",
+            CardLanguageDetector.detectWithZh(
+                jaText = "有限公司",
+                zhText = "专业丛"
+            )
+        )
+        assertNull(
+            CardLanguageDetector.detectWithZh(
+                jaText = "田中太郎",
+                zhText = "专业丛"
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhPureJapaneseReturnsNull() {
+        assertNull(
+            CardLanguageDetector.detectWithZh(
+                jaText = "株式会社サンプル\n山田太郎",
+                zhText = "株式会社\n東京\n山田太郎"
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhEightSimpWithManyCommonKanjiReturnsNull() {
+        assertNull(
+            CardLanguageDetector.detectWithZh(
+                jaText = "株式会社",
+                zhText = "专业丛东丝丢两严" + "会社".repeat(200)
+            )
+        )
+    }
+
+    @Test
+    fun detectWithZhEightSimpWithHundredCommonKanjiReturnsZhCn() {
+        assertEquals(
+            "zh-CN",
+            CardLanguageDetector.detectWithZh(
+                jaText = "株式会社",
+                zhText = "专业丛东丝丢两严" + "会社".repeat(50)
+            )
+        )
+    }
 }
