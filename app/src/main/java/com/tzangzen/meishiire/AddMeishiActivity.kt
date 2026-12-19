@@ -47,6 +47,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.tzangzen.meishiire.util.CardLanguageHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
+import com.tzangzen.meishiire.util.OcrVoteConfig
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.genai.common.FeatureStatus
@@ -703,14 +704,28 @@ class AddMeishiActivity : AppCompatActivity() {
                         android.graphics.BitmapFactory.decodeStream(contentResolver.openInputStream(uri))
                     } catch (_: Exception) { null }
 
-                    runCoordinatedRecognition(
-                        cardBitmap = cardBitmap,
-                        rawText = rawText,
-                        effectiveOcrLines = effectiveOcrLines,
-                        targetLang = targetLang,
-                        baseFormBeforeScan = baseFormBeforeScan,
-                        isBackSide = isBackSide
-                    )
+                    if (OcrVoteConfig.ENABLED && cardBitmap != null && !OcrRecognizerManager.isChinesePreferred(targetLang)) {
+                        OcrRecognizerManager.recognizeVariants(cardBitmap) { v ->
+                            runCoordinatedRecognition(
+                                cardBitmap = cardBitmap,
+                                rawText = rawText,
+                                effectiveOcrLines = effectiveOcrLines,
+                                targetLang = targetLang,
+                                baseFormBeforeScan = baseFormBeforeScan,
+                                isBackSide = isBackSide,
+                                variantOcrLines = v
+                            )
+                        }
+                    } else {
+                        runCoordinatedRecognition(
+                            cardBitmap = cardBitmap,
+                            rawText = rawText,
+                            effectiveOcrLines = effectiveOcrLines,
+                            targetLang = targetLang,
+                            baseFormBeforeScan = baseFormBeforeScan,
+                            isBackSide = isBackSide
+                        )
+                    }
                 }
             }
 
@@ -1153,7 +1168,8 @@ class AddMeishiActivity : AppCompatActivity() {
         effectiveOcrLines: List<OcrLine>,
         targetLang: String,
         baseFormBeforeScan: OcrResult,
-        isBackSide: Boolean
+        isBackSide: Boolean,
+        variantOcrLines: List<List<OcrLine>> = emptyList()
     ) {
         val recognizers = mapOf(
             RecognitionPlanner.Method.EXTERNAL to ExternalGeminiRecognizer(this),
@@ -1166,7 +1182,8 @@ class AddMeishiActivity : AppCompatActivity() {
             bitmap = cardBitmap,
             ocrLines = effectiveOcrLines,
             rawText = rawText,
-            preferredLang = targetLang
+            preferredLang = targetLang,
+            variantOcrLines = variantOcrLines
         )
 
         firstOutcomeEntry = null

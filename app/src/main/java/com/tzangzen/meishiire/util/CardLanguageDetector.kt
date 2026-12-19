@@ -54,4 +54,25 @@ object CardLanguageDetector {
         if (cjk <= 4 && latCount >= 15) return "en"
         return null
     }
+
+    fun detectWithZh(jaText: String, zhText: String): String? {
+        val kj = jaText.count { it in '\u3040'..'\u30FF' }
+        var sz = 0
+        var tz = 0
+        var hz = 0
+        for (ch in zhText) {
+            if (ch in '\u4E00'..'\u9FFF') hz++
+            if (ch in simpSet) sz++
+            if (ch in tradSet) tz++
+        }
+        val h = maxOf(1, hz)
+        val clue = chineseClueRegex.containsMatchIn(jaText + "\n" + zhText)
+        return when {
+            sz >= 8 && sz > tz && sz * 20 >= h -> "zh-CN"
+            kj <= 5 && tz >= 5 && tz > sz && tz * 20 >= h -> "zh-TW"
+            kj <= 5 && clue && tz >= 3 && tz > sz -> "zh-TW"
+            clue && sz >= 3 && sz > tz -> "zh-CN"
+            else -> null
+        }
+    }
 }

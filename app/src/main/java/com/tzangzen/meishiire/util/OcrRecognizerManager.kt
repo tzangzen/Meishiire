@@ -1,5 +1,8 @@
 package com.tzangzen.meishiire.util
 
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -11,6 +14,7 @@ import com.tzangzen.meishiire.OcrLine
 import com.tzangzen.meishiire.parser.TextNormalizer
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 object OcrRecognizerManager {
 
@@ -69,6 +73,87 @@ object OcrRecognizerManager {
         }
     }
 
+    fun recognizeVariants(src: Bitmap, onDone: (List<List<OcrLine>>) -> Unit) {
+        val variants = OcrVoteConfig.VARIANTS
+        val results = ArrayList<List<OcrLine>>(variants.size)
+        val mainHandler = Handler(Looper.getMainLooper())
+
+        fun deliverResult() {
+            val out = results.toList()
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                onDone(out)
+            } else {
+                mainHandler.post { onDone(out) }
+            }
+        }
+
+        fun step(idx: Int) {
+            if (idx >= variants.size) {
+                deliverResult()
+                return
+            }
+
+            val name = variants[idx]
+            val prepared = try {
+                OcrVariantBitmaps.prepare(src, name)
+            } catch (_: Throwable) {
+                null
+            }
+
+            if (prepared == null) {
+                results.add(emptyList())
+                step(idx + 1)
+                return
+            }
+
+            var advanced = false
+            fun finishStep(lines: List<OcrLine>) {
+                if (advanced) return
+                advanced = true
+                try {
+                    if (prepared.bitmap !== src && !prepared.bitmap.isRecycled) {
+                        prepared.bitmap.recycle()
+                    }
+                } catch (_: Throwable) {
+                }
+                results.add(lines)
+                step(idx + 1)
+            }
+
+            try {
+                val image = InputImage.fromBitmap(prepared.bitmap, 0)
+                recognizeForScan(
+                    image = image,
+                    preferredLang = "ja",
+                    onSuccess = { batchOut ->
+                        val mapped = try {
+                            batchOut.lines.map { line ->
+                                OcrLine(
+                                    text = line.text,
+                                    left = ((line.left - prepared.padX) / prepared.scale).roundToInt(),
+                                    top = ((line.top - prepared.padY) / prepared.scale).roundToInt(),
+                                    right = ((line.right - prepared.padX) / prepared.scale).roundToInt(),
+                                    bottom = ((line.bottom - prepared.padY) / prepared.scale).roundToInt(),
+                                    charBoxes = null
+                                )
+                            }
+                        } catch (_: Throwable) {
+                            emptyList()
+                        }
+                        finishStep(mapped)
+                    },
+                    onFailure = {
+                        finishStep(emptyList())
+                    }
+                )
+            } catch (_: Throwable) {
+                finishStep(emptyList())
+            }
+        }
+
+        step(0)
+    }
+
     /**
      * 自动语言扫描入口：
      * 先用日文识别器识别并判定语言；若判定为 zh-CN / zh-TW，则补跑中文为主的双识别器合并（失败时回落日文结果）。
@@ -104,43 +189,66 @@ object OcrRecognizerManager {
                             onSuccess(jaOutput, detected)
                         }
                     )
-                } else if (detected == null) {
-                    runDualRecognizers(
-                        image = image,
-                        primaryClient = getChineseClient(),
-                        secondaryClient = getJapaneseClient(),
-                        primaryIsChinese = true,
-                        onSuccess = { dualOutput ->
-                            val dualText = if (dualOutput.lines.isNotEmpty()) {
-                                dualOutput.lines.joinToString("\n") { it.text }
+                } else {
+                    getChineseClient().process(image)
+                        .addOnSuccessListener { zhVision ->
+                            val extractedZh = extractOcrLines(zhVision)
+                            val zhLines = if (extractedZh.isNotEmpty()) {
+                                extractedZh
                             } else {
-                                dualOutput.rawText
+                                zhVision.text.lines().filter { it.isNotBlank() }.map { OcrLine(text = it) }
                             }
-                            val d2 = CardLanguageDetector.detect(dualText)
-                            val isZh2 = d2 == CardLanguageHelper.LANG_ZH_CN || d2 == CardLanguageHelper.LANG_ZH_TW
-                            if (isZh2 && CardLanguageDetector.hasChineseClue("$jaText\n$dualText")) {
-                                onSuccess(dualOutput, d2)
+                            val zhText = zhLines.joinToString("\n") { it.text }
+                            val z = CardLanguageDetector.detectWithZh(jaText, zhText)
+                            if (z != null) {
+                                runDualRecognizers(
+                                    image = image,
+                                    primaryClient = getChineseClient(),
+                                    secondaryClient = getJapaneseClient(),
+                                    primaryIsChinese = true,
+                                    onSuccess = { dualOutput ->
+                                        onSuccess(dualOutput, z)
+                                    },
+                                    onFailure = {
+                                        onSuccess(jaOutput, z)
+                                    }
+                                )
                             } else {
-                                withNameArbitration(image, jaOutput) { finalOutput ->
+                                arbitrateWith(jaOutput, zhLines) { finalOutput ->
                                     onSuccess(finalOutput, detected)
                                 }
                             }
-                        },
-                        onFailure = {
-                            withNameArbitration(image, jaOutput) { finalOutput ->
-                                onSuccess(finalOutput, detected)
-                            }
                         }
-                    )
-                } else {
-                    withNameArbitration(image, jaOutput) { finalOutput ->
-                        onSuccess(finalOutput, detected)
-                    }
+                        .addOnFailureListener {
+                            onSuccess(jaOutput, detected)
+                        }
                 }
             }
             .addOnFailureListener { e ->
                 onFailure(e)
             }
+    }
+
+    private fun arbitrateWith(
+        jaOutput: OcrBatchOutput,
+        zhLines: List<OcrLine>,
+        onDone: (OcrBatchOutput) -> Unit
+    ) {
+        if (!NameKanjiArbiter.ENABLED || jaOutput.lines.isEmpty()) {
+            onDone(jaOutput)
+            return
+        }
+        val arbitrated = NameKanjiArbiter.arbitrate(jaOutput.lines, zhLines)
+        if (arbitrated == jaOutput.lines) {
+            onDone(jaOutput)
+        } else {
+            onDone(
+                OcrBatchOutput(
+                    rawText = arbitrated.joinToString("\n") { it.text },
+                    lines = arbitrated
+                )
+            )
+        }
     }
 
     private fun withNameArbitration(
@@ -155,17 +263,7 @@ object OcrRecognizerManager {
         getChineseClient().process(image)
             .addOnSuccessListener { zhVision ->
                 val zhLines = extractOcrLines(zhVision)
-                val arbitrated = NameKanjiArbiter.arbitrate(jaOutput.lines, zhLines)
-                if (arbitrated == jaOutput.lines) {
-                    onDone(jaOutput)
-                } else {
-                    onDone(
-                        OcrBatchOutput(
-                            rawText = arbitrated.joinToString("\n") { it.text },
-                            lines = arbitrated
-                        )
-                    )
-                }
+                arbitrateWith(jaOutput, zhLines, onDone)
             }
             .addOnFailureListener {
                 onDone(jaOutput)

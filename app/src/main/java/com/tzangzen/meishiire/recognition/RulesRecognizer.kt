@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire.recognition
 
 import com.tzangzen.meishiire.OcrParser
+import com.tzangzen.meishiire.parser.OcrVoteMerge
 
 class RulesRecognizer : Recognizer {
     override val method: RecognitionPlanner.Method = RecognitionPlanner.Method.RULES
@@ -8,7 +9,14 @@ class RulesRecognizer : Recognizer {
     override suspend fun recognize(input: RecognitionInput): RecognizeOutcome {
         return try {
             val ocrResult = if (input.ocrLines.isNotEmpty()) {
-                OcrParser.parse(input.ocrLines, input.preferredLang)
+                val base = OcrParser.parse(input.ocrLines, input.preferredLang)
+                val nonEmptyVariants = input.variantOcrLines.filter { it.isNotEmpty() }
+                if (nonEmptyVariants.isNotEmpty()) {
+                    val variantResults = nonEmptyVariants.map { OcrParser.parse(it, input.preferredLang) }
+                    OcrVoteMerge.vote(listOf(base) + variantResults)
+                } else {
+                    base
+                }
             } else {
                 OcrParser.parse(input.rawText, input.preferredLang)
             }
