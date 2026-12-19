@@ -8,14 +8,15 @@ object OcrLineMerge {
     private val KATAKANA_CORP_NAME_RE = Regex("^[ァ-ヶー・]{4,}$")
 
     fun merge(lines: List<OcrLine>): List<OcrLine> {
-        val out = ArrayList<OcrLine>(lines.size)
+        val fixed = lines.map { it.copy(text = OcrKanaFix.fixLine(it.text)) }
+        val out = ArrayList<OcrLine>(fixed.size)
         var i = 0
-        while (i < lines.size) {
-            val a = lines[i]
+        while (i < fixed.size) {
+            val a = fixed[i]
             val aTrim = a.text.trim()
-            if (i + 2 < lines.size) {
-                val b = lines[i + 1]
-                val c = lines[i + 2]
+            if (i + 2 < fixed.size) {
+                val b = fixed[i + 1]
+                val c = fixed[i + 2]
                 val bTrim = b.text.trim()
                 val cTrim = c.text.trim()
                 if ((aTrim == "株式" || aTrim == "有限") &&
@@ -41,8 +42,8 @@ object OcrLineMerge {
                     continue
                 }
             }
-            if (i + 1 < lines.size) {
-                val b = lines[i + 1]
+            if (i + 1 < fixed.size) {
+                val b = fixed[i + 1]
                 val bTrim = b.text.trim()
                 if (bTrim.endsWith("共同企業体") &&
                     (aTrim.endsWith("工事") || aTrim.endsWith("工区")) &&
