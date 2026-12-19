@@ -5,6 +5,7 @@ import com.tzangzen.meishiire.parser.AddressExtractor
 import com.tzangzen.meishiire.parser.CompanyExtractor
 import com.tzangzen.meishiire.parser.ContactExtractor
 import com.tzangzen.meishiire.parser.DeptTitleExtractor
+import com.tzangzen.meishiire.parser.EmailDomainRepair
 import com.tzangzen.meishiire.parser.IndexedLine
 import com.tzangzen.meishiire.parser.NameExtractor
 import com.tzangzen.meishiire.parser.ParsingContext
@@ -157,7 +158,7 @@ object OcrParser {
             phoneDirect = phoneResult.phoneDirect,
             phoneMobile = phoneResult.phoneMobile,
             fax = phoneResult.fax,
-            email = contactResult.email,
+            email = EmailDomainRepair.repair(contactResult.email, contactResult.website, indexed.map { it.norm }),
             website = contactResult.website,
             address = unifyJaMiddleDots(address, preferredLang).let {
                 if (preferredLang == "ja") AddressCorrector.kanjiChomeToArabic(it) else it
