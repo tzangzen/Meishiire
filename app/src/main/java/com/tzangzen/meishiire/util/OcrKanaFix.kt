@@ -6,6 +6,8 @@ object OcrKanaFix {
 
     private fun isKatakana(c: Char): Boolean = c in '\u30A0'..'\u30FF'
 
+    private fun isKatakanaNoDot(c: Char): Boolean = isKatakana(c) && c != '・'
+
     private fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
 
     fun fixLine(text: String): String {
@@ -41,6 +43,35 @@ object OcrKanaFix {
                 i += 3
             } else {
                 i++
+            }
+        }
+        // 5–8. 口/卜/八/力：前后都是片假名（不含 ・，可含 ー）→ ロ/ト/ハ/カ
+        for (idx in 1 until n - 1) {
+            if (isKatakanaNoDot(chars[idx - 1]) && isKatakanaNoDot(chars[idx + 1])) {
+                chars[idx] = when (chars[idx]) {
+                    '口' -> 'ロ'
+                    '卜' -> 'ト'
+                    '八' -> 'ハ'
+                    '力' -> 'カ'
+                    else -> chars[idx]
+                }
+            }
+        }
+        // 9. 一：前一字符是片假名（ァ..ヶ），且后一字符不是数字/番/丁 → ー
+        for (idx in 1 until n - 1) {
+            if (chars[idx] == '一' &&
+                chars[idx - 1] in 'ァ'..'ヶ' &&
+                !chars[idx + 1].isDigit() &&
+                chars[idx + 1] != '番' &&
+                chars[idx + 1] != '丁'
+            ) {
+                chars[idx] = 'ー'
+            }
+        }
+        // 10. エ：前后都是汉字 → 工
+        for (idx in 1 until n - 1) {
+            if (chars[idx] == 'エ' && isKanji(chars[idx - 1]) && isKanji(chars[idx + 1])) {
+                chars[idx] = '工'
             }
         }
         return String(chars)

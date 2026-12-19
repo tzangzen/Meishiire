@@ -54,4 +54,50 @@ class OcrKanaFixTest {
     fun emptyStringReturnsEmpty() {
         assertEquals("", OcrKanaFix.fixLine(""))
     }
+
+    @Test
+    fun haBetweenKatakanaFixed() {
+        assertEquals("ソフトハウス", OcrKanaFix.fixLine("ソフト八ウス"))
+    }
+
+    @Test
+    fun roBetweenKatakanaFixed() {
+        assertEquals("デロン", OcrKanaFix.fixLine("デ口ン"))
+    }
+
+    @Test
+    fun toBetweenKatakanaFixed() {
+        assertEquals("ストップ", OcrKanaFix.fixLine("ス卜ップ"))
+    }
+
+    @Test
+    fun kaBetweenKatakanaFixed() {
+        assertEquals("メカニック", OcrKanaFix.fixLine("メ力ニック"))
+    }
+
+    @Test
+    fun prolongedSoundAfterKatakanaFixed() {
+        assertEquals("ノロジー株式会社", OcrKanaFix.fixLine("ノロジ一株式会社"))
+        assertEquals("ネルギー学会", OcrKanaFix.fixLine("ネルギ一学会"))
+    }
+
+    @Test
+    fun kanjiEBetweenKanjiFixed() {
+        assertEquals("化工大阪", OcrKanaFix.fixLine("化エ大阪"))
+        assertEquals("建設工事", OcrKanaFix.fixLine("建設エ事"))
+    }
+
+    @Test
+    fun ichiBeforeBanOrChoOrDigitUnchanged() {
+        assertEquals("一番町", OcrKanaFix.fixLine("一番町"))
+        assertEquals("東京一丁目", OcrKanaFix.fixLine("東京一丁目"))
+        assertEquals("ビル一2階", OcrKanaFix.fixLine("ビル一2階"))
+    }
+
+    @Test
+    fun kuchiAndKatakanaEUnchangedWhenNotMatchingContext() {
+        assertEquals("口座", OcrKanaFix.fixLine("口座"))
+        assertEquals("人口", OcrKanaFix.fixLine("人口"))
+        assertEquals("エンジン", OcrKanaFix.fixLine("エンジン"))
+    }
 }
