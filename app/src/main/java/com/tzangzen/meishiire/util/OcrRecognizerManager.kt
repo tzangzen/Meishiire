@@ -1,5 +1,8 @@
 package com.tzangzen.meishiire.util
 
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -11,6 +14,7 @@ import com.tzangzen.meishiire.OcrLine
 import com.tzangzen.meishiire.parser.TextNormalizer
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 object OcrRecognizerManager {
 
@@ -67,6 +71,87 @@ object OcrRecognizerManager {
                     onFailure(e)
                 }
         }
+    }
+
+    fun recognizeVariants(src: Bitmap, onDone: (List<List<OcrLine>>) -> Unit) {
+        val variants = OcrVoteConfig.VARIANTS
+        val results = ArrayList<List<OcrLine>>(variants.size)
+        val mainHandler = Handler(Looper.getMainLooper())
+
+        fun deliverResult() {
+            val out = results.toList()
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                onDone(out)
+            } else {
+                mainHandler.post { onDone(out) }
+            }
+        }
+
+        fun step(idx: Int) {
+            if (idx >= variants.size) {
+                deliverResult()
+                return
+            }
+
+            val name = variants[idx]
+            val prepared = try {
+                OcrVariantBitmaps.prepare(src, name)
+            } catch (_: Throwable) {
+                null
+            }
+
+            if (prepared == null) {
+                results.add(emptyList())
+                step(idx + 1)
+                return
+            }
+
+            var advanced = false
+            fun finishStep(lines: List<OcrLine>) {
+                if (advanced) return
+                advanced = true
+                try {
+                    if (prepared.bitmap !== src && !prepared.bitmap.isRecycled) {
+                        prepared.bitmap.recycle()
+                    }
+                } catch (_: Throwable) {
+                }
+                results.add(lines)
+                step(idx + 1)
+            }
+
+            try {
+                val image = InputImage.fromBitmap(prepared.bitmap, 0)
+                recognizeForScan(
+                    image = image,
+                    preferredLang = "ja",
+                    onSuccess = { batchOut ->
+                        val mapped = try {
+                            batchOut.lines.map { line ->
+                                OcrLine(
+                                    text = line.text,
+                                    left = ((line.left - prepared.padX) / prepared.scale).roundToInt(),
+                                    top = ((line.top - prepared.padY) / prepared.scale).roundToInt(),
+                                    right = ((line.right - prepared.padX) / prepared.scale).roundToInt(),
+                                    bottom = ((line.bottom - prepared.padY) / prepared.scale).roundToInt(),
+                                    charBoxes = null
+                                )
+                            }
+                        } catch (_: Throwable) {
+                            emptyList()
+                        }
+                        finishStep(mapped)
+                    },
+                    onFailure = {
+                        finishStep(emptyList())
+                    }
+                )
+            } catch (_: Throwable) {
+                finishStep(emptyList())
+            }
+        }
+
+        step(0)
     }
 
     /**
