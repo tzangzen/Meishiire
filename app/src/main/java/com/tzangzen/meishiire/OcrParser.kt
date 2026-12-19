@@ -1,5 +1,6 @@
 package com.tzangzen.meishiire
 
+import com.tzangzen.meishiire.parser.AddressCorrector
 import com.tzangzen.meishiire.parser.AddressExtractor
 import com.tzangzen.meishiire.parser.CompanyExtractor
 import com.tzangzen.meishiire.parser.ContactExtractor
@@ -117,7 +118,9 @@ object OcrParser {
         // 2. 邮箱与网址 (ContactExtractor)
         val contactResult = ContactExtractor.extract(context)
         // 3. 地址 (AddressExtractor)
-        val address = AddressExtractor.cleanTail(AddressExtractor.extract(context))
+        val address = com.tzangzen.meishiire.parser.ZipAddressCorrector.correct(
+            AddressExtractor.cleanTail(AddressExtractor.extract(context))
+        )
         // 4. 公司名 (CompanyExtractor)
         val company = CompanyExtractor.extract(context)
         // 5. 部署与头衔 (DeptTitleExtractor)
@@ -156,7 +159,9 @@ object OcrParser {
             fax = phoneResult.fax,
             email = contactResult.email,
             website = contactResult.website,
-            address = unifyJaMiddleDots(address, preferredLang),
+            address = unifyJaMiddleDots(address, preferredLang).let {
+                if (preferredLang == "ja") AddressCorrector.kanjiChomeToArabic(it) else it
+            },
             nameConfidence = nameResult.nameConfidence
         )
     }

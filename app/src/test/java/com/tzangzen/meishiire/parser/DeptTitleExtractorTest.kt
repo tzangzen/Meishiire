@@ -1,4 +1,5 @@
 package com.tzangzen.meishiire.parser
+import com.tzangzen.meishiire.OcrParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -175,5 +176,58 @@ class DeptTitleExtractorTest {
             assertEquals("", res.department)
             assertTrue(res.titles.isEmpty())
         }
+    }
+
+    @Test fun testJapaneseCompanyKeywordDepartment() {
+        val lineRes = DeptTitleExtractor.parseDepartmentAndTitlesFromLine("車両カンパニー", "ja")
+        assertEquals("車両カンパニー", lineRes?.first)
+
+        val parseRes = OcrParser.parse(
+            "川崎重工業株式会社\n車両カンパニー\n生産本部\n生産技術部\n担当部長\n山田 太郎",
+            "ja"
+        )
+        assertEquals("川崎重工業株式会社", parseRes.company)
+        assertTrue(parseRes.department.contains("車両カンパニー"))
+    }
+
+    @Test fun testJaGluedDeptTitleSplit() {
+        val r1 = OcrParser.parse("関西事業部\n業務部資材課課長\n山田 太郎", "ja")
+        assertEquals("関西事業部 業務部 資材課", r1.department)
+        assertEquals("課長", r1.title)
+
+        val r2 = OcrParser.parse("営業本部\nアフターセールス部課長\n山田 太郎", "ja")
+        assertTrue(r2.department.contains("アフターセールス部"))
+        assertEquals("課長", r2.title)
+
+        val r3 = OcrParser.parse("営業部長\n山田 太郎", "ja")
+        assertEquals("営業部長", r3.title)
+        assertEquals("", r3.department)
+
+        val r4 = OcrParser.parse("人事課専任\n山田 太郎", "ja")
+        assertTrue(r4.department.contains("人事課"))
+        assertEquals("専任", r4.title)
+
+        val r5 = OcrParser.parse("購買部資材課担当課長\n山田 太郎", "ja")
+        assertEquals("購買部 資材課", r5.department)
+        assertEquals("担当課長", r5.title)
+
+        val r6 = OcrParser.parse("取締役経理部部長\n山田 太郎", "ja")
+        assertEquals("取締役経理部部長", r6.title)
+        assertEquals("", r6.department)
+    }
+
+    @Test fun pt48tKenContinuationKeptAfterTitle() {
+        val result = OcrParser.parse("執行役員\n事業統括本部CI事業統括\n兼 CI 技術本部長\n山田 太郎", "ja")
+        assertTrue(result.title.replace(Regex("""\s+"""), "").contains("兼CI技術本部長"))
+    }
+
+    @Test fun pt48tKenContinuationWithoutPriorLineIgnored() {
+        val result = OcrParser.parse("兼 CI 技術本部長\n山田 太郎", "ja")
+        assertFalse(result.title.replace(Regex("""\s+"""), "").contains("兼CI技術本部長"))
+    }
+
+    @Test fun pt48tKenAddressLikeLineDropped() {
+        val result = OcrParser.parse("部長\n兼東京都港区虎門\n山田 太郎", "ja")
+        assertFalse(result.title.contains("港区"))
     }
 }

@@ -453,4 +453,28 @@ class AddressExtractorTest {
             AddressExtractor.extract(farCtx)
         )
     }
+
+    @Test
+    fun testJaAddressSkipsHorizontallyDisjointInterleavedLine() {
+        val parsed = OcrParser.parse(
+            listOf(
+                OcrLine(text = "541-0056 大阪府大阪市中央区久太郎町2丁目1-30", left = 335, top = 262, right = 700, bottom = 280),
+                OcrLine(text = "kawamura", left = 106, top = 271, right = 260, bottom = 289),
+                OcrLine(text = "船場ダイヤモンドビル11階", left = 452, top = 285, right = 700, bottom = 303)
+            )
+        )
+        assertTrue(parsed.address.contains("船場ダイヤモンドビル11階"))
+    }
+
+    @Test
+    fun testJaAddressDoesNotSkipDisjointLegalEntityToPostalLine() {
+        val parsed = OcrParser.parse(
+            listOf(
+                OcrLine(text = "東京都港区六本木1丁目8番7号", left = 483, top = 302, right = 772, bottom = 320),
+                OcrLine(text = "本六菱ゴム株式会社", left = 52, top = 305, right = 338, bottom = 323),
+                OcrLine(text = "106-0032 (MFPR六本木麻布台ビル7隆)", left = 485, top = 327, right = 774, bottom = 345)
+            )
+        )
+        assertFalse(parsed.address.contains("MFPR"))
+    }
 }

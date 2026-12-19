@@ -182,9 +182,13 @@ class RF2T1Test {
     }
 
     @Test
-    fun testShortTwoCharEnglishTitleIgnoredInFallback() {
+    fun testShortTwoCharEnglishTitleTakenInFallback() {
         val res = DeptTitleExtractor.extract(makeContext("営業部", "GL", preferredLang = "ja"))
         assertEquals("営業部", res.department)
-        assertTrue(res.titles.isEmpty())
+        assertEquals(listOf("GL"), res.titles)
+
+        val neg = DeptTitleExtractor.extract(makeContext("営業部", "KK", preferredLang = "ja"))
+        assertEquals("営業部", neg.department)
+        assertTrue(neg.titles.isEmpty())
     }
 }

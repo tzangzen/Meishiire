@@ -7,6 +7,9 @@ object ZipAddressCorrector {
     private const val KAN_DIGITS = "一二三四五六七八九十"
     private const val VARIANT_FROM = "螢冨髙﨑嶋澤濱邊齋"
     private const val VARIANT_TO = "蛍富高崎島沢浜辺斎"
+    private val PREF_REGEX = Regex("^(北海道|東京都|京都府|大阪府|.{2,3}県)")
+    private const val KANA_CONFUSABLE_FROM = "ロニーエハカタ"
+    private const val KANA_CONFUSABLE_TO = "口二一工八力夕"
 
     private class Table(
         val cities: Array<String>,
@@ -123,9 +126,18 @@ object ZipAddressCorrector {
         var body = address.substring(match.range.last + 1)
 
         if (!body.startsWith(pre)) {
+            val prefLen = PREF_REGEX.find(pre)?.value?.length ?: 0
+            val sans = pre.substring(prefLen)
             val seg = body.take(pre.length)
-            if (seg.length == pre.length && hamming(seg, pre) == 1) {
+            val hd = if (seg.length == pre.length) hamming(seg, pre) else -1
+            if (hd == 1 || (hd == 2 && pre.length >= 6)) {
                 body = pre + body.drop(pre.length)
+            } else if (prefLen > 0 && sans.length >= 2 && body.startsWith(sans)) {
+                body = pre.substring(0, prefLen) + body
+            } else if (prefLen > 0 && sans.length >= 4 && body.length >= sans.length &&
+                hamming(body.take(sans.length), sans) == 1
+            ) {
+                body = pre + body.drop(sans.length)
             } else {
                 return address
             }
@@ -145,13 +157,18 @@ object ZipAddressCorrector {
         }
 
         val cands = towns.filter { t ->
-            t.length >= 3 && rest.length >= t.length && hamming(rest.substring(0, t.length), t) == 1
+            t.length >= 2 && rest.length >= t.length && hamming(rest.substring(0, t.length), t) == 1 &&
+                (t.length >= 3 || (rest.length > t.length && rest[t.length].isDigit()))
         }
         if (cands.size == 1) {
             val t = cands[0]
             val prefix = rest.substring(0, t.length)
             val diffIdx = (0 until t.length).first { prefix[it] != t[it] }
-            if (isKanji(prefix[diffIdx]) && isKanji(t[diffIdx]) &&
+            val pc = prefix[diffIdx]
+            val tc = t[diffIdx]
+            val kanjiPair = isKanji(pc) && isKanji(tc)
+            val kanaPair = KANA_CONFUSABLE_FROM.indexOf(pc).let { it >= 0 && KANA_CONFUSABLE_TO[it] == tc }
+            if ((kanjiPair || kanaPair) &&
                 prefix.none { it in KAN_DIGITS || it.isDigit() }
             ) {
                 body = pre + t + rest.substring(t.length)

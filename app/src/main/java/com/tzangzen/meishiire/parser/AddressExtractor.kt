@@ -11,6 +11,7 @@ object AddressExtractor {
         "広島県", "山口県", "徳島県", "香川県", "愛媛県", "高知県",
         "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     )
+    private val PREF_DEPT_ONLY_REGEX = Regex("""\S{2,6}(?:支社|支店|営業所|事業所|支局|事務所|本部|本社)""")
 
     private val ADDRESS_PREFIX_REGEX = Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?\s*""", RegexOption.IGNORE_CASE)
     private val BASE_LABEL_ADDRESS_START_REGEX = Regex(
@@ -52,6 +53,9 @@ object AddressExtractor {
         """(?i)\b(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Lane|Way|Place|Plaza|Square|Court|Parkway|Highway|Tower|Building|Floor|Level|Suite)\b"""
     )
 
+    private val ASIA_EN_ADDR_LEAD_REGEX = Regex("""(?i)^(?:\d{1,2}[A-Za-z]{0,2}[-\d]*\.?\s*(?:Fl\.?|F)?,?\s+)?(?:No\.?\s*)?\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?(?:,|\s)""")
+    private val ASIA_EN_ADDR_HINT_REGEX = Regex("""(?i)(?:\b\w+-(?:ro|gil|gu|si|dong)\b|\b(?:Korea|Taiwan|R\.\s?O\.\s?C|Singapore|Seoul|Busan|Taipei)\b|\b(?:Industrial|Avenue|Road|Rd\.|Sec\.)\s)""")
+
     private val NO_SPACE_HOUSE_NUMBER_START_REGEX = Regex("""^\d+(?=[A-Z][a-z])""")
 
     private val EN_OFFICE_LABEL_REGEX = Regex("""(?i)^(?:(?:[A-Z]+\s+)+Office|(?:[A-Z]+\s+)?(?:H\.?Q\.?|Headquarters|Branch))\s*[:：]\s*(?=.*[A-Za-z]{3})""")
@@ -59,6 +63,7 @@ object AddressExtractor {
     private val EN_DIGIT_START_POSTAL_REGEX = Regex("""^\d+\s+\p{L}.*\s(?:[A-Z]{2}\s+\d{5}|\d{5}\s+\p{Lu}\p{L}+)""")
     private const val EN_COUNTRY = "USA|U\\.S\\.A\\.|United States|United Kingdom|UK|Canada|Australia|New Zealand|Germany|France|The Netherlands|Netherlands|Belgium|Ireland|India|Malaysia|Singapore|Korea|South Korea|Hong Kong|UAE|Thailand|Indonesia|Vietnam|Philippines|Taiwan|China|Japan"
     private val EN_COUNTRY_LINE_REGEX = Regex("""(?i)^(?:$EN_COUNTRY)\.?$""")
+    private val EN_CITY_COUNTRY_TAIL_REGEX = Regex("""(?i),\s*(?:$EN_COUNTRY)\.?\s*$""")
     private val EN_POSTAL_LINE_REGEX = Regex(
         """^(?!(?i:since|est|established|founded|iso|room|floor|no|tel|fax|ext|extension|license|licence|reg)\b)(?:[A-Za-z][A-Za-z .'-]*[,.]?\s+(?:[A-Z]{2}\s+\d{5}(?:-\d{4})?|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}|[A-Z]{2}\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d|(?:NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\s+\d{4}|\d{6}|\d{3} \d{3}|\d{4,5})|\d{4,5}(?:\s+[A-Z]{2})?\s+\p{Lu}[\p{L} .-]+)(?:,\s*[A-Za-z][A-Za-z\s]*)?$"""
     )
@@ -125,22 +130,42 @@ object AddressExtractor {
                     val hasJaPref = isJaPrefBlock()
                     if (hasJaPref && isPlainLatin(cText)) return false
                     if (isAddressContinuationLine(cText)) return true
+                    blockItems.lastOrNull()?.let { p ->
+                        if (p.norm.trimEnd().endsWith(",") && isPlainLatin(cText) &&
+                            cText.length <= 60 && !CompanyExtractor.containsLegalEntityKeyword(cText) &&
+                            !PhoneExtractor.hasExplicitPhoneOrFaxLabel(cText) && !ContactExtractor.hasEmailOrWebsite(cText) &&
+                            PhoneExtractor.extractPhoneNumbersFromSegment(cText).isEmpty() &&
+                            !isStopLineForAddress(cText)
+                        ) return true
+                    }
                     val prev = blockItems.lastOrNull() ?: return false
                     return hasJaPref && isKatakanaDotBuildingCont(cItem, prev)
                 }
-                fun isJaSkippableOutlier(cItem: IndexedLine, prevTop: Int): Boolean {
+                fun isPurePostalLine(norm: String): Boolean =
+                    JP_POSTAL_REGEX.containsMatchIn(norm) &&
+                        norm.replace(JP_POSTAL_REGEX, "").trim().isEmpty()
+                fun isHorizontallyDisjoint(cItem: IndexedLine): Boolean {
+                    val first = blockItems.firstOrNull() ?: return false
+                    return first.right > first.left && cItem.right > cItem.left &&
+                        (cItem.right <= first.left || cItem.left >= first.right)
+                }
+                fun isJaSkippableOutlier(cItem: IndexedLine, prevTop: Int, postalOnly: Boolean): Boolean {
                     val t = cItem.norm
                     return !context.isConsumed(cItem.index) &&
                         !isBlockContinuation(cItem) &&
+                        (!postalOnly || !isStopLineForAddress(t)) &&
                         !PhoneExtractor.hasExplicitPhoneOrFaxLabel(t) &&
                         PhoneExtractor.extractPhoneNumbersFromSegment(t).isEmpty() &&
                         !ContactExtractor.hasEmailOrWebsite(t) &&
-                        prevTop - cItem.top >= 40
+                        (postalOnly || prevTop - cItem.top >= 40 ||
+                            (isHorizontallyDisjoint(cItem) && !CompanyExtractor.containsLegalEntityKeyword(t)))
                 }
                 fun canSkipJa(cItem: IndexedLine): Boolean {
                     if (pref != "ja" || blockItems.isEmpty() || skipped >= 2) return false
+                    val postalOnly = blockItems.all { isPurePostalLine(it.norm) }
                     val prevTop = blockItems.last().top
-                    if (!isJaSkippableOutlier(cItem, prevTop)) return false
+                    if (!isJaSkippableOutlier(cItem, prevTop, postalOnly)) return false
+                    var viaDisjoint = !postalOnly && prevTop - cItem.top < 40
                     val hasJaPref = isJaPrefBlock()
                     val maxMore = 2 - skipped
                     for (step in 1..maxMore) {
@@ -148,8 +173,11 @@ object AddressExtractor {
                         if (!context.isConsumed(next.index) &&
                             !(hasJaPref && isPlainLatin(next.norm)) &&
                             (isBlockContinuation(next) || (!isStopLineForAddress(next.norm) && isAddressStartLine(next.norm)))
-                        ) return true
-                        if (step == maxMore || !isJaSkippableOutlier(next, prevTop)) return false
+                        ) {
+                            return !(viaDisjoint && JP_POSTAL_REGEX.containsMatchIn(next.norm))
+                        }
+                        if (step == maxMore || !isJaSkippableOutlier(next, prevTop, postalOnly)) return false
+                        if (!postalOnly && prevTop - next.top < 40) viaDisjoint = true
                     }
                     return false
                 }
@@ -231,7 +259,7 @@ object AddressExtractor {
                         if (JP_POSTAL_REGEX.containsMatchIn(cleaned)) {
                             hasPostalInChosen = true
                         }
-                        matchInFacilityContinuation(cleaned) ?: cleaned
+                        cleaned
                     }.joinToString(" ")
                     val isLatin = fullText.all { it.code < 128 }
                     allBlocks.add(AddressBlock(chosenItems, fullText, isLatin, blockItems))
@@ -267,11 +295,16 @@ object AddressExtractor {
             .replace(MULTI_SPACE_REGEX, " ")
             .trim()
             .let(::fixPostalGlyphs)
+            .let(::cleanTail)
     }
 
     private val POSTAL_GLYPH_PREFIX_REGEX = Regex("""^〒?\s*([0-9OISlBZo|.\-]{6,12})(?=\s*[\u4E00-\u9FFF])""")
-    private val POSTAL_EXPLICIT_SUFFIX_REGEX = Regex("""^(?!〒|\d{7})([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*〒\s*(\d{3})-?(\d{4})\|?$""")
+    private val POSTAL_EXPLICIT_SUFFIX_REGEX = Regex("""^(?!〒|\d{7})([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*[〒テデ=＝]\s*(\d{3})-?(\d{4})\|?$""")
+    private val TRAILING_BARE_POSTAL_REGEX = Regex("""^(?!〒)([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?[^\d\-\s])\s*(\d{3})-(\d{4})$""")
     private val POSTAL_GLYPH_SUFFIX_REGEX = Regex("""^([\u4E00-\u9FFF\u3040-\u30FFー0-9A-Za-z\-]*[都道府県].*?)\s*〒?\s*([0-9OISlBZo|](?:[.\-]*[0-9OISlBZo|]){6})\|?$""")
+    private val POSTAL_COLON_REGEX = Regex("""^(〒?\s*)(\d{3})[:：;；]\s*(\d{4})""")
+    private val TRAILING_TEL_CHAR_REGEX = Regex("""(?<=[0-9号番地階F])\s*電$""")
+    private val TRAILING_BARE_DOMAIN_REGEX = Regex("""\s+[a-z0-9][a-z0-9.-]*\.(?:co\.jp|or\.jp|ne\.jp|go\.jp|ac\.jp|com|jp|net|org)$""")
 
     private fun fixPostalGlyphs(s: String): String {
         fun mapDigits(raw: String): String? {
@@ -305,6 +338,11 @@ object AddressExtractor {
             return esm.groupValues[2] + esm.groupValues[3] + esm.groupValues[1].trimEnd()
         }
 
+        val tm = TRAILING_BARE_POSTAL_REGEX.find(s)
+        if (tm != null) {
+            return "〒" + tm.groupValues[2] + "-" + tm.groupValues[3] + " " + tm.groupValues[1].trimEnd()
+        }
+
         val sm = POSTAL_GLYPH_SUFFIX_REGEX.find(s) ?: return s
         val rawPostal = sm.groupValues[2]
         if (rawPostal.length !in 7..10) return s
@@ -320,13 +358,17 @@ object AddressExtractor {
                 line.isNotEmpty() && line[0].isDigit() && EN_DIGIT_START_POSTAL_REGEX.containsMatchIn(line))) return true
         if (line.startsWith("〒") || JP_POSTAL_REGEX.containsMatchIn(line)) return true
         if (Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?""", RegexOption.IGNORE_CASE).containsMatchIn(line)) return true
-        if (PREFECTURES.any { line.startsWith(it) }) return true
+        if (PREFECTURES.any { line.startsWith(it) } && !PREF_DEPT_ONLY_REGEX.matches(line.trim())) return true
         if (Regex("""(?:中国|北京市|上海市|天津市|重庆市|[^\s]{2,4}省|[^\s]{2,4}[市縣县]).*(?:[区區县縣路街段号號樓楼])""").containsMatchIn(line)) return true
         if (Regex("""^(?:台北市|新北市|桃園市|台中市|台南市|高雄市|基隆市|新竹市|嘉義市|臺北市|臺中市|臺南市|[^\s]{2,3}[縣市].*[區区鎮镇鄉乡路街段巷弄號号樓楼町村丁\d])""").containsMatchIn(line)) return true
         if (!CompanyExtractor.containsLegalEntityKeyword(line) &&
             Regex("""^(?:香港|九[龍龙]|新界|澳[門门]).*[號号路街道]""").containsMatchIn(line)
         ) return true
         if (Regex("""(?i)^\d+[-\d]*\s+[A-Za-z0-9.,\s-]+(?:Street|St\.|Suite|Ste\.|Avenue|Ave\.|Road|Rd\.|Boulevard|Blvd\.|Floor|Fl\.|-ku\b|Tokyo\b|Osaka\b|Japan\b|Marunouchi\b)""").containsMatchIn(line)) return true
+        if (!CompanyExtractor.containsLegalEntityKeyword(line) && isPlainLatin(line) &&
+            ASIA_EN_ADDR_LEAD_REGEX.containsMatchIn(line) && ASIA_EN_ADDR_HINT_REGEX.containsMatchIn(line) &&
+            !Regex("""(?i)\b(?:Co\.?\s*,?\s*Ltd|Corp(?:oration)?|Inc|Limited|Company)\b""").containsMatchIn(line)
+        ) return true
         if (!CompanyExtractor.containsLegalEntityKeyword(line)) {
             if (Regex("""^\d+[-\d]*[A-Za-z]?\s+""").containsMatchIn(line)) {
                 if (Regex("""(?i)\b(?:Drive|Lane|Way|Place|Plaza|Square|Court|Parkway|Highway|Level|Tower|Building|Unit)\b""").containsMatchIn(line)) return true
@@ -366,6 +408,7 @@ object AddressExtractor {
         if (!CompanyExtractor.containsLegalEntityKeyword(line) && SITE_IN_FACILITY_CONT_REGEX.matches(line)) return true
         if (isJapaneseTrailingPostalCont(line)) return true
         if (EN_COUNTRY_LINE_REGEX.matches(line) || isPlainLatin(line) && EN_POSTAL_LINE_REGEX.matches(line)) return true
+        if (isPlainLatin(line) && line.contains(',') && EN_CITY_COUNTRY_TAIL_REGEX.containsMatchIn(line) && !CompanyExtractor.containsLegalEntityKeyword(line)) return true
         if (SG_UNIT_LINE_REGEX.containsMatchIn(line)) return true
         if (isAddressStartLine(line)) return true
         if (Regex("""(?:\d+[层層樓楼室]|[A-Za-z0-9]+座)""").containsMatchIn(line)) return true
@@ -410,11 +453,6 @@ object AddressExtractor {
         return true
     }
 
-    private fun matchInFacilityContinuation(line: String): String? {
-        if (PhoneExtractor.hasExplicitPhoneOrFaxLabel(line) || ContactExtractor.hasEmailOrWebsite(line)) return null
-        return (IN_FACILITY_CONT_REGEX.matchEntire(line) ?: SITE_IN_FACILITY_CONT_REGEX.matchEntire(line))
-            ?.groupValues?.get(1)?.trim()
-    }
 
     private val CLEAN_TAIL_CJK_OR_DIGIT_REGEX = Regex("""[\u3040-\u30FF\u4E00-\u9FFF\d]""")
     private val CLEAN_TAIL_EN_WORD_REGEX = Regex("""[A-Za-z]{3,}""")
@@ -427,6 +465,9 @@ object AddressExtractor {
             s = s.replace(CLEAN_TAIL_TRAILING_DOT_REGEX, "")
         }
         s = s.replace(CLEAN_TAIL_POSTAL_PREFIX_REGEX, "1\$1\$2")
+        s = POSTAL_COLON_REGEX.replace(s, "\$1\$2-$3")
+        s = TRAILING_TEL_CHAR_REGEX.replace(s, "")
+        if (s.any { TextNormalizer.isCjkOrKana(it) }) s = TRAILING_BARE_DOMAIN_REGEX.replace(s, "")
         return s.ifEmpty { address }
     }
 }

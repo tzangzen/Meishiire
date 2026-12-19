@@ -24,6 +24,21 @@ object CompanyExtractor {
     private val LEGAL_TYPO_KABU_CHAR_REGEX = Regex("株[武味弐]+式?会社")
     private val LEGAL_TYPO_FIRST_KANJI_REGEX = Regex("[様稿落林]式会社")
     private val LEGAL_TYPO_KATAKANA_PREFIX_REGEX = Regex("(?<=[ァ-ヶー])式会社")
+    private val LEGAL_PREFIX_ONLY_SET = setOf(
+        "一般社団法人", "一般財団法人", "公益社団法人", "公益財団法人",
+        "社会福祉法人", "医療法人", "学校法人", "特定非営利活動法人",
+        "株式会社", "有限会社", "合同会社"
+    )
+    private val PARTNER_TEL_FAX_REGEX = Regex("""(?i)(?<![A-Za-z])(?:TEL|FAX)(?![A-Za-z])""")
+    private val COMPANY_TAIL_URL_REGEX = Regex("""(?i)[\s\u3000]*(?:https?://|www\.)\S+$""")
+    private val COMPANY_TAIL_PAREN_REGEX = Regex("""^(.+?)[\s\u3000]*[(（]([^()（）]+)[)）]$""")
+    private val COMPANY_TAIL_OFFICE_REGEX = Regex("""^(.+?)[\s\u3000]+([^\s\u3000]+)$""")
+    private val COMPANY_TAIL_OFFICE_SUFFIXES = listOf(
+        "本社", "オフィス"
+    )
+    private val NUMBERED_UNIT_REGEX = Regex("""^第?[0-9０-９一二三四五六七八九十]+(?:グループ|チーム|課|部|班|係)$""")
+    private val ASCII_LOGO_PREFIX_REGEX = Regex("^([A-Za-z][A-Za-z0-9]{1,3})\\s*([\\u4e00-\\u9fff].{3,})$")
+    private val ASCII_PREFIX_KEEP = setOf("NTT","JR","KDDI","NEC","IHI","JFE","ANA","JAL","NHK","TDK","SMC","JX","SBI","DMG","UBE","TOA","JVC","NKK","KYB","THK","NTN","NSK","INA","SCSK","NSD","DIC","JT","KDX","NS","SG")
 
     fun extract(context: ParsingContext): String {
         val unconsumed = context.getUnconsumedLines()
@@ -33,8 +48,9 @@ object CompanyExtractor {
             val trimmed = text.trim()
             val isLegal = containsLegalEntityKeyword(text) && !trimmed.endsWith("会社内")
             val isGroupDeptLine =
-                (trimmed.endsWith("グループ") || trimmed.endsWith("チーム")) &&
-                GROUP_DEPT_FUNCTION_WORDS.any { trimmed.contains(it) }
+                ((trimmed.endsWith("グループ") || trimmed.endsWith("チーム")) &&
+                GROUP_DEPT_FUNCTION_WORDS.any { trimmed.contains(it) }) ||
+                (context.preferredLang == "ja" && NUMBERED_UNIT_REGEX.matches(trimmed))
             // 集团词行若是整段职位或职能グループ/チーム部门行，不当公司候选
             val parsedDt = if (!isLegal && context.preferredLang == "ja") {
                 DeptTitleExtractor.parseDepartmentAndTitlesFromLine(text, "ja")
@@ -73,12 +89,92 @@ object CompanyExtractor {
         context.recordSource("company", chosen.item.index)
         context.markConsumed(chosen.item.index)
 
-        // 丢弃其他同类候选（如另一种语言的公司名或集团名行），避免被后续姓名/部门误识
+        // 丢弃其他同类候选；ja 下 chosen 为法人且非法人集团词行紧邻部门/职位行时保留给部门提取，其余标记已消费
         for (cand in candidates) {
-            context.markConsumed(cand.item.index)
+            val keepForDept = pref == "ja" &&
+                chosen.isLegal &&
+                !cand.isLegal &&
+                context.allLines.any { adj ->
+                    (adj.index == cand.item.index - 1 || isDirectlyAbove(adj, cand.item)) &&
+                        DeptTitleExtractor.parseDepartmentAndTitlesFromLine(adj.norm, "ja")?.first?.isNotBlank() == true
+                }
+            if (!keepForDept) {
+                context.markConsumed(cand.item.index)
+            }
         }
 
-        return cleanCompanyText(chosen.item.norm)
+        val baseCompany = cleanCompanyText(chosen.item.norm, pref)
+        if (pref == "ja" && baseCompany.trim() in LEGAL_PREFIX_ONLY_SET) {
+            val partner = findLegalPrefixPartner(chosen.item, context.getUnconsumedLines())
+            if (partner != null) {
+                context.markConsumed(partner.index)
+                context.recordSource("company", partner.index)
+                return baseCompany.trim() + partner.norm.trim()
+            }
+        }
+
+        return baseCompany
+    }
+
+    private fun isDirectlyAbove(adj: IndexedLine, c: IndexedLine): Boolean {
+        if (adj.index == c.index || c.bottom <= c.top || adj.bottom <= adj.top) return false
+        val h = c.bottom - c.top
+        return adj.bottom <= c.top + h / 2 &&
+            c.top - adj.bottom < h &&
+            (maxOf(adj.left, c.left) - minOf(adj.right, c.right) < 0 ||
+                kotlin.math.abs(adj.left - c.left) < 2 * h)
+    }
+
+    private fun findLegalPrefixPartner(legalLine: IndexedLine, unconsumed: List<IndexedLine>): IndexedLine? {
+        if (legalLine.height <= 0 || legalLine.right <= legalLine.left) return null
+        return unconsumed
+            .filter { c ->
+                isLegalPrefixPartnerText(c.norm.trim()) &&
+                    isLegalPrefixPartnerGeometry(legalLine, c)
+            }
+            .minWithOrNull(
+                compareBy<IndexedLine> { partnerGapDistanceSq(legalLine, it) }
+                    .thenBy { kotlin.math.abs(it.top - legalLine.top) + kotlin.math.abs(it.left - legalLine.left) }
+                    .thenBy { it.index }
+            )
+    }
+
+    private fun isLegalPrefixPartnerText(text: String): Boolean {
+        if (text.length !in 2..30) return false
+        if (text.any { it.isDigit() }) return false
+        if (text.contains('@') || text.contains('＠')) return false
+        if (PARTNER_TEL_FAX_REGEX.containsMatchIn(text)) return false
+        if (containsLegalEntityKeyword(text)) return false
+        if (DeptTitleExtractor.isSingleWholeTitle(text, "ja")) return false
+
+        val isPureLatin = text.all { it.code < 128 }
+        if (isPureLatin && text.length <= 5) return false
+
+        val cjkOrKanaCount = text.count { TextNormalizer.isCjkOrKana(it) }
+        val hasLatin = text.any { it in 'A'..'Z' || it in 'a'..'z' }
+        val hasKatakana = text.any { TextNormalizer.isKatakana(it) }
+        return cjkOrKanaCount >= 2 || (text.length >= 3 && hasLatin && hasKatakana)
+    }
+
+    private fun isLegalPrefixPartnerGeometry(l: IndexedLine, c: IndexedLine): Boolean {
+        if (c.height <= 0 || c.right <= c.left) return false
+        val lh = l.height.toDouble()
+        val ch = c.height.toDouble()
+        val isBelow = c.top >= l.bottom - 0.3 * lh &&
+            c.top <= l.bottom + 1.5 * lh &&
+            kotlin.math.abs(c.left - l.left) <= 0.6 * maxOf(lh, ch)
+        if (isBelow) return true
+
+        val verticalOverlap = minOf(l.bottom, c.bottom) - maxOf(l.top, c.top)
+        return verticalOverlap >= 0.5 * minOf(lh, ch) &&
+            c.left >= l.right - 0.5 * lh &&
+            c.left - l.right <= 3.0 * lh
+    }
+
+    private fun partnerGapDistanceSq(l: IndexedLine, c: IndexedLine): Long {
+        val dx = maxOf(0, c.left - l.right, l.left - c.right).toLong()
+        val dy = maxOf(0, c.top - l.bottom, l.top - c.bottom).toLong()
+        return dx * dx + dy * dy
     }
 
     /**
@@ -180,10 +276,10 @@ object CompanyExtractor {
 
         context.recordSource("company", chosen.index)
         context.markConsumed(chosen.index)
-        return cleanCompanyText(chosen.norm)
+        return cleanCompanyText(chosen.norm, context.preferredLang)
     }
 
-    private fun isEligibleFallbackCandidate(text: String, preferredLang: String): Boolean {
+    internal fun isEligibleFallbackCandidate(text: String, preferredLang: String): Boolean {
         if (text.length < 2) return false
         if (text.none { it.isLetterOrDigit() || TextNormalizer.isCjkOrKana(it) }) return false
         if (text.any { it.isDigit() }) return false
@@ -210,6 +306,7 @@ object CompanyExtractor {
         ) {
             return false
         }
+        if (preferredLang == "ja" && NUMBERED_UNIT_REGEX.matches(text)) return false
         if (AddressExtractor.isAddressStartLine(text)) return false
         return true
     }
@@ -222,10 +319,76 @@ object CompanyExtractor {
         return res
     }
 
-    private fun cleanCompanyText(s: String): String =
-        fixLegalTypos(s)
+    internal fun cleanCompanyText(s: String, preferredLang: String = "ja"): String {
+        val cleaned = fixLegalTypos(s)
             .replace("エ工業", "工業")
             .replace(KATAKANA_E_BEFORE_GYO_REGEX, "工")
+        return if (preferredLang == "ja") stripExtraCompanyTail(stripAsciiLogoPrefix(trimJaCompanyTail(cleaned))) else cleaned
+    }
+
+    private val LICENSE_TAIL_REGEX = Regex("^(\\S*?(?:株式会社|有限会社|合同会社)\\S*?)\\s*(?:\\S{2}[府県都]|北海道)?(?:知事|大臣)免許.*$")
+    private val SHA_UNIT_TAIL_REGEX = Regex("^(\\S{2,}株式会社)[\\s\\u3000]+\\S{2,8}社$")
+    private val BANK_DEPT_TAIL_REGEX = Regex("^(\\S{2,}銀行)\\S{2,10}(?:第\\S部|支店|営業部)$")
+
+    internal fun stripExtraCompanyTail(s: String): String {
+        val t = s.trim()
+        LICENSE_TAIL_REGEX.matchEntire(t)?.let { if (it.groupValues[1].length >= 5) return it.groupValues[1] }
+        SHA_UNIT_TAIL_REGEX.matchEntire(t)?.let { return it.groupValues[1] }
+        BANK_DEPT_TAIL_REGEX.matchEntire(t)?.let { return it.groupValues[1] }
+        return s
+    }
+
+    private fun stripAsciiLogoPrefix(s: String): String {
+        val m = ASCII_LOGO_PREFIX_REGEX.matchEntire(s.trim()) ?: return s
+        val prefix = m.groupValues[1]
+        val rest = m.groupValues[2]
+        if (prefix.uppercase() in ASCII_PREFIX_KEEP) return s
+        if (Regex("^(?:株式会社|有限会社|合同会社|合資会社|研究|開発|技術|情報|総合)").containsMatchIn(rest)) return s
+        if (!containsLegalEntityKeyword(rest) || rest.length < 6) return s
+        return rest
+    }
+
+    private fun isValidTrimmedCompanyHead(head: String): Boolean =
+        head.length >= 4 &&
+            head !in OrgDictionaries.LEGAL_ENTITY_KEYWORDS &&
+            containsLegalEntityKeyword(head)
+
+    private fun trimJaCompanyTail(s: String): String {
+        val trimmed = s.trim()
+        if (!containsLegalEntityKeyword(trimmed)) return s
+
+        val urlMatch = COMPANY_TAIL_URL_REGEX.find(trimmed)
+        if (urlMatch != null) {
+            val head = trimmed.substring(0, urlMatch.range.first).trimEnd { it.isWhitespace() || it == '\u3000' }
+            if (!head.endsWith('(') && !head.endsWith('（') && isValidTrimmedCompanyHead(head)) {
+                return head
+            }
+        }
+
+        val parenMatch = COMPANY_TAIL_PAREN_REGEX.matchEntire(trimmed)
+        if (parenMatch != null) {
+            val head = parenMatch.groupValues[1].trimEnd { it.isWhitespace() || it == '\u3000' }
+            val content = parenMatch.groupValues[2].trim()
+            if (content.length >= 6 && isValidTrimmedCompanyHead(head)) {
+                return head
+            }
+        }
+
+        val officeMatch = COMPANY_TAIL_OFFICE_REGEX.matchEntire(trimmed)
+        if (officeMatch != null) {
+            val head = officeMatch.groupValues[1].trimEnd { it.isWhitespace() || it == '\u3000' }
+            val tail = officeMatch.groupValues[2]
+            if (tail.length in 2..12 &&
+                tail.none { it.isDigit() } &&
+                COMPANY_TAIL_OFFICE_SUFFIXES.any { tail.endsWith(it) } &&
+                isValidTrimmedCompanyHead(head)
+            ) {
+                return head
+            }
+        }
+
+        return s
+    }
 
     fun containsLegalEntityKeyword(line: String): Boolean {
         val normalized = fixLegalTypos(line)

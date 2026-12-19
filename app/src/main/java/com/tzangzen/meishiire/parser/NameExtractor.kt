@@ -44,7 +44,12 @@ object NameExtractor {
 
         val maxHeight = context.allLines.maxOfOrNull { it.height } ?: 0
 
-        val candidates = unconsumed.filter { isEligibleNameCandidate(it.norm, company, context) }
+        val eligible = unconsumed.filter { isEligibleNameCandidate(it.norm, company, context) }
+        // logo 字样是公司名子串时不当姓名；但若排除后一个候选也不剩，保持原样
+        val candidates = eligible.filter { c ->
+            val t = c.norm.replace(" ", "")
+            !(company.isNotEmpty() && t.length >= 2 && t.length < company.length && company.replace(" ", "").contains(t))
+        }.ifEmpty { eligible }
         if (candidates.isEmpty()) return NameParseResult()
 
         val nameItem = candidates.maxByOrNull { scoreNameCandidate(it, maxHeight, context) }
@@ -175,7 +180,7 @@ object NameExtractor {
             val l = out.first(); val r = out.last()
             val next = row.filter { it !in out }.map { c ->
                 c to (if (c.left >= r.left) c.left - r.right else l.left - c.right)
-            }.filter { it.second >= -0.2 * seed.height && it.second <= G * seed.height }.minByOrNull { it.second }?.first ?: break
+            }.filter { it.second >= -(if (row.size == 1) 0.7 else 0.2) * seed.height && it.second <= G * seed.height }.minByOrNull { it.second }?.first ?: break
             if ((out + next).sumOf { it.norm.replace(" ", "").length } > 6) break
             if (next.left >= r.left) out.add(next) else out.add(0, next)
         }
@@ -194,6 +199,7 @@ object NameExtractor {
         val clean = text.trim()
         if (clean.length > 25 || clean.isEmpty()) return false
         if (clean.any { it.isDigit() }) return false
+        if (clean.any { it == '/' || it == '／' || it == '|' || it == '｜' }) return false
         if (CompanyExtractor.containsLegalEntityKeyword(clean)) return false
         if (DeptTitleExtractor.isSingleWholeTitle(clean) || DeptTitleExtractor.isDepartmentPhrase(clean)) return false
         if (AddressExtractor.isAddressStartLine(clean)) return false
