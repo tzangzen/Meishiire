@@ -241,7 +241,10 @@ object OcrRecognizerManager {
             }
     }
 
-    fun extractOcrLines(visionText: Text): List<OcrLine> {
+    /** 原始行 + 日文字面量行合并（株式会社碎行、共同企業体工事名；源自 ocr-paddle PT44T／PT45T，评测 company +6／−0）。 */
+    fun extractOcrLines(visionText: Text): List<OcrLine> = OcrLineMerge.merge(extractRawOcrLines(visionText))
+
+    private fun extractRawOcrLines(visionText: Text): List<OcrLine> {
         return visionText.textBlocks.flatMap { block ->
             block.lines.map { line ->
                 val box = line.boundingBox

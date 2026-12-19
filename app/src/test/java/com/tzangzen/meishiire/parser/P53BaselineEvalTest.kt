@@ -564,7 +564,7 @@ class P53BaselineEvalTest {
                 )
             )
         }
-        return list
+        return if (System.getenv("P53_MERGE") == "1") com.tzangzen.meishiire.util.OcrLineMerge.merge(list) else list
     }
 
     private fun evaluateAndWriteSet(
