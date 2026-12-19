@@ -11,6 +11,8 @@ object PhoneExtractor {
 
     private val ZH = "[传傳侍使博停傅][真員頁页](?=\\s*[:：]?\\s*[(+\\d])"
     private val FAX_RE = Regex("""(?i)\b(?:F ?A ?X(?=\b|\d)|(?:(?<!\d\s)|(?=\s*[:：.]?\s*[(+]?\d))F\b)|ファックス|ファクス|传真|傳真|""" + ZH)
+    // 「TEL & FAX: n」「TEL/FAX n」「電話・FAX n」：一个号码同时是主号和传真
+    private val TEL_FAX_COMBINED_RE = Regex("""(?i)(?:TEL|電話|电话|Phone)\s*[&＆/／・]\s*(?:FAX|ファックス|ファクス|传真|傳真)""")
     private val DASHY = Regex("""\(?0(?:[\s\-().]{0,4}\d){9,10}(?![\s\-]?\d)""")
     private val DASHY_OK = Regex("""\(?0\d{1,4}[-)]{1,2}\(?\d{1,4}[-)]\d{3,4}""")
 
@@ -214,6 +216,10 @@ object PhoneExtractor {
                                     fax = normNum
                                     context.recordSource("fax", item.index)
                                 }
+                                if (phoneMain.isEmpty() && TEL_FAX_COMBINED_RE.containsMatchIn(workingSeg)) {
+                                    phoneMain = normNum
+                                    context.recordSource("phoneMain", item.index)
+                                }
                             }
                             else -> {}
                         }
@@ -253,7 +259,22 @@ object PhoneExtractor {
             .split(Regex("""[|｜]"""))
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-        val parts = pipeParts.flatMap { it.split(SPLIT2) }.map { it.trim() }.filter { it.isNotEmpty() }
+        val parts = pipeParts.flatMap { part ->
+            val protected = TEL_FAX_COMBINED_RE.findAll(part).map { it.range }.toList()
+            if (protected.isEmpty()) {
+                part.split(SPLIT2)
+            } else {
+                val out = mutableListOf<String>()
+                var start = 0
+                for (m in SPLIT2.findAll(part)) {
+                    if (protected.any { r -> m.range.first > r.first && m.range.first <= r.last }) continue
+                    out.add(part.substring(start, m.range.first))
+                    start = m.range.last + 1
+                }
+                out.add(part.substring(start))
+                out
+            }
+        }.map { it.trim() }.filter { it.isNotEmpty() }
         return if (parts.isNotEmpty()) parts else listOf(line)
     }
 
@@ -288,7 +309,7 @@ object PhoneExtractor {
         if (text.contains("フリーダイヤル") || text.contains("Toll Free", ignoreCase = true)) return LabelCategory.TOLL_FREE
         if (FAX_RE.containsMatchIn(text)) return LabelCategory.FAX
         if (Regex("""(?i)\b(?:Direct|DID|D\.L\.|DL)\b|直通電話|直通|直线|(?:^|[\s:：(（])D\s*[:：.]?\s*(?=[(+]?\d)""").containsMatchIn(text)) return LabelCategory.DIRECT
-        if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M\s*[:：.]?\s*(?=[(+]?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
+        if (Regex("""(?i)\b(?:Mobile|Cell)\b|携帯電話|携帯|手机|手機|携|(?:^|[\s:：(（])M[pP]?\s*[:：.]?\s*(?=[(+]?\d)""").containsMatchIn(text)) return LabelCategory.MOBILE
         if (Regex("(?i)\\b(?:TEL(?=\\b|\\d)|Main\\b|Office\\b)|" + TEL_REST).containsMatchIn(text)) return LabelCategory.MAIN
         return null
     }

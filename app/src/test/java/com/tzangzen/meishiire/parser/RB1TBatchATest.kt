@@ -38,7 +38,7 @@ class RB1TBatchATest {
 
         val r6 = PhoneExtractor.extract(createContext("ja", "TEL/FAX 03-1111-2222"))
         assertEquals("03-1111-2222", r6.fax)
-        assertEquals("", r6.phoneMain)
+        assertEquals("03-1111-2222", r6.phoneMain) // PT49T: TEL/FAX 合并标签的号码同时是主号
     }
 
     @Test
