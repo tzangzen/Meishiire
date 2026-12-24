@@ -113,19 +113,27 @@ buildTypes {
         jvmTarget = "17"
         freeCompilerArgs += listOf("-Xskip-metadata-version-check")
     }
+    packaging {
+        jniLibs {
+            pickFirsts += "**/libc++_shared.so"
+        }
+    }
 }
 
 dependencies {
+    implementation(files("libs/ppocr-mnn-1.0.0.aar"))
+    implementation(files("libs/opencv-lite-4.12.0.aar"))
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.biometric:biometric:1.1.0")
     constraints {
         implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
     }
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.12.0")
-    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
-    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    debugImplementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    debugImplementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")

@@ -82,6 +82,14 @@ object OcrParser {
     private fun municipalityCompany(indexed: List<IndexedLine>): String =
         indexed.firstNotNullOfOrNull { MUNICIPALITY_REGEX.find(it.norm.trim())?.groupValues?.get(1) } ?: ""
 
+    private fun jvProjectLine(indexed: List<IndexedLine>): String {
+        val jv = indexed.indexOfFirst { it.norm.trim().endsWith("共同企業体") }
+        if (jv < 0) return ""
+        return listOfNotNull(indexed.getOrNull(jv - 1), indexed.getOrNull(jv + 1))
+            .map { it.norm.trim() }
+            .firstOrNull { it.endsWith("工事") || it.endsWith("工区") } ?: ""
+    }
+
     private fun unifyJaMiddleDots(text: String, preferredLang: String): String =
         if (preferredLang == "ja") text.replace('\u00B7', '\u30FB').replace('\u2022', '\u30FB') else text
 
@@ -145,8 +153,23 @@ object OcrParser {
         val fallbackCompany = comp0.ifEmpty { CompanyExtractor.fallback(context) }
         val (splitCompany, splitDepartment) =
             CompanyExtractor.splitDepartmentFromCompany(fallbackCompany, dep0, preferredLang)
-        val (finalCompany, finalDepartment) =
-            CompanyExtractor.backfillFromDepartment(context, splitCompany, splitDepartment)
+        // PT55T: 公司行尾被截掉的営業点文字按 PT17T 前同一规则补回部门，保留公司截尾收益
+        val mergedDepartment = if (preferredLang == "ja" && context.companyOfficeTail.isNotEmpty()) {
+            val withTail = CompanyExtractor.splitDepartmentFromCompany(
+                "$fallbackCompany ${context.companyOfficeTail}",
+                dep0,
+                preferredLang
+            ).second
+            if (withTail != dep0) withTail else splitDepartment
+        } else {
+            splitDepartment
+        }
+        val (finalCompany, backfilledDepartment) =
+            CompanyExtractor.backfillFromDepartment(context, splitCompany, mergedDepartment)
+        // PT73T: 共同企業体的工事名行不属公司名；部门为空时取紧邻的工事名行
+        val finalDepartment = backfilledDepartment.ifEmpty {
+            if (preferredLang == "ja") jvProjectLine(indexed) else ""
+        }
 
         return context.buildResult(
             lastName = nameResult.lastName,

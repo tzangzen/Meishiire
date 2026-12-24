@@ -602,4 +602,6 @@
     <string name="restore_stage_photos_desc">正在匯入備份中的照片。</string>
     <string name="restore_stage_register_title">正在登錄名片…</string>
     <string name="restore_stage_register_desc">正在將名片資料寫入資料庫。</string>
+    <string name="crash_dialog_title">偵測到上次閃退日誌</string>
+    <string name="btn_close">關閉</string>
 </resources>

@@ -80,6 +80,49 @@ class OssLicensesActivity : AppCompatActivity() {
                 "https://github.com/zxing/zxing\n" +
                 "https://www.apache.org/licenses/LICENSE-2.0"
         )
+        val paddleOcrModelsItem = LicenseItem(
+            name = "PaddleOCR models (PP-OCRv6 small det/rec, PP-LCNet_x1_0_doc_ori)",
+            licenseType = "Apache License 2.0",
+            licenseText = "Copyright PaddlePaddle Authors\n\n" +
+                "Converted to MNN format (doc_ori also quantized to int8).\n\n" +
+                "Licensed under the Apache License, Version 2.0. The full license text is in " +
+                "the \"Apache License 2.0\" entry on this page.\n\n" +
+                "https://github.com/PaddlePaddle/PaddleOCR\n" +
+                "https://www.apache.org/licenses/LICENSE-2.0"
+        )
+        val ppocrMnnItem = LicenseItem(
+            name = "ppocr-v6-mnn-android (ppocr-mnn 1.0.0)",
+            licenseType = "Apache License 2.0",
+            licenseText = "Copyright xxddccaa\n\n" +
+                "Bundled libMNN.so replaced with a reduced build.\n\n" +
+                "Licensed under the Apache License, Version 2.0. The full license text is in " +
+                "the \"Apache License 2.0\" entry on this page.\n\n" +
+                "https://github.com/xxddccaa/ppocr-v6-mnn-android\n" +
+                "https://www.apache.org/licenses/LICENSE-2.0"
+        )
+        val mnnItem = LicenseItem(
+            name = "MNN 3.6.1",
+            licenseType = "Apache License 2.0",
+            licenseText = "Copyright © 2018 Alibaba Group Holding Limited\n\n" +
+                "Built from source with unused components disabled.\n\n" +
+                "Licensed under the Apache License, Version 2.0. The full license text is in " +
+                "the \"Apache License 2.0\" entry on this page.\n\n" +
+                "https://github.com/alibaba/MNN\n" +
+                "https://www.apache.org/licenses/LICENSE-2.0"
+        )
+        val opencvItem = LicenseItem(
+            name = "OpenCV 4.12.0",
+            licenseType = "Apache License 2.0",
+            licenseText = "Copyright (C) 2000-2022 Intel Corporation\n" +
+                "Copyright (C) 2009-2011 Willow Garage Inc.\n" +
+                "Copyright (C) 2015-2023 OpenCV Foundation\n" +
+                "Third party copyrights are property of their respective owners.\n\n" +
+                "Built from source with the core and imgproc modules only.\n\n" +
+                "Licensed under the Apache License, Version 2.0. The full license text is in " +
+                "the \"Apache License 2.0\" entry on this page.\n\n" +
+                "https://github.com/opencv/opencv\n" +
+                "https://www.apache.org/licenses/LICENSE-2.0"
+        )
         val jmnedictItem = LicenseItem(
             name = "JMnedict (EDRDG)",
             licenseType = "CC BY-SA 4.0",
@@ -98,7 +141,7 @@ class OssLicensesActivity : AppCompatActivity() {
                 "https://www.unicode.org/charts/unihan.html\n" +
                 "https://www.unicode.org/license.txt"
         )
-        return listOf(selfItem, zxingItem, jmnedictItem, unihanItem, apacheFullItem) + loadThirdPartyLicenses()
+        return listOf(selfItem, zxingItem, paddleOcrModelsItem, ppocrMnnItem, mnnItem, opencvItem, jmnedictItem, unihanItem, apacheFullItem) + loadThirdPartyLicenses()
     }
 
     private fun readApacheFullText(): String {

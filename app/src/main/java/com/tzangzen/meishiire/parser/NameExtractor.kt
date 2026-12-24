@@ -168,13 +168,27 @@ object NameExtractor {
             !DeptTitleExtractor.isSingleWholeTitle(t) && (l.norm.contains(" ") || t.length < 2 || !DeptTitleExtractor.isDepartmentPhrase(t))
     }
 
+    private fun isKatakanaPiece(l: IndexedLine): Boolean {
+        val t = l.norm.replace(" ", "")
+        return t.length in 2..6 && t.all { it in 'ァ'..'ヺ' || it == 'ー' }
+    }
+
     private fun mergeSameRowPieces(seed: IndexedLine, pool: List<IndexedLine>, context: ParsingContext): List<IndexedLine> {
-        if (context.preferredLang == "en" || seed.height <= 0 || !isNamePiece(seed)) return listOf(seed)
-        val row = pool.filter {
-            it.index != seed.index && isNamePiece(it) &&
-                Math.abs(it.height - seed.height) <= HR * maxOf(it.height, seed.height) &&
-                Math.abs((it.top + it.bottom) - (seed.top + seed.bottom)) / 2.0 <= VC * seed.height
+        if (context.preferredLang == "en" || seed.height <= 0) return listOf(seed)
+        fun sameRow(it: IndexedLine) = it.index != seed.index &&
+            Math.abs(it.height - seed.height) <= HR * maxOf(it.height, seed.height) &&
+            Math.abs((it.top + it.bottom) - (seed.top + seed.bottom)) / 2.0 <= VC * seed.height
+        // 片假名外国人名“名 姓”分两块：只接紧邻左侧的一块
+        if (context.preferredLang == "ja" && isKatakanaPiece(seed)) {
+            val left = pool.firstOrNull {
+                sameRow(it) && isKatakanaPiece(it) && (seed.left - it.right) >= 0 && (seed.left - it.right) <= 1.5 * seed.height
+            }
+            return listOfNotNull(left, seed)
         }
+        if (!isNamePiece(seed)) return listOf(seed)
+        // 块首竖线类杂字（」聡）先去掉再判断
+        val row = pool.map { it.copy(norm = it.norm.trimStart('」', '「', '|', '｜').trim()) }
+            .filter { sameRow(it) && isNamePiece(it) }
         val out = mutableListOf(seed)
         while (out.size < 4) {
             val l = out.first(); val r = out.last()
@@ -183,6 +197,13 @@ object NameExtractor {
             }.filter { it.second >= -(if (row.size == 1) 0.7 else 0.2) * seed.height && it.second <= G * seed.height }.minByOrNull { it.second }?.first ?: break
             if ((out + next).sumOf { it.norm.replace(" ", "").length } > 6) break
             if (next.left >= r.left) out.add(next) else out.add(0, next)
+        }
+        if (context.preferredLang == "ja" && out.size == 1 && seed.norm.replace(" ", "") in JA_SURNAMES) {
+            pool.firstOrNull {
+                val t = it.norm.replace(" ", "")
+                sameRow(it) && t.length in 1..4 && t.all { c -> TextNormalizer.isHiragana(c) } &&
+                    (it.left - seed.right) >= -0.2 * seed.height && (it.left - seed.right) <= G * seed.height
+            }?.let { out.add(it) }
         }
         return out
     }

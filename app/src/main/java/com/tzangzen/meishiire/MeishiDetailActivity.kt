@@ -27,6 +27,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,9 +51,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
-import com.tzangzen.meishiire.util.CardLanguageDetector
+import com.tzangzen.meishiire.util.PaddleLangJudge
 import com.tzangzen.meishiire.util.CardLanguageHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
+import com.tzangzen.meishiire.util.PpocrEngine
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -63,9 +65,6 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -430,8 +429,8 @@ class MeishiDetailActivity : AppCompatActivity() {
         val isAutoDetect = overrideLang == null && card.cardLang.isNullOrBlank() && CardLanguageHelper.isAuto(this)
         val initialLang = overrideLang ?: card.cardLang.orEmpty().ifBlank { CardLanguageHelper.getPreferredLanguage(this) }
 
+        PpocrEngine.init(applicationContext)
         val bitmap = BitmapFactory.decodeFile(imagePath) ?: return
-        val inputImage = InputImage.fromBitmap(bitmap, 0)
 
         var isCancelled = false
         val progressDialog = RecognitionProgressDialog(this).apply {
@@ -481,8 +480,18 @@ class MeishiDetailActivity : AppCompatActivity() {
                 }
                 progressDialog.setSecondStageByMethod(primaryMethod)
 
+                var rotatedBitmap: Bitmap? = null
+                val inputBitmap = if (batchOutput.rotationDegrees != 0f) {
+                    Bitmap.createBitmap(
+                        bitmap, 0, 0, bitmap.width, bitmap.height,
+                        Matrix().apply { postRotate(batchOutput.rotationDegrees) }, true
+                    ).also { if (it !== bitmap) rotatedBitmap = it }
+                } else {
+                    bitmap
+                }
+
                 val input = RecognitionInput(
-                    bitmap = bitmap,
+                    bitmap = inputBitmap,
                     ocrLines = lines,
                     rawText = rawText,
                     preferredLang = resolvedLang
@@ -546,6 +555,7 @@ class MeishiDetailActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         // Coordinator-level catch
                     } finally {
+                        rotatedBitmap?.recycle()
                         runOnUiThread {
                             progressDialog.dismiss()
                         }
@@ -554,7 +564,7 @@ class MeishiDetailActivity : AppCompatActivity() {
         }
 
         OcrRecognizerManager.recognizeForReOcr(
-            image = inputImage,
+            bitmap = bitmap,
             preferredLang = initialLang,
             onSuccess = { batchOutput ->
                 if (isCancelled || isFinishing || isDestroyed) {
@@ -565,12 +575,12 @@ class MeishiDetailActivity : AppCompatActivity() {
                     proceed(batchOutput, initialLang, isLanguageChange)
                     return@recognizeForReOcr
                 }
-                val detected = CardLanguageDetector.detect(batchOutput.lines.joinToString("\n") { it.text })
+                val detected = PaddleLangJudge.judge(batchOutput.lines.joinToString("\n") { it.text })
                 if ((detected == CardLanguageHelper.LANG_ZH_CN || detected == CardLanguageHelper.LANG_ZH_TW) &&
                     detected != initialLang
                 ) {
                     OcrRecognizerManager.recognizeForReOcr(
-                        image = inputImage,
+                        bitmap = bitmap,
                         preferredLang = detected,
                         onSuccess = { zhOutput ->
                             proceed(zhOutput, detected, true)
@@ -1382,7 +1392,8 @@ class MeishiDetailActivity : AppCompatActivity() {
         try {
             val vcfContent = VCardHelper.buildFullVCard(card)
             val fileName = "meishi_${card.lastName}_${card.firstName}.vcf".replace(" ", "_")
-            val cacheFile = File(cacheDir, fileName)
+            val shareDir = File(cacheDir, "share").apply { mkdirs() }
+            val cacheFile = File(shareDir, fileName)
             FileOutputStream(cacheFile).use { fos ->
                 fos.write(vcfContent.toByteArray(Charsets.UTF_8))
             }

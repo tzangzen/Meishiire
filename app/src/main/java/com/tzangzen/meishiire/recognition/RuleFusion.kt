@@ -79,6 +79,7 @@ object RuleFusion {
     )
     private val ADDR_JP_OR_CJK_REGEX = Regex("""[\u3040-\u9fff]""")
     private val ADDR_ZIP_STRIP_REGEX = Regex("""〒?\s*\d{3}-?\d{4}""")
+    private val ADDR_LEADING_ZIP_REGEX = Regex("""^〒?\d{3}-?\d{4}(?![\d-])\s*""")
     private val ADDR_KANJI_NUM_REGEX = Regex("""[〇一二三四五六七八九十]+(?:丁目|番|号)""")
     private val ADDR_SERU_TO_BIRU_REGEX =
         Regex("""(?<=[ァ-ヶー\u4e00-\u9fff])セル(?=\s*(?:B?\d{0,2}[FＦ階]|$))""")
@@ -122,6 +123,7 @@ object RuleFusion {
     private val NAME_KANJI_CHAR_REGEX = Regex("""[\u4e00-\u9fff々]""")
     private val NAME_HIRAGANA_PLUS_REGEX = Regex("""[\u3041-\u3096]+""")
     private const val NAME_PREFIX_TITLE_CHARS = "長部課社"
+    private const val SIMPLIFIED_ONLY_COMPANY_CHARS = "电网业东车关门长间资发进运办经济务开"
     private val NAME_TITLE_TAIL_REGEX = Regex(
         """(?:社長|会長|部長|課長|合夥人|董事長|總經理|总经理|经理|經理|主任|院长|所長|代表|取締役|理事長|店長|工場長|教授|博士|顧問|律师|律師)"""
     )
@@ -135,7 +137,20 @@ object RuleFusion {
     private val NAME_LATIN_WORD_REGEX = Regex("""[A-Z][a-z]{1,8}\.?|[A-Z]\.?""")
     private val NAME_LATIN_CAMEL_REGEX = Regex("""[A-Z][a-z]+[A-Z][a-z]*""")
     private val JP_CORP_TYPES = listOf("株式会社", "有限会社", "合同会社")
+    private val PREFIX_CORP_FORMS = listOf(
+        "一般社団法人", "公益社団法人", "一般財団法人", "公益財団法人",
+        "社会福祉法人", "学校法人", "医療法人", "特定非営利活動法人"
+    )
     private val COMPANY_TAIL_FORBIDDEN_PREFIXES = listOf("立", "役", "庁", "議会", "民")
+    private val COMPANY_ENTITY_SUFFIXES = listOf("銀行", "省", "庁", "協会", "組合", "大学")
+    private val COMPANY_ENTITY_END_REGEX = Regex(
+        """(?:県|府|都|道|市|区|町|村|大学|株式会社|有限会社|会社|法人|公社|省|庁|協会|組合|機構|センター)$"""
+    )
+    private val T2_STRIP_CORP_FORMS = listOf("株式会社", "有限会社", "一般社団法人")
+    private val COMPANY_TAIL_UNIT_KEYWORDS =
+        listOf("部", "課", "支社", "支店", "営業所", "事業所", "班", "室")
+    private val COMPANY_ASCII_CORP_SUFFIXES =
+        listOf("CORPORATION", "COMPANY", "LIMITED", "LTD", "INC")
     private val COMPANY_MUNI_TAIL_REGEX = Regex("""[\u4e00-\u9fff]{2,}[市省町村]$""")
     private val COMPANY_CORP_HOJIN_REGEX = Regex("""法人.{1,6}$""")
     private val COMPANY_SITE_TAIL_SHORT_REGEX = Regex(
@@ -155,12 +170,43 @@ object RuleFusion {
         """^(.{3,24}?(?:事務所|事务所|医院|醫院|協同組合|有限公司|株式会社|有限会社))(.{2,}(?:部|課|课|室|組|组|班|科|局|中心|センター))$"""
     )
     private val DEPT_COMPANY_FORBIDDEN_REGEX = Regex("""事務所|事务所|医院|醫院|公司|会社|法人""")
+    private val DEPT_SITE_SUFFIXES = listOf(
+        "製作所", "事業所", "支店", "作業所", "本店", "本社", "工場", "営業所"
+    )
+    private val DEPT_UNIT_FORBIDDEN_CHARS = setOf('部', '課', '室', '班', '係', 'G')
+    private val DEPT_TOUKATSU_KEN_TAIL_REGEX = Regex("""統括\)?兼$""")
+    private val DEPT_PE_QUAL_ONLY_REGEX = Regex(
+        """(?:(?:建設|総合技術監理|上下水道|衛生工学|電気電子|機械|金属|農業|森林|水産|経営工学|情報工学|応用理学|生物工学|環境|原子力・放射線|道路|港湾空港|施工計画)部門[・、]?)+"""
+    )
+    private val DEPT_CORP_MARKERS = listOf("有限公司", "有限会社", "株式会社")
+    private val DEPT_MISPLACED_TITLE_SUFFIXES =
+        listOf("執行役員", "副総経理", "副总经理", "副所長", "取締役")
     private val GENERIC_EMAIL_LOCAL_REGEX = Regex(
         """^(?:info|office|hr|sales|soumu|inquiry|enquiry|webmaster|support|contact|admin|mail|service|eigyo|jinji|keiri|somu|general|marketing|careers?|recruit|press|customer|cs|ir|reception|hello|email)$""",
         RegexOption.IGNORE_CASE
     )
     private val LEADING_L_WWW_REGEX = Regex("""^ll?(?=www\.)""", RegexOption.IGNORE_CASE)
     private val WWW_W_REGEX = Regex("""www\.w\.""", RegexOption.IGNORE_CASE)
+    private val JP_MOBILE_REGEX = Regex("""^0[5789]0\d{8}$""")
+    private val ZIP_ADDR_HEAD_REGEX = Regex("""^(〒?\s*\d{3}[-ー−]?\d{4}[\s　]*)(.*)$""")
+    private val ZIP_ADDR_DIGITS_REGEX = Regex("""(\d{3})[-ー−]?(\d{4})""")
+    private val TRIM_ADDR_TAIL_ZIP_REGEX = Regex("""〒?\d{3}-?\d{4}""")
+    private val TRIM_ADDR_TAIL_SEPS = setOf(',', ';', '，', '、', '[')
+    private val LEADING_DIGITS_2_4_REGEX = Regex("""\d{2,4}""")
+    private val DUP_ZIP_HEAD_REGEX = Regex("""^〒?(\d{3})-?(\d{4})""")
+    private val ZIP_BOX_REGEX = Regex("""[\[\]□]+""")
+    private val ZIP_PREF_SUFFIXES = setOf('県', '府', '都', '道')
+    private val ZIP_FIX_VAR_CHARS =
+        "ヶケヵノの之ッツ0123456789０１２３４５６７８９一二三四五六七八九十".toSet()
+    private val JP_PREFECTURES = listOf(
+        "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
+        "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+        "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県",
+        "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
+        "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県",
+        "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県",
+        "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
+    )
 
     /**
      * Fuse external AI result with rule result: name (pair), kana (pair), company, department, title, email, website, notes
@@ -234,27 +280,39 @@ object RuleFusion {
         val (splitDept, rawFinalTitle) = splitKatakanaDeptTitle(fusedDept, fusedTitle)
         val strippedTitle = TITLE_DEGREE_REGEX.replace(rawFinalTitle, "").ifEmpty { rawFinalTitle }
         val finalTitle = preferAiTitleWithRoleTail(strippedTitle, local.title)
-        val finalCompany = preferRuleCompanyCorpSuffix(
-            dropSiteTailFromCompany(
-                dropCompanyTailAfterRule(
-                    preferRuleCompanyOverLatinAi(
-                        fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+        val finalCompany = preferRuleCompanyWhenAiDropsCorpForm(
+            preferRuleCompanyCorpSuffix(
+                dropSiteTailFromCompany(
+                    dropCompanyTailAfterRule(
+                        preferRuleCompanyOverLatinAi(
+                            fixKanaVoicing(voicingFix(local.company, rules.company, local.company)),
+                            rules.company
+                        ),
                         rules.company
-                    ),
-                    rules.company
-                )
+                    )
+                ),
+                rules.company
             ),
             rules.company
         )
-        val finalDept = preferRuleDeptWhenMiddleDropped(
-            dropCompanyPrefixFromDept(
-                dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
-                finalCompany,
-                rules.company,
-                local.company
+        val finalDept = fallbackRuleDeptWhenEmpty(
+            preferRuleDeptForEmptyOrSite(
+                preferRuleDeptWhenMiddleDropped(
+                    dropCompanyPrefixFromDept(
+                        dropDeptTailDuplicatingTitle(splitDept, finalTitle, rules.department),
+                        finalCompany,
+                        rules.company,
+                        local.company
+                    ),
+                    rules.department
+                ),
+                rules.department
             ),
-            rules.department
+            rules.department,
+            finalTitle,
+            finalCompany
         )
+        val trimmedCompany = trimDeptTailFromCompany(finalCompany, finalDept)
         val addrVoiced = voicingFix(
             local.address,
             rules.address,
@@ -272,42 +330,76 @@ object RuleFusion {
             fillIfBlank(local.email, rules.email),
             rules.email
         )
+        val useRulePhones = preferRulePhoneBlock(local, rules)
+        val finalPhoneMain = if (useRulePhones) {
+            rules.phoneMain
+        } else {
+            fillIfBlank(local.phoneMain, rules.phoneMain)
+        }
+        val finalPhoneDirect = if (useRulePhones) rules.phoneDirect else local.phoneDirect
+        val finalPhoneMobile = if (useRulePhones) {
+            rules.phoneMobile
+        } else {
+            fillIfBlank(local.phoneMobile, rules.phoneMobile)
+        }
+        val finalFax = if (useRulePhones) rules.fax else fillIfBlank(local.fax, rules.fax)
         return local.copy(
             lastName = if (useRulesName) rules.lastName else local.lastName,
             firstName = if (useRulesName) rules.firstName else local.firstName,
             lastNameKana = if (fillName) rules.lastNameKana else local.lastNameKana,
             firstNameKana = if (fillName) rules.firstNameKana else local.firstNameKana,
             // Offline tune +27/-0, val +5/-0
-            fax = fillIfBlank(local.fax, rules.fax),
+            fax = finalFax,
             // Offline tune +9/-0, val +4/-1
-            phoneMain = fillIfBlank(local.phoneMain, rules.phoneMain),
+            phoneMain = finalPhoneMain,
+            phoneDirect = finalPhoneDirect,
             // Offline tune +4/-0, val +1/-0
-            phoneMobile = fillIfBlank(local.phoneMobile, rules.phoneMobile),
+            phoneMobile = finalPhoneMobile,
             email = finalEmail,
             website = fixFusedWebsite(
                 fillIfBlank(local.website, rules.website),
                 rules.website,
                 finalEmail.ifBlank { rules.email }
             ),
-            company = finalCompany,
+            company = trimmedCompany,
             // Offline tune +53/-3, val +12/-1
-            title = finalTitle,
+            title = dropLabelTitleDai(finalTitle, rules.title, trimmedCompany),
             // Offline tune +54/-4, val +20/-0
-            department = finalDept,
+            department = clearMisplacedDept(finalDept),
             // Offline tune/val +9/-0
-            address = fixAddrPlaceNameConfusion(
-                fixAddrChomeConfusion(
-                    fixAddrKatakanaConfusion(
-                        stripAddrTrailJunk(
-                            extendAddrByRuleInsideTail(
-                                preferRuleAddrWhenAiGarbage(
-                                    fixKanaVoicing(addrNoCnZip),
-                                    rules.address
+            address = dropDuplicateZip(
+                preferRuleAddrWhenLeadingDigitsDropped(
+                    preferRuleAddrWhenAsciiTruncated(
+                        trimAddressTailIgnoringParens(
+                            trimAddressTail(
+                                fixAddressByZip(
+                                    preferRuleAddressWhenAiBroken(
+                                        fixAddrPlaceNameConfusion(
+                                            fixAddrChomeConfusion(
+                                                fixAddrKatakanaConfusion(
+                                                    stripAddrTrailJunk(
+                                                        extendAddrByRuleInsideTail(
+                                                            preferRuleAddrWhenAiGarbage(
+                                                                fixKanaVoicing(addrNoCnZip),
+                                                                rules.address
+                                                            ),
+                                                            rules.address
+                                                        )
+                                                    )
+                                                )
+                                            )
+                                        ),
+                                        local.address,
+                                        rules.address
+                                    )
                                 ),
                                 rules.address
-                            )
-                        )
-                    )
+                            ),
+                            rules.address
+                        ),
+                        rules.address
+                    ),
+                    rules.address
                 )
             )
         )
@@ -353,6 +445,90 @@ object RuleFusion {
     private fun fillIfBlank(localVal: String, rulesVal: String): String =
         if (n(localVal).isEmpty() && n(rulesVal).isNotEmpty()) rulesVal else localVal
 
+    // 满足以下条件之一时，电话四栏整块取规则
+    internal fun preferRulePhoneBlock(local: OcrResult, rules: OcrResult): Boolean {
+        val ruleFields = listOf(
+            rules.phoneMain,
+            rules.phoneDirect,
+            rules.phoneMobile,
+            rules.fax
+        ).map(::normalizePhoneDigits)
+        val ruleNonEmpty = ruleFields.filter { it.isNotEmpty() }
+        if (ruleNonEmpty.isEmpty()) return false
+
+        val fusedFields = listOf(
+            fillIfBlank(local.phoneMain, rules.phoneMain),
+            local.phoneDirect,
+            fillIfBlank(local.phoneMobile, rules.phoneMobile),
+            fillIfBlank(local.fax, rules.fax)
+        ).map(::normalizePhoneDigits)
+        val fusedNonEmpty = fusedFields.filter { it.isNotEmpty() }
+
+        // 1. 融合后任一栏位数不是 10 或 11，而规则侧四栏号码位数全是 10 或 11
+        if (fusedNonEmpty.any { it.length !in 10..11 } && ruleNonEmpty.all { it.length in 10..11 }) {
+            return true
+        }
+
+        val fusedSet = fusedNonEmpty.toSet()
+        val ruleSet = ruleNonEmpty.toSet()
+
+        // 2. 融合后手机栏非空且不是 0[5789]0 开头的 11 位号，且号码集合相同但栏位排布不同
+        val fusedMobile = fusedFields[2]
+        if (fusedMobile.isNotEmpty() &&
+            !JP_MOBILE_REGEX.matches(fusedMobile) &&
+            fusedSet == ruleSet &&
+            fusedFields != ruleFields
+        ) {
+            return true
+        }
+
+        val (ruleMain, ruleDirect, ruleMobile, ruleFax) = ruleFields
+        val localMain = normalizePhoneDigits(local.phoneMain)
+        val localDirect = normalizePhoneDigits(local.phoneDirect)
+        val localMobile = normalizePhoneDigits(local.phoneMobile)
+        // 3. AI 把规则传真号放进了电话栏（总机/直通/手机），如 r1250；排除规则自身 TEL/FAX 同号
+        if (ruleFax.isNotEmpty() &&
+            ruleMain != ruleFax && ruleDirect != ruleFax && ruleMobile != ruleFax &&
+            (localMain == ruleFax || localDirect == ruleFax || localMobile == ruleFax)
+        ) {
+            return true
+        }
+
+        // 5. AI 用 050 号顶掉规则非 050 有效国内总机（0 开头、次位非 0、10/11 位）且 AI 直通为空，如 r0137/r0153
+        if (ruleMain.length in 10..11 &&
+            ruleMain.startsWith('0') &&
+            ruleMain[1] != '0' &&
+            !ruleMain.startsWith("050") &&
+            localMain.isNotEmpty() &&
+            localMain.startsWith("050") &&
+            localMain != ruleMain &&
+            localDirect.isEmpty()
+        ) {
+            return true
+        }
+
+        // 6. AI 把规则的代表/直通两栏对调（手机、传真不参与）
+        if (ruleMain.isNotEmpty() &&
+            ruleDirect.isNotEmpty() &&
+            ruleMain != ruleDirect &&
+            localMain.isNotEmpty() &&
+            localDirect.isNotEmpty() &&
+            localMain == ruleDirect &&
+            localDirect == ruleMain
+        ) {
+            return true
+        }
+
+        return false
+    }
+
+    private fun normalizePhoneDigits(raw: String): String {
+        val digits = Normalizer.normalize(raw, Normalizer.Form.NFKC).filter { it.isDigit() }
+        if (!digits.startsWith("81")) return digits
+        val body = digits.removePrefix("81")
+        return if (body.startsWith('0')) body else "0$body"
+    }
+
     private fun preferRuleEmailOverGenericAi(fusedEmail: String, ruleEmail: String): String {
         if (fusedEmail == ruleEmail) return fusedEmail
         if (fusedEmail.isNotEmpty() && ruleEmail.isNotEmpty() && '@' in fusedEmail && '@' in ruleEmail) {
@@ -360,6 +536,9 @@ object RuleFusion {
                 return ruleEmail
             }
             if (hasSingleConfusableCharDiff(fusedEmail, ruleEmail)) {
+                return ruleEmail
+            }
+            if (hasSingleSeparatorOrVowelDiff(fusedEmail, ruleEmail)) {
                 return ruleEmail
             }
         }
@@ -394,19 +573,32 @@ object RuleFusion {
         return fusedEmail
     }
 
-    private fun hasSingleConfusableCharDiff(fused: String, rule: String): Boolean {
-        if (fused.length != rule.length) return false
+    private fun singleDiffIndex(fused: String, rule: String): Int {
+        if (fused.length != rule.length) return -1
         var diffIdx = -1
         for (i in fused.indices) {
             if (fused[i] != rule[i]) {
-                if (diffIdx != -1) return false
+                if (diffIdx != -1) return -1
                 diffIdx = i
             }
         }
+        return diffIdx
+    }
+
+    private fun hasSingleConfusableCharDiff(fused: String, rule: String): Boolean {
+        val diffIdx = singleDiffIndex(fused, rule)
         if (diffIdx == -1) return false
         val f = fused[diffIdx]
         val r = rule[diffIdx]
         return (f == 'l' && r == 'i') || (f == '1' && r == 'i') || (f == '0' && r == 'o')
+    }
+
+    private fun hasSingleSeparatorOrVowelDiff(fused: String, rule: String): Boolean {
+        val diffIdx = singleDiffIndex(fused, rule)
+        if (diffIdx == -1 || diffIdx >= fused.indexOf('@')) return false
+        val f = fused[diffIdx]
+        val r = rule[diffIdx]
+        return (r == '_' && f == '.') || (r in "aeiou" && f in "aeiou")
     }
 
     internal fun fixFusedWebsite(fusedWeb: String, ruleWeb: String, email: String): String {
@@ -499,6 +691,17 @@ object RuleFusion {
                 return ruleName
             }
         }
+        if (f.length >= 3 && r.length in 2..6 && f.length >= r.length &&
+            isKanjiName(r) && f.all { it in '\u3041'..'\u3096' || it == 'ー' }
+        ) {
+            return ruleName
+        }
+        if (f.length == 1 && r.length == 2 &&
+            isKanjiName(f) && isKanjiName(r) &&
+            (r.endsWith(f) || r.startsWith(f))
+        ) {
+            return ruleName
+        }
         return fusedName
     }
 
@@ -521,10 +724,14 @@ object RuleFusion {
         val tail = f.substring(r.length)
         if (tail.length !in 2..20) return fused
         if (COMPANY_TAIL_FORBIDDEN_PREFIXES.any { tail.startsWith(it) }) return fused
+        val rUpper = r.uppercase()
+        val isAsciiCorp = r.all { it in '\u0021'..'\u007E' } &&
+            COMPANY_ASCII_CORP_SUFFIXES.any { rUpper.endsWith(it) && r.length > it.length }
         val validRuleShape = (r.endsWith("株式会社") && r.length > "株式会社".length) ||
             (r.endsWith('県') && r.length >= 3) ||
             COMPANY_MUNI_TAIL_REGEX.containsMatchIn(r) ||
-            COMPANY_CORP_HOJIN_REGEX.containsMatchIn(r)
+            COMPANY_CORP_HOJIN_REGEX.containsMatchIn(r) ||
+            isAsciiCorp
         return if (validRuleShape) rule else fused
     }
 
@@ -563,6 +770,80 @@ object RuleFusion {
             return rule
         }
         return fused
+    }
+
+    internal fun preferRuleCompanyWhenAiDropsCorpForm(fused: String, rule: String): String {
+        val f = g(fused)
+        val r = g(rule)
+        if (f.isEmpty() || r.isEmpty()) return fused
+        // A. AI 丢了前置法人格（如 r1217）
+        if (PREFIX_CORP_FORMS.any { r == it + f }) return rule
+        // B. AI 取了 logo 集团名（以「グループ」结尾且无合法法人格），而规则含法人格（如 r0070/r0071）
+        if (f.endsWith("グループ") &&
+            JP_CORP_TYPES.none { it in f } &&
+            "法人" !in f &&
+            JP_CORP_TYPES.any { it in r }
+        ) {
+            return rule
+        }
+        // C. AI 在规则公司前多了 1～5 个 ASCII 字母／数字缩写（如 ABCサンプル電機…、XYZ架空機械…、K2M見本工業…）
+        if (f.length > r.length && f.endsWith(r)) {
+            val prefix = f.removeSuffix(r)
+            if (prefix.length in 1..5 && prefix.all { it in 'a'..'z' || it in '0'..'9' }) {
+                return rule
+            }
+        }
+        // E. 规则是正式工程共同企业体（如 r1011、r1033、r1045、r1046；无「特定建設」如 r1025 不触发）
+        if ("特定建設" in r && r.endsWith("共同企業体")) return rule
+        val rHasCorpForm = JP_CORP_TYPES.any { it in r } || PREFIX_CORP_FORMS.any { it in r }
+        val rNoCorpForm = stripCorpForms(r)
+        // D′. 规则是完整实体名，AI 在其后接了部署／分社／括号／外文名
+        if (f.length > r.length && f.startsWith(r)) {
+            val tail = f.removePrefix(r)
+            val entitySuffix = COMPANY_ENTITY_SUFFIXES.firstOrNull { r.endsWith(it) }
+            val rCore = if (entitySuffix != null) rNoCorpForm.removeSuffix(entitySuffix) else rNoCorpForm
+            if (tail.length >= 2 &&
+                (rHasCorpForm || entitySuffix != null) &&
+                rCore.length >= 2 &&
+                COMPANY_TAIL_FORBIDDEN_PREFIXES.none { tail.startsWith(it) } &&
+                (COMPANY_TAIL_UNIT_KEYWORDS.any { it in tail } ||
+                    rawTailStartsWithParen(fused, r.length) ||
+                    tail.any { it in 'a'..'z' })
+            ) {
+                return rule
+            }
+        }
+        // F′. 规则有法人格且含汉字实体名，AI 既无法人格又不是规则的子串
+        if (rHasCorpForm &&
+            JP_CORP_TYPES.none { it in f } &&
+            PREFIX_CORP_FORMS.none { it in f } &&
+            f !in r &&
+            rNoCorpForm.length >= 2 &&
+            rNoCorpForm.any { it in '\u4e00'..'\u9fff' }
+        ) {
+            return rule
+        }
+        return fused
+    }
+
+    private fun stripCorpForms(s: String): String {
+        var out = s
+        for (w in PREFIX_CORP_FORMS) out = out.replace(w, "")
+        for (w in JP_CORP_TYPES) out = out.replace(w, "")
+        return out
+    }
+
+    private fun rawTailStartsWithParen(fused: String, prefixLen: Int): Boolean {
+        val norm = Normalizer.normalize(fused, Normalizer.Form.NFKC)
+        var seen = 0
+        for (ch in norm) {
+            if (seen >= prefixLen) {
+                if (ch.isWhitespace()) continue
+                return ch == '('
+            }
+            if (!STRIP_FOR_GUARD.matches(ch.toString())) seen++
+        }
+        return false
     }
 
     private fun isKanjiName(s: String): Boolean =
@@ -631,6 +912,13 @@ object RuleFusion {
         if (f.length < 2 || a.length - f.length < 2 || !a.startsWith(f)) return fusedTitle
         val tail = a.substring(f.length)
         return if (TITLE_ROLE_TAIL_REGEX.matches(tail)) aiTitle else fusedTitle
+    }
+
+    internal fun dropLabelTitleDai(title: String, ruleTitle: String, company: String): String {
+        if (ruleTitle.isNotBlank()) return title
+        if (title.filterNot { it.isWhitespace() } != "代表") return title
+        if (company.any { it in SIMPLIFIED_ONLY_COMPANY_CHARS }) return title
+        return ""
     }
 
     private fun subsequenceInserted(sub: String, full: String): String? {
@@ -726,10 +1014,70 @@ object RuleFusion {
         return if (t.startsWith(tail)) ruleDept else dept
     }
 
+    internal fun preferRuleDeptForEmptyOrSite(fused: String, rule: String): String {
+        val r = STRIP_FOR_GUARD.replace(Normalizer.normalize(rule, Normalizer.Form.NFKC), "")
+        if (r.isEmpty()) return fused
+        val f = STRIP_FOR_GUARD.replace(Normalizer.normalize(fused, Normalizer.Form.NFKC), "")
+        // H. 规则只是一个地点名（如「架空製作所」、「本社事業所」、「見本トンネル作業所」；不转小写检查「G」）
+        if (r.length <= 12 &&
+            f != r &&
+            r !in f &&
+            DEPT_SITE_SUFFIXES.any { r.endsWith(it) } &&
+            r.none { it in DEPT_UNIT_FORBIDDEN_CHARS }
+        ) {
+            return rule
+        }
+        return fused
+    }
+
+    internal fun fallbackRuleDeptWhenEmpty(
+        fusedDept: String,
+        ruleDept: String,
+        fusedTitle: String,
+        fusedCompany: String
+    ): String {
+        if (fusedDept.isNotBlank() || ruleDept.isBlank()) return fusedDept
+        val rd = g(ruleDept)
+        if (rd.isEmpty()) return fusedDept
+        val ft = g(fusedTitle)
+        if (ft.isNotEmpty() && (rd in ft || ft in rd)) return fusedDept
+        if (ruleDept.count { it == '(' || it == '（' } != ruleDept.count { it == ')' || it == '）' }) {
+            return fusedDept
+        }
+        val fc = g(fusedCompany)
+        val isLongConcurrent = '兼' in ruleDept && rd.length >= 8
+        val isSameAsCompany = fc.isNotEmpty() && rd == fc
+        return if (isLongConcurrent || isSameAsCompany) ruleDept else fusedDept
+    }
+
+    internal fun clearMisplacedDept(dept: String): String {
+        val t = dept.trim()
+        if (t.isEmpty()) return ""
+        if (DEPT_TOUKATSU_KEN_TAIL_REGEX.containsMatchIn(t)) return ""
+        if (DEPT_PE_QUAL_ONLY_REGEX.matches(t)) return ""
+        if (DEPT_CORP_MARKERS.any { it in t }) return ""
+        if (DEPT_MISPLACED_TITLE_SUFFIXES.any { t.endsWith(it) }) return ""
+        return dept
+    }
+
+    internal fun trimDeptTailFromCompany(company: String, department: String): String {
+        if (department.length < 4 || company.length < 6) return company
+        for (i in 2..company.length - 4) {
+            val y = company.substring(i)
+            if (!department.contains(y)) continue
+            val x = company.substring(0, i)
+            if (!COMPANY_ENTITY_END_REGEX.containsMatchIn(x)) continue
+            var core = x
+            for (form in T2_STRIP_CORP_FORMS) core = core.replace(form, "")
+            if (core.length >= 2) return x
+        }
+        return company
+    }
+
     internal fun preferRuleDeptWhenMiddleDropped(dept: String, ruleDept: String): String {
         val f = dept.filterNot { it.isWhitespace() }
         val r = ruleDept.filterNot { it.isWhitespace() }
-        if (f.length < 5 || r == f || r.length - f.length !in 2..4) return dept
+        if (f.length < 5 || r == f || r.length - f.length !in 2..12) return dept
         if (r.startsWith(f) || r.endsWith(f)) return dept
         for (i in 2..f.length - 2) {
             if (r.startsWith(f.substring(0, i)) && r.endsWith(f.substring(i))) {
@@ -1020,5 +1368,201 @@ object RuleFusion {
             .replace("町町", "町")
             .replace("江戸揃", "江戸堀")
             .replace("雲洲", "豊洲")
+    }
+
+    internal fun preferRuleAddressWhenAiBroken(
+        fused: String,
+        aiAddr: String,
+        rulesAddr: String
+    ): String {
+        val rCompact = rulesAddr.filterNot { it.isWhitespace() }
+        if (rCompact.isEmpty() || fused.filterNot { it.isWhitespace() } == rCompact) return fused
+        if (ADDR_ZIP_STRIP_REGEX.replace(rulesAddr, "").none { it.isDigit() }) return fused
+        val unbalancedParens =
+            fused.count { it == '(' || it == '（' } != fused.count { it == ')' || it == '）' }
+        val hasSlashOrDot = fused.any { it == '/' || it == '·' || it == '・' } &&
+            rulesAddr.none { it == '/' || it == '·' || it == '・' }
+        val hasExtraHonsha = "本社" in fused && "本社" !in rulesAddr
+        if (!unbalancedParens && !hasSlashOrDot && !hasExtraHonsha) return fused
+        val ruleHasZip = '〒' in rulesAddr || POSTAL_CODE_REGEX.containsMatchIn(rulesAddr)
+        if (!ruleHasZip) {
+            val zipMatch = ADDR_LEADING_ZIP_REGEX.find(fused.trimStart())
+            if (zipMatch != null) return zipMatch.value + rulesAddr.trimStart()
+        }
+        return rulesAddr
+    }
+
+    // 答案常省略都道府県，所以只替换误读字，不补全
+    fun fixAddressByZip(addr: String): String =
+        fixAddressTownByZip(fixAddressCityByZip(addr))
+
+    internal fun trimAddressTail(fused: String, rule: String): String {
+        val ruleCore = addrCoreWithoutFirstZip(rule)
+        if (ruleCore.isEmpty()) return fused
+        val fusedCore = addrCoreWithoutFirstZip(fused)
+        if (fusedCore == ruleCore || !fusedCore.startsWith(ruleCore)) return fused
+        val ex = fusedCore.substring(ruleCore.length)
+        val shouldTrim = ex.length == 1 || ex[0] in TRIM_ADDR_TAIL_SEPS
+        if (!shouldTrim) return fused
+        var rem = ex.length
+        var cut = fused.length
+        while (cut > 0 && rem > 0) {
+            cut--
+            if (!fused[cut].isWhitespace()) rem--
+        }
+        return if (rem > 0) fused else fused.substring(0, cut).trimEnd()
+    }
+
+    internal fun trimAddressTailIgnoringParens(fused: String, rule: String): String {
+        val ruleCore = addrCoreWithoutFirstZip(rule)
+        if (ruleCore.isEmpty()) return fused
+        val pRule = stripAddrParens(ruleCore)
+        val pFused = stripAddrParens(addrCoreWithoutFirstZip(fused))
+        if (pFused == pRule || !pFused.startsWith(pRule) || pFused.length - pRule.length != 1) {
+            return fused
+        }
+        val extra = pFused.last()
+        return if (fused.endsWith(extra)) fused.dropLast(1) else fused
+    }
+
+    internal fun preferRuleAddrWhenAsciiTruncated(fused: String, rule: String): String {
+        val rc = addrCoreWithoutFirstZip(rule)
+        val fc = addrCoreWithoutFirstZip(fused)
+        if (fc.isEmpty() || fc == rc || !rc.all { it.code < 128 }) return fused
+        return if (rc.startsWith(fc) && rc.length - fc.length >= 4) rule else fused
+    }
+
+    internal fun preferRuleAddrWhenLeadingDigitsDropped(fused: String, rule: String): String {
+        val rc = addrCoreWithoutFirstZip(rule)
+        val fc = addrCoreWithoutFirstZip(fused)
+        if (fc.isEmpty() || fc == rc || !rc.endsWith(fc)) return fused
+        val prefix = rc.substring(0, rc.length - fc.length)
+        return if (LEADING_DIGITS_2_4_REGEX.matches(prefix)) rule else fused
+    }
+
+    internal fun dropDuplicateZip(addr: String): String {
+        val m = DUP_ZIP_HEAD_REGEX.find(addr) ?: return addr
+        val headEnd = m.range.last + 1
+        val rest = addr.substring(headEnd)
+        val dupRegex = Regex(
+            """\s*〒?""" + Regex.escape(m.groupValues[1]) + "-?" + Regex.escape(m.groupValues[2])
+        )
+        val dup = dupRegex.find(rest) ?: return addr
+        return addr.substring(0, headEnd) + rest.removeRange(dup.range)
+    }
+
+    private fun stripAddrParens(s: String): String =
+        s.filterNot { it == '(' || it == ')' || it == '（' || it == '）' }
+
+    private fun addrCoreWithoutFirstZip(a: String): String {
+        val match = TRIM_ADDR_TAIL_ZIP_REGEX.find(a)
+        val noZip = if (match != null) a.removeRange(match.range) else a
+        return noZip.filterNot { it.isWhitespace() }
+    }
+
+    private fun splitZipPref(full: String): Pair<String, String> {
+        val pref = JP_PREFECTURES.firstOrNull { full.startsWith(it) } ?: return "" to full
+        return pref to full.substring(pref.length)
+    }
+
+    private fun fixAddressCityByZip(addr: String): String {
+        val m = ZIP_ADDR_HEAD_REGEX.matchEntire(addr) ?: return addr
+        val head = m.groupValues[1]
+        val rest = m.groupValues[2]
+        val dm = ZIP_ADDR_DIGITS_REGEX.find(head) ?: return addr
+        val z3 = dm.groupValues[1]
+        val z4 = dm.groupValues[2]
+        val cities = JpZipDict.cities(z3 + z4.substring(0, 2))
+        if (cities.isEmpty()) return addr
+        val cut = rest.indexOfFirst { it.isDigit() }
+        val body = if (cut >= 0) rest.substring(0, cut) else rest
+        val tail = rest.substring(body.length)
+        for (full in cities) {
+            val (_, cityOnly) = splitZipPref(full)
+            if (body.startsWith(full) || (cityOnly.isNotEmpty() && body.startsWith(cityOnly))) {
+                return addr
+            }
+        }
+        var bestDist = Int.MAX_VALUE
+        var bestW = 0
+        var bestForm: String? = null
+        for (full in cities) {
+            val (_, cityOnly) = splitZipPref(full)
+            val forms = if (cityOnly.isNotEmpty() && cityOnly != full) listOf(full, cityOnly) else listOf(full)
+            for (form in forms) {
+                val len = form.length
+                for (w in maxOf(2, len - 2)..len + 2) {
+                    if (w > body.length) continue
+                    val d = levenshtein(body.substring(0, w), form)
+                    if (d <= 2 && d <= len / 3 && (bestForm == null || d < bestDist)) {
+                        bestDist = d
+                        bestW = w
+                        bestForm = form
+                    }
+                }
+            }
+        }
+        val chosen = bestForm ?: return addr
+        if (body.getOrNull(bestW) in ZIP_PREF_SUFFIXES) return addr
+        return head + chosen + body.substring(bestW) + tail
+    }
+
+    private fun fixAddressTownByZip(addr: String): String {
+        val m = ZIP_ADDR_HEAD_REGEX.matchEntire(addr) ?: return addr
+        val head = m.groupValues[1]
+        val rest = m.groupValues[2]
+        val dm = ZIP_ADDR_DIGITS_REGEX.find(head) ?: return addr
+        val z3 = dm.groupValues[1]
+        val z4 = dm.groupValues[2]
+        val town = JpZipDict.town(z3 + z4) ?: return addr
+        if (town.length < 3) return addr
+        val cities = JpZipDict.cities(z3 + z4.substring(0, 2))
+        if (cities.isEmpty()) return addr
+        var pos = -1
+        for (full in cities) {
+            val (_, cityOnly) = splitZipPref(full)
+            if (rest.startsWith(full)) {
+                pos = full.length
+                break
+            }
+            if (cityOnly.isNotEmpty() && rest.startsWith(cityOnly)) {
+                pos = cityOnly.length
+                break
+            }
+        }
+        if (pos < 0) return addr
+        val after = rest.substring(pos)
+        val cut = after.indexOfFirst { it.isDigit() }
+        val body = if (cut >= 0) after.substring(0, cut) else after
+        val tail = after.substring(body.length)
+        if (body.startsWith(town)) return addr
+        val len = town.length
+        val b2 = ZIP_BOX_REGEX.replace(body, "口")
+        if (b2.length >= len - 1 && len >= 3) {
+            val w1 = b2.substring(0, len - 1)
+            for (i in 1 until len) {
+                if (town[i] !in ZIP_FIX_VAR_CHARS && town.removeRange(i, i + 1) == w1) {
+                    return head + rest.substring(0, pos) + town + b2.substring(len - 1) + tail
+                }
+            }
+        }
+        if (b2.length < len) return addr
+        val w = b2.substring(0, len)
+        var diffCount = 0
+        var diffX = '\u0000'
+        var diffY = '\u0000'
+        for (i in 0 until len) {
+            if (w[i] != town[i]) {
+                diffCount++
+                if (diffCount > 1) return addr
+                diffX = w[i]
+                diffY = town[i]
+            }
+        }
+        if (diffCount != 1) return addr
+        if (diffX in ZIP_FIX_VAR_CHARS || diffY in ZIP_FIX_VAR_CHARS) return addr
+        if (diffX in '\u3040'..'\u30ff' || diffY in '\u3040'..'\u30ff') return addr
+        if (body.length != b2.length && !ZIP_BOX_REGEX.containsMatchIn(body.take(len + 1))) return addr
+        return head + rest.substring(0, pos) + town + b2.substring(len) + tail
     }
 }

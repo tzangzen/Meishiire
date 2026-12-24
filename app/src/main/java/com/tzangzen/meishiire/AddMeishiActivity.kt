@@ -14,6 +14,8 @@ import com.tzangzen.meishiire.parser.PhoneFormatter
 import com.tzangzen.meishiire.parser.NameSanitizer
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.ExifInterface
 
 import com.tzangzen.meishiire.*
 
@@ -48,18 +50,15 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.tzangzen.meishiire.util.CardLanguageHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
-import com.tzangzen.meishiire.util.OcrVoteConfig
+import com.tzangzen.meishiire.util.PpocrEngine
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
-import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import android.graphics.Matrix
@@ -575,7 +574,7 @@ class AddMeishiActivity : AppCompatActivity() {
             val localUri = Uri.fromFile(destFile)
             onImageSavedAndReady(destFile.absolutePath, localUri, isBack)
         } catch (e: Exception) {
-            Log.e("AddMeishiActivity", "Failed to read acquired image", e)
+            Log.e("AddMeishiActivity", "Failed to read acquired image: ${e.javaClass.simpleName}")
             Toast.makeText(this, getString(R.string.toast_image_read_failed), Toast.LENGTH_LONG).show()
         }
     }
@@ -675,9 +674,75 @@ class AddMeishiActivity : AppCompatActivity() {
         targetView.visibility = View.VISIBLE
     }
 
+    private fun decodeUprightBitmap(uri: Uri): Bitmap? {
+        val orientation = contentResolver.openInputStream(uri)?.use { input ->
+            ExifInterface(input).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+
+        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, boundsOptions)
+        }
+        val origW = boundsOptions.outWidth
+        val origH = boundsOptions.outHeight
+        if (origW <= 0 || origH <= 0) return null
+
+        val maxDimension = 2000
+        var sampleSize = 1
+        var w = origW
+        var h = origH
+        while (maxOf(w, h) / 2 >= maxDimension) {
+            sampleSize *= 2
+            w /= 2
+            h /= 2
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, decodeOptions)
+        } ?: return null
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+        }
+        val currentMax = maxOf(decoded.width, decoded.height)
+        if (currentMax > maxDimension) {
+            val scale = maxDimension.toFloat() / currentMax.toFloat()
+            matrix.postScale(scale, scale)
+        }
+
+        if (matrix.isIdentity) return decoded
+        val transformed = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (transformed != decoded) {
+            decoded.recycle()
+        }
+        return transformed
+    }
+
     private fun runOcrRecognition(uri: Uri, isBackSide: Boolean) {
         try {
-            val image = InputImage.fromFilePath(this, uri)
+            PpocrEngine.init(applicationContext)
+            val bitmap = decodeUprightBitmap(uri)
+                ?: throw java.io.IOException("Failed to decode image")
 
             recognitionProgressDialog?.dismiss()
             recognitionProgressDialog = RecognitionProgressDialog(this).apply {
@@ -706,39 +771,27 @@ class AddMeishiActivity : AppCompatActivity() {
                         android.graphics.BitmapFactory.decodeStream(contentResolver.openInputStream(uri))
                     } catch (_: Exception) { null }
 
-                    if (OcrVoteConfig.ENABLED && cardBitmap != null && !OcrRecognizerManager.isChinesePreferred(targetLang)) {
-                        OcrRecognizerManager.recognizeVariants(cardBitmap) { v ->
-                            runCoordinatedRecognition(
-                                cardBitmap = cardBitmap,
-                                rawText = rawText,
-                                effectiveOcrLines = effectiveOcrLines,
-                                targetLang = targetLang,
-                                baseFormBeforeScan = baseFormBeforeScan,
-                                isBackSide = isBackSide,
-                                variantOcrLines = v
-                            )
-                        }
-                    } else {
-                        runCoordinatedRecognition(
-                            cardBitmap = cardBitmap,
-                            rawText = rawText,
-                            effectiveOcrLines = effectiveOcrLines,
-                            targetLang = targetLang,
-                            baseFormBeforeScan = baseFormBeforeScan,
-                            isBackSide = isBackSide
-                        )
-                    }
+                    runCoordinatedRecognition(
+                        cardBitmap = cardBitmap,
+                        rawText = rawText,
+                        effectiveOcrLines = effectiveOcrLines,
+                        targetLang = targetLang,
+                        baseFormBeforeScan = baseFormBeforeScan,
+                        isBackSide = isBackSide,
+                        rotationDegrees = batchOutput.rotationDegrees
+                    )
                 }
             }
 
             val handleOcrFailure: (Exception) -> Unit = { e ->
+                recognitionProgressDialog?.dismiss()
                 Toast.makeText(this, getString(R.string.toast_ocr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
             }
 
             if (existingCardLang.isBlank() && CardLanguageHelper.isAuto(this)) {
                 val fallbackLang = CardLanguageHelper.getPreferredLanguage(this)
                 OcrRecognizerManager.recognizeForScanAuto(
-                    image = image,
+                    bitmap = bitmap,
                     fallbackLang = fallbackLang,
                     onSuccess = { batchOutput, detectedLang ->
                         if (batchOutput.rawText.isBlank() && batchOutput.lines.isEmpty()) {
@@ -761,7 +814,7 @@ class AddMeishiActivity : AppCompatActivity() {
             } else {
                 val targetLang = getEffectivePreferredLang()
                 OcrRecognizerManager.recognizeForScan(
-                    image = image,
+                    bitmap = bitmap,
                     preferredLang = targetLang,
                     onSuccess = { batchOutput ->
                         handleOcrSuccess(batchOutput, targetLang)
@@ -770,7 +823,7 @@ class AddMeishiActivity : AppCompatActivity() {
                 )
             }
         } catch (e: Exception) {
-            Log.e("AddMeishiActivity", "Failed to read image for OCR", e)
+            Log.e("AddMeishiActivity", "Failed to read image for OCR: ${e.javaClass.simpleName}")
             Toast.makeText(this, getString(R.string.toast_image_read_failed), Toast.LENGTH_LONG).show()
         }
     }
@@ -1172,7 +1225,7 @@ class AddMeishiActivity : AppCompatActivity() {
         targetLang: String,
         baseFormBeforeScan: OcrResult,
         isBackSide: Boolean,
-        variantOcrLines: List<List<OcrLine>> = emptyList()
+        rotationDegrees: Float = 0f
     ) {
         val recognizers = mapOf(
             RecognitionPlanner.Method.EXTERNAL to ExternalGeminiRecognizer(this),
@@ -1181,12 +1234,21 @@ class AddMeishiActivity : AppCompatActivity() {
         )
         val coordinator = RecognitionCoordinator(recognizers) { MeishiDatabaseHelper(this).getAllMeishi() }
 
+        var rotatedCardBitmap: Bitmap? = null
+        val inputBitmap = if (cardBitmap != null && rotationDegrees != 0f) {
+            Bitmap.createBitmap(
+                cardBitmap, 0, 0, cardBitmap.width, cardBitmap.height,
+                Matrix().apply { postRotate(rotationDegrees) }, true
+            ).also { if (it !== cardBitmap) rotatedCardBitmap = it }
+        } else {
+            cardBitmap
+        }
+
         val input = RecognitionInput(
-            bitmap = cardBitmap,
+            bitmap = inputBitmap,
             ocrLines = effectiveOcrLines,
             rawText = rawText,
-            preferredLang = targetLang,
-            variantOcrLines = variantOcrLines
+            preferredLang = targetLang
         )
 
         firstOutcomeEntry = null
@@ -1293,6 +1355,7 @@ class AddMeishiActivity : AppCompatActivity() {
                     }
                 }
             } finally {
+                rotatedCardBitmap?.recycle()
                 recognitionProgressDialog?.dismiss()
             }
         }

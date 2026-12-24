@@ -4,16 +4,19 @@
         <activity
             android:name="com.tzangzen.meishiire.debug.DebugBatchOcrActivity"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             android:label="Batch OCR Collector"
             android:theme="@style/Theme.Meishiire" />
         <activity
             android:name="com.tzangzen.meishiire.debug.DebugLocalAiBatchActivity"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             android:label="Local AI Bench"
             android:theme="@style/Theme.Meishiire" />
         <activity
             android:name="com.tzangzen.meishiire.debug.DebugOcrCompareActivity"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             android:theme="@style/Theme.Meishiire" />
     </application>
 </manifest>

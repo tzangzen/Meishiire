@@ -1,0 +1,197 @@
+diff --git a/ocr/build.gradle.kts b/ocr/build.gradle.kts
+index b9f822f..6316b39 100644
+--- a/ocr/build.gradle.kts
++++ b/ocr/build.gradle.kts
+@@ -51,7 +51,6 @@ dependencies {
+ }
+ 
+ kotlin {
+-    jvmToolchain(17)
+ }
+ 
+ publishing {
+diff --git a/ocr/src/main/kotlin/com/ppocr/mnn/PaddleOcrRecognizer.kt b/ocr/src/main/kotlin/com/ppocr/mnn/PaddleOcrRecognizer.kt
+index 5ee5d03..0e537a3 100644
+--- a/ocr/src/main/kotlin/com/ppocr/mnn/PaddleOcrRecognizer.kt
++++ b/ocr/src/main/kotlin/com/ppocr/mnn/PaddleOcrRecognizer.kt
+@@ -7,9 +7,11 @@ import org.opencv.core.CvType
+ import org.opencv.core.Mat
+ import org.opencv.imgproc.Imgproc
+ import kotlin.math.abs
++import kotlin.math.cos
+ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
++import kotlin.math.sin
+ 
+ data class OcrOutput(
+     val lines: List<OcrLine>,
+@@ -230,9 +232,13 @@ class PaddleOcrRecognizer(
+             val side = min(rot.size.width, rot.size.height)
+             if (side < minSize) continue
+ 
+-            // Score: mean probability inside the bounding box of the contour.
++            // Score: mean probability inside the rotated min-area rect.
+             val br = Imgproc.boundingRect(contour)
+-            val score = boxScore(out, outW, outH, br)
++            val score = boxScore(
++                out, outW, outH,
++                br.x, br.y, br.width, br.height,
++                rot.center.x, rot.center.y, rot.size.width, rot.size.height, rot.angle,
++            )
+             if (score < boxThresh) continue
+ 
+             // Unclip: expand the box by unclipRatio via area/perimeter offset.
+@@ -269,24 +275,6 @@ class PaddleOcrRecognizer(
+         return boxes
+     }
+ 
+-    /** Mean probability inside [br] of the DB output map, PP-OCR "box_score_fast". */
+-    private fun boxScore(out: FloatArray, w: Int, h: Int, br: org.opencv.core.Rect): Float {
+-        val x0 = br.x.coerceIn(0, w - 1)
+-        val y0 = br.y.coerceIn(0, h - 1)
+-        val x1 = (br.x + br.width).coerceIn(1, w)
+-        val y1 = (br.y + br.height).coerceIn(1, h)
+-        var sum = 0f
+-        var cnt = 0
+-        for (y in y0 until y1) {
+-            val row = y * w
+-            for (x in x0 until x1) {
+-                sum += out[row + x]
+-                cnt++
+-            }
+-        }
+-        return if (cnt > 0) sum / cnt else 0f
+-    }
+-
+     // -----------------------------------------------------------------------
+     // Recognition
+     // -----------------------------------------------------------------------
+@@ -435,3 +423,52 @@ internal fun sortReadingOrder(lines: MutableList<OcrLine>, imgHeight: Int) {
+         orderInLine++
+     }
+ }
++
++// Pure-Kotlin box score extracted as internal function for testability and to
++// avoid OpenCV native symbols (fillConvexPoly / Core.mean) omitted from trimmed builds.
++internal fun boxScore(
++    out: FloatArray,
++    w: Int,
++    h: Int,
++    roiLeft: Int,
++    roiTop: Int,
++    roiWidth: Int,
++    roiHeight: Int,
++    cx: Double,
++    cy: Double,
++    rw: Double,
++    rh: Double,
++    angleDeg: Double,
++): Float {
++    if (w <= 0 || h <= 0 || roiWidth <= 0 || roiHeight <= 0 || out.size.toLong() < w.toLong() * h.toLong()) {
++        return 0f
++    }
++    val x0 = roiLeft.coerceIn(0, w)
++    val y0 = roiTop.coerceIn(0, h)
++    val x1 = (roiLeft + roiWidth).coerceIn(0, w)
++    val y1 = (roiTop + roiHeight).coerceIn(0, h)
++    if (x1 <= x0 || y1 <= y0) return 0f
++
++    val rad = angleDeg * Math.PI / 180.0
++    val cosA = cos(rad)
++    val sinA = sin(rad)
++    val halfW = rw * 0.5 + 0.5
++    val halfH = rh * 0.5 + 0.5
++
++    var sum = 0.0
++    var count = 0
++    for (y in y0 until y1) {
++        val dy = y - cy
++        val rowOffset = y * w
++        for (x in x0 until x1) {
++            val dx = x - cx
++            val u = dx * cosA + dy * sinA
++            val v = -dx * sinA + dy * cosA
++            if (abs(u) <= halfW && abs(v) <= halfH) {
++                sum += out[rowOffset + x]
++                count++
++            }
++        }
++    }
++    return if (count > 0) (sum / count).toFloat() else 0f
++}
+diff --git a/ocr/src/test/kotlin/com/ppocr/mnn/PaddleOcrRecognizerTest.kt b/ocr/src/test/kotlin/com/ppocr/mnn/PaddleOcrRecognizerTest.kt
+index 8b1397d..e483c45 100644
+--- a/ocr/src/test/kotlin/com/ppocr/mnn/PaddleOcrRecognizerTest.kt
++++ b/ocr/src/test/kotlin/com/ppocr/mnn/PaddleOcrRecognizerTest.kt
+@@ -2,7 +2,13 @@ package com.ppocr.mnn
+ 
+ import android.graphics.Rect
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
+ import org.junit.Test
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.sin
+ 
+ class PaddleOcrRecognizerTest {
+ 
+@@ -86,6 +92,56 @@ class PaddleOcrRecognizerTest {
+         assertEquals(2, lines[2].blockId)
+         assertEquals(0, lines[2].orderInLine)
+     }
++
++    @Test
++    fun `boxScore scores rotated strip near 1 while AABB mean stays below 0_6`() {
++        val w = 160
++        val h = 60
++        val out = FloatArray(w * h)
++        val cx = 80.0
++        val cy = 30.0
++        val rw = 120.0
++        val rh = 14.0
++        val angleDeg = 10.0
++        val rad = angleDeg * Math.PI / 180.0
++        val cosA = cos(rad)
++        val sinA = sin(rad)
++
++        var minX = w
++        var maxX = -1
++        var minY = h
++        var maxY = -1
++        for (y in 0 until h) {
++            val dy = y - cy
++            for (x in 0 until w) {
++                val dx = x - cx
++                val u = dx * cosA + dy * sinA
++                val v = -dx * sinA + dy * cosA
++                if (abs(u) <= rw * 0.5 && abs(v) <= rh * 0.5) {
++                    out[y * w + x] = 1f
++                    minX = min(minX, x)
++                    maxX = max(maxX, x)
++                    minY = min(minY, y)
++                    maxY = max(maxY, y)
++                }
++            }
++        }
++
++        val roiW = maxX - minX + 1
++        val roiH = maxY - minY + 1
++        val rotatedScore = boxScore(out, w, h, minX, minY, roiW, roiH, cx, cy, rw, rh, angleDeg)
++
++        var aabbSum = 0.0
++        for (y in minY..maxY) {
++            for (x in minX..maxX) {
++                aabbSum += out[y * w + x]
++            }
++        }
++        val aabbMean = (aabbSum / (roiW * roiH)).toFloat()
++
++        assertTrue("rotatedScore=$rotatedScore should be close to 1", rotatedScore > 0.9f)
++        assertTrue("aabbMean=$aabbMean should be well below 0.6", aabbMean < 0.5f)
++    }
+ }
+ 
+ /**

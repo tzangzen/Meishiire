@@ -13,10 +13,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
-import com.google.mlkit.vision.common.InputImage
 import com.tzangzen.meishiire.R
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
+import com.tzangzen.meishiire.util.PpocrEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,6 +88,7 @@ class DebugBatchOcrActivity : AppCompatActivity() {
         progressBar.visibility = View.VISIBLE
         progressBar.progress = 0
         tvLog.text = ""
+        PpocrEngine.init(applicationContext)
 
         lifecycleScope.launch(Dispatchers.IO) {
             val inDir = DocumentFile.fromTreeUri(this@DebugBatchOcrActivity, inUri)
@@ -239,9 +240,8 @@ class DebugBatchOcrActivity : AppCompatActivity() {
 
     private suspend fun recognizeLines(bitmap: Bitmap, preferredLang: String): List<com.tzangzen.meishiire.OcrLine> =
         suspendCancellableCoroutine { cont ->
-            val inputImage = InputImage.fromBitmap(bitmap, 0)
             OcrRecognizerManager.recognizeForScan(
-                image = inputImage,
+                bitmap = bitmap,
                 preferredLang = preferredLang,
                 onSuccess = { batchOut -> cont.resume(batchOut.lines) },
                 onFailure = { cont.resume(emptyList()) }

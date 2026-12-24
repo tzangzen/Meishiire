@@ -16,7 +16,10 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.tzangzen.meishiire.util.DocOrientation
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+import com.tzangzen.meishiire.util.OcrRecognizerManager
+import com.tzangzen.meishiire.util.PpocrEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,6 +59,7 @@ class DebugOcrCompareActivity : AppCompatActivity() {
     }
 
     private suspend fun runCompare(textView: TextView) {
+        PpocrEngine.init(applicationContext)
         val inDir = File(filesDir, "ocrcmp")
         val outDir = File(filesDir, "ocrcmp_out").apply { mkdirs() }
         val doneFile = File(outDir, "_DONE.txt")
@@ -92,12 +96,20 @@ class DebugOcrCompareActivity : AppCompatActivity() {
                         put("image_file", file.name)
                         put("width", bitmap.width)
                         put("height", bitmap.height)
+                        val oriStart = System.nanoTime()
+                        val (oriCls, oriProb) = DocOrientation.classify(bitmap)
+                        put("ori", oriCls)
+                        put("ori_p", oriProb.toDouble())
+                        put("ori_ms", (System.nanoTime() - oriStart) / 1_000_000L)
                         val jaStart = System.nanoTime()
                         put("ja", recognizeToJson(jaClient, image))
                         put("ja_ms", (System.nanoTime() - jaStart) / 1_000_000L)
                         val zhStart = System.nanoTime()
                         put("zh", recognizeToJson(zhClient, image))
                         put("zh_ms", (System.nanoTime() - zhStart) / 1_000_000L)
+                        val ppStart = System.nanoTime()
+                        put("pp", recognizePpocrToJson(bitmap))
+                        put("pp_ms", (System.nanoTime() - ppStart) / 1_000_000L)
                     }
                     val outFile = File(outDir, "${file.nameWithoutExtension}.json")
                     outFile.writeText(root.toString(2), Charsets.UTF_8)
@@ -166,6 +178,43 @@ class DebugOcrCompareActivity : AppCompatActivity() {
         return JSONObject()
             .put("text", visionText.text)
             .put("lines", linesArray)
+    }
+
+    private suspend fun recognizePpocrToJson(bitmap: Bitmap): JSONObject =
+        try {
+            ppocrOutputToJson(awaitPpocr(bitmap))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            JSONObject().put("error", e.message ?: e.javaClass.simpleName)
+        }
+
+    private suspend fun awaitPpocr(bitmap: Bitmap): OcrRecognizerManager.OcrBatchOutput =
+        suspendCancellableCoroutine { cont ->
+            PpocrEngine.recognize(
+                bitmap = bitmap,
+                onSuccess = { output ->
+                    if (cont.isActive) cont.resume(output)
+                },
+                onFailure = { e ->
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+            )
+        }
+
+    private fun ppocrOutputToJson(output: OcrRecognizerManager.OcrBatchOutput): JSONObject {
+        val linesArray = JSONArray()
+        for (line in output.lines) {
+            linesArray.put(
+                JSONObject()
+                    .put("text", line.text)
+                    .put("left", line.left)
+                    .put("top", line.top)
+                    .put("right", line.right)
+                    .put("bottom", line.bottom)
+            )
+        }
+        return JSONObject().put("lines", linesArray)
     }
 
     private fun JSONObject.putBox(box: Rect?): JSONObject = apply {

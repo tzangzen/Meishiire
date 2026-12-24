@@ -25,6 +25,7 @@ import com.tzangzen.meishiire.debug.LocalAiFieldCompare.classify
 import com.tzangzen.meishiire.debug.LocalAiFieldCompare.fullNameKind
 import com.tzangzen.meishiire.parser.NameGuard
 import com.tzangzen.meishiire.util.*
+import com.tzangzen.meishiire.util.PpocrEngine
 import kotlinx.coroutines.*
 import java.io.File
 import java.text.SimpleDateFormat
@@ -144,6 +145,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
                 .drop(offset)
                 .let { if (limit > 0) it.take(limit) else it }
         }
+        PpocrEngine.init(applicationContext)
         val model = Generation.getClient()
         val header = (listOf("id", "lang", "status", "elapsedMs") + FIELDS.flatMap { f ->
             if (f == "fullName") listOf("${f}_cat", "${f}_db", "${f}_ai", "fullName_kind") else listOf("${f}_cat", "${f}_db", "${f}_ai")
@@ -207,7 +209,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
             val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(card.imagePath) } ?: return CardRun("DECODE_FAIL", 0L, null, ocrText, null)
             bmp = bitmap
             val ocr = suspendCancellableCoroutine<Result<OcrRecognizerManager.OcrBatchOutput>> { cont ->
-                OcrRecognizerManager.recognizeForReOcr(InputImage.fromBitmap(bitmap, 0), lang,
+                OcrRecognizerManager.recognizeForReOcr(bitmap, lang,
                     onSuccess = { if (cont.isActive) cont.resume(Result.success(it)) },
                     onFailure = { if (cont.isActive) cont.resume(Result.failure(it)) })
             }.getOrElse { return CardRun("OCR_FAIL", 0L, null, ocrText, null) }
@@ -398,7 +400,7 @@ class DebugLocalAiBatchActivity : AppCompatActivity() {
         suspendCancellableCoroutine { cont ->
             client.process(image)
                 .addOnSuccessListener { visionText ->
-                    if (cont.isActive) cont.resume(OcrRecognizerManager.extractOcrLines(visionText))
+                    if (cont.isActive) cont.resume(extractOcrLines(visionText))
                 }
                 .addOnFailureListener { e ->
                     if (cont.isActive) cont.resumeWith(Result.failure(e))

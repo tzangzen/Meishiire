@@ -118,7 +118,17 @@ object DeptTitleExtractor {
     private val EN_TITLE_AND_JOIN_REGEX = Regex("""(?i)\s+(?:&|and)\s+""")
     private val DEPT_LONG_DIGITS_REGEX = Regex("""\d{4,}""")
     private val STRONG_DEPT_TAIL = Regex("(?:本部|部|課|室|事業所|営業所|センター|センタ|支社|支店|製作所|工場|本社|事務所|研究所|局|班|係)$")
+    // 部门为空时，整条职位是「X支店長／X支社長」则部门＝X支店；副・代理・役员头衔粘连的不算
+    private val BRANCH_HEAD_TITLE = Regex("""^([^副役締支兼長代理\s]{2,6}(?:支店|支社))長$""")
+    // 部门为空、且职位里只有一个「…長」时，「X事業部長／X事業本部長／X推進室長／プロジェクト本部本部長」派生部门
+    private val DIVISION_HEAD_TITLE = Regex(
+        """^(?:(?:常務|専務|上席)?(?:執行役員|取締役)[ 　]*)*([^\s副兼締役長代理]{2,12}(?:事業部|事業本部|推進室)|プロジェクト本部)(?:本部)?長$"""
+    )
+    private val HEAD_POST = Regex("[部室課所店]長")
     private val DEPT_KANA_TAIL_REGEX = Regex("^([\\u4e00-\\u9fff]{1,6}(?:本部|部|課|室))([\\u30a1-\\u30f6ー]{3,8})$")
+    // 整行兜底：只认以 ラボ／セールス 结尾的纯部门行；不进关键词表，避免拆开「セールスマネージャー」
+    // ラボ 前缀须 ≥6 字：短的「量子ラボ」多是无后缀公司名
+    private val SUFFIX_ONLY_DEPT_LINE = Regex("""^(?![^\n]*(?:株式会社|有限会社|合同会社))(?:[^\d０-９@:：。、]{2,20}セールス|[^\d０-９@:：。、]{6,20}ラボ)$""")
 
     private fun normalizeSpacedTitleLine(line: String): String {
         val trimmed = line.trim()
@@ -160,6 +170,11 @@ object DeptTitleExtractor {
             }
             if (item.index in splitTitle) continue
             val text = normalizeSpacedTitleLine(item.norm).replace(Regex("グル[ーｰ]?ブ(?!グループ)"), "グループ")
+            // 日文模式下的中文名片：整行简体职位直接作职位
+            if (context.preferredLang == "ja" && isSimplifiedZhTitleLine(text)) {
+                extractedList.add(ExtractedDeptTitleItem(item, "", listOf(text.trim()), false))
+                continue
+            }
             val lead = splitLeadingTitleFromName(text, context.preferredLang)?.let { Triple(it.first, it.second, false) }
                 ?: if (item.height >= maxHeight * 0.7) (splitTitleAndNameWithPos(text, context.preferredLang) ?: splitGluedTitleNameNameSized(text, context.preferredLang)) else null
             if (lead != null) {
@@ -258,6 +273,8 @@ object DeptTitleExtractor {
         }
 
         if (context.preferredLang == "ja") {
+            // 「技術士（…部門）」是资格，不是部门
+            finalItems = finalItems.map { if (it.deptPart.startsWith("技術士")) it.copy(deptPart = "") else it }
             finalItems = keepLargestDeptCluster(finalItems)
         }
 
@@ -302,6 +319,13 @@ object DeptTitleExtractor {
                 context.recordSource("department", adjacentDept.index)
                 context.markConsumed(adjacentDept.index)
             }
+        }
+
+        if (context.preferredLang == "ja" && department.isEmpty()) {
+            department = titles.firstNotNullOfOrNull { BRANCH_HEAD_TITLE.find(it.trim())?.groupValues?.get(1) }
+                ?: titles.filter { HEAD_POST.containsMatchIn(it) }.singleOrNull()
+                    ?.let { DIVISION_HEAD_TITLE.find(it.trim())?.groupValues?.get(1) }
+                ?: ""
         }
 
         return DeptTitleParseResult(DepartmentGuard.cleanTail(department), titles)
@@ -561,6 +585,7 @@ object DeptTitleExtractor {
         }
 
         return parseSegmentWithoutPipeSlash(line, preferredLang)
+            ?: if (preferredLang == "ja" && SUFFIX_ONLY_DEPT_LINE.matches(line)) Pair(line, emptyList()) else null
     }
 
     private fun parseSegmentWithoutPipeSlash(
@@ -1023,6 +1048,16 @@ object DeptTitleExtractor {
         ) return false
         val words = clean.split(Regex("""\s+""")).filter { it.isNotEmpty() }
         return words.size in 1..5
+    }
+
+    // 日文里不用的字形，用来确认这一行是简体中文
+    private const val SIMPLIFIED_ONLY = "经总监师务长营业级团发户询销"
+
+    private fun isSimplifiedZhTitleLine(text: String): Boolean {
+        val clean = text.trim()
+        if (clean.none { it in SIMPLIFIED_ONLY }) return false
+        val head = clean.substringBefore('/').trim()
+        return head == "次长" || isChineseTitleWord(head)
     }
 
     private fun isChineseTitleWord(text: String): Boolean {

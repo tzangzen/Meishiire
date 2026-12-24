@@ -7,8 +7,8 @@ import android.content.Context
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import java.io.File
-import java.io.PrintWriter
-import java.io.StringWriter
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.system.exitProcess
 
 object CrashCatcher {
@@ -19,13 +19,30 @@ object CrashCatcher {
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
-                val sw = StringWriter()
-                throwable.printStackTrace(PrintWriter(sw))
-                File(appContext.filesDir, CRASH_FILE_NAME).writeText(sw.toString())
+                File(appContext.filesDir, CRASH_FILE_NAME).writeText(formatCrash(throwable))
             } catch (_: Exception) {
             }
             defaultHandler?.uncaughtException(thread, throwable) ?: exitProcess(1)
         }
+    }
+
+    internal fun formatCrash(t: Throwable): String {
+        val sb = StringBuilder()
+        val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        var current: Throwable? = t
+        var isCause = false
+        while (current != null && seen.add(current)) {
+            if (isCause) {
+                sb.append("Caused by: ")
+            }
+            sb.appendLine(current.javaClass.name)
+            for (frame in current.stackTrace) {
+                sb.append("\tat ").appendLine(frame)
+            }
+            current = current.cause
+            isCause = true
+        }
+        return sb.toString()
     }
 
     fun checkAndShowCrashDialog(activity: Activity) {
@@ -36,14 +53,14 @@ object CrashCatcher {
         if (log.isBlank()) return
 
         AlertDialog.Builder(activity)
-            .setTitle("检测到上次闪退日志")
+            .setTitle(R.string.crash_dialog_title)
             .setMessage(log)
-            .setPositiveButton("复制日志") { _, _ ->
+            .setPositiveButton(R.string.prompt_eval_btn_copy_log) { _, _ ->
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("crash_log", log))
-                Toast.makeText(activity, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, R.string.prompt_eval_toast_log_copied, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("关闭", null)
+            .setNegativeButton(R.string.btn_close, null)
             .show()
     }
 }

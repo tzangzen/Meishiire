@@ -13,7 +13,7 @@ object AddressExtractor {
     )
     private val PREF_DEPT_ONLY_REGEX = Regex("""\S{2,6}(?:支社|支店|営業所|事業所|支局|事務所|本部|本社)""")
 
-    private val ADDRESS_PREFIX_REGEX = Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?\s*""", RegexOption.IGNORE_CASE)
+    private val ADDRESS_PREFIX_REGEX = Regex("""^(?:(?:住所|所在地|Address|地址)\s*[:：]?|Add\s*(?:[:：]|\.\s*[:：]?))\s*""", RegexOption.IGNORE_CASE)
     private val BASE_LABEL_ADDRESS_START_REGEX = Regex(
         """^(?:【[^】]{1,12}】|\S{0,10}(?:本社|本店|支社|支店|営業所|事務所|工場|センター)\s*[:：]?)\s*(?:〒\S*\s*)?(?:""" +
             PREFECTURES.joinToString("|") +
@@ -357,7 +357,7 @@ object AddressExtractor {
         if (isPlainLatin(line) && (EN_UNIT_START_REGEX.containsMatchIn(line) ||
                 line.isNotEmpty() && line[0].isDigit() && EN_DIGIT_START_POSTAL_REGEX.containsMatchIn(line))) return true
         if (line.startsWith("〒") || JP_POSTAL_REGEX.containsMatchIn(line)) return true
-        if (Regex("""^(?:住所|所在地|Address|地址)\s*[:：]?""", RegexOption.IGNORE_CASE).containsMatchIn(line)) return true
+        if (Regex("""^(?:(?:住所|所在地|Address|地址)\s*[:：]?|Add\s*(?:[:：]|\.\s*[:：]?))""", RegexOption.IGNORE_CASE).containsMatchIn(line)) return true
         if (PREFECTURES.any { line.startsWith(it) } && !PREF_DEPT_ONLY_REGEX.matches(line.trim())) return true
         if (Regex("""(?:中国|北京市|上海市|天津市|重庆市|[^\s]{2,4}省|[^\s]{2,4}[市縣县]).*(?:[区區县縣路街段号號樓楼])""").containsMatchIn(line)) return true
         if (Regex("""^(?:台北市|新北市|桃園市|台中市|台南市|高雄市|基隆市|新竹市|嘉義市|臺北市|臺中市|臺南市|[^\s]{2,3}[縣市].*[區区鎮镇鄉乡路街段巷弄號号樓楼町村丁\d])""").containsMatchIn(line)) return true

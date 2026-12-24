@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
+import com.tzangzen.meishiire.recognition.JpZipDict
 
 class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
 
@@ -14,6 +15,7 @@ class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
     override fun onCreate() {
         super.onCreate()
         AppCompatDelegate.setDefaultNightMode(AppPreferences.getThemeMode(this))
+        JpZipDict.opener = { name -> try { assets.open(name) } catch (e: Exception) { null } }
         registerActivityLifecycleCallbacks(this)
     }
 

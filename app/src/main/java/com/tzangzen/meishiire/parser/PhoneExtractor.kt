@@ -9,17 +9,24 @@ data class PhoneParseResult(
 
 object PhoneExtractor {
 
+    private const val PHONE_SHAPE = """(?:\+\d{1,3}(?:[()\-. ]?\d){8,13}|\(?0\d{1,4}[()\-. ]+\d{1,4}[()\-. ]+\d{3,4}|0\d{9,10}|1[3-9]\d[- .]?\d{4}[- .]?\d{4})(?!\d)"""
     private val ZH = "[传傳侍使博停傅][真員頁页](?=\\s*[:：]?\\s*[(+\\d])"
-    private val FAX_RE = Regex("""(?i)${WB}(?:F ?A ?X(?=${WB}|\d)|(?:(?<!\d\s)|(?=\s*[:：.]?\s*[(+]?\d))F${WB})|ファックス|ファクス|传真|傳真|""" + ZH)
+    private val FAX_RE = Regex("""(?i)${WB}(?:F ?A ?X(?=${WB}|\d)|(?:(?<!\d\s)|(?=\s*[:：.]?\s*[(+]?\d))F${WB})|ファックス|ファクス|传真|傳真|""" + ZH + """|(?<![A-Za-z0-9])F(?=""" + PHONE_SHAPE + """)""")
     // 「TEL & FAX: n」「TEL/FAX n」「電話・FAX n」: single number serves as both main and fax
     private val TEL_FAX_COMBINED_RE = Regex("""(?i)(?:TEL|電話|电话|Phone)\s*[&＆/／・]\s*(?:FAX|ファックス|ファクス|传真|傳真)""")
     private val DASHY = Regex("""\(?0(?:[\s\-().]{0,4}\d){9,10}(?![\s\-]?\d)""")
     private val DASHY_OK = Regex("""\(?0\d{1,4}[-)]{1,2}\(?\d{1,4}[-)]\d{3,4}""")
 
     private val NUM_AHEAD = """\s*(?=[(+]?\d)"""
+    private val CANON_SPACE_LABELS = listOf(
+        Regex("""(?i)(?<![A-Za-z0-9])T(?:\s+E\s+L|\s+EL|E\s+L)(?=\s*(?:[:：.]|[(+]?\d|$))""") to "TEL",
+        Regex("""(?i)(?<![A-Za-z0-9])F(?:\s+A\s+X|\s+AX|A\s+X)(?=\s*(?:[:：.]|[(+]?\d|$))""") to "FAX",
+        Regex("""電 +話""") to "電話",
+        Regex("""(?<![A-Za-z0-9])[Tt][Ee][1I]\.(?=\s*(?:[(+]?\d|$))""") to "TEL."
+    )
     private val LABEL_SYNONYMS = listOf(
         Regex("""(?i)(?<![A-Za-z0-9])(?:(?:O|P|Ph)\s*[:：.]|(?:Office\s+)?Phone\s*[:：.]?)$NUM_AHEAD""") to "TEL: ",
-        Regex("""(?i)(?<![A-Za-z0-9])(?:(?:C|HP|H/P)\s*[:：.]|(?:(?:Hand|Cell)\s?|Mobile\s)phone\s*[:：.]?)$NUM_AHEAD""") to "Mobile: ",
+        Regex("""(?i)(?<![A-Za-z0-9])(?:(?:C|HP|H/P|Mb)\s*[:：.]|(?:(?:Hand|Cell)\s?|Mobile\s)phone\s*[:：.]?)$NUM_AHEAD""") to "Mobile: ",
         Regex("""(?i)(?<![A-Za-z0-9])(?:DDI|Direct\s+Line)\s*[:：.]?$NUM_AHEAD""") to "Direct: ",
         Regex("""(?i)(?<![A-Za-z0-9])Facsimile\s*[:：.]?$NUM_AHEAD""") to "FAX: ",
         Regex("""(?:手提|流動電話|流动电话|移动电话|移動電話|行動電話)\s*[:：.,]?$NUM_AHEAD""") to "手機: ",
@@ -27,8 +34,10 @@ object PhoneExtractor {
     )
     // Zero after phone label misread as O (FO552-11-1304); require full 3-group number to avoid touching postal codes where 〒 reads as T
     private val LABEL_O_AS_ZERO_REGEX = Regex("""(?i)(?<![A-Za-z0-9])(TEL|FAX|T|F)\s*[:：.]?\s*O(?=\d{1,3}[-)(]\s?\d{1,4}[-)]\s?\d{3,4}(?!\d))""")
-    private fun canonLabels(x: String): String =
-        LABEL_SYNONYMS.fold(x.replace(OCR_PLUS_REGEX, "+").replace(LABEL_O_AS_ZERO_REGEX, "$1 0")) { s, (re, to) -> re.replace(s, to) }
+    private fun canonLabels(x: String): String {
+        val spaced = CANON_SPACE_LABELS.fold(x) { s, (re, to) -> re.replace(s, to) }
+        return LABEL_SYNONYMS.fold(spaced.replace(OCR_PLUS_REGEX, "+").replace(LABEL_O_AS_ZERO_REGEX, "$1 0")) { s, (re, to) -> re.replace(s, to) }
+    }
 
     private fun fixSep(x: String): String {
         var s = x
@@ -89,6 +98,7 @@ object PhoneExtractor {
 
     fun extract(context: ParsingContext): PhoneParseResult {
         var phoneMain = ""
+        var phoneMainIsRep = false
         var phoneDirect = ""
         var phoneMobile = ""
         var fax = ""
@@ -137,14 +147,17 @@ object PhoneExtractor {
                     for (rawNum in numbers) {
                         val normNum = normalizePhoneNumber(rawNum)
                         val morphKind = classifyPhoneByMorphology(normNum, context.preferredLang)
+                        val rawDigitsPos = workingSeg.lastIndexOf(rawNum)
+                        val after = if (rawDigitsPos >= 0) workingSeg.substring(rawDigitsPos + rawNum.length) else ""
+                        val isRep = segLabel != LabelCategory.FAX &&
+                            morphKind == LabelCategory.MAIN &&
+                            Regex("""^\s*[(（](?:代表|代)[)）]""").containsMatchIn(after)
 
                         var isParallelInSeg = false
                         if (morphKind == LabelCategory.MAIN && segLabel != LabelCategory.FAX && segLabel != LabelCategory.MOBILE && segLabel != LabelCategory.TOLL_FREE && !normNum.startsWith("050-")) {
                             fixedInSeg++
                             if (fixedInSeg >= 2) {
-                                val rawDigitsPos = workingSeg.lastIndexOf(rawNum)
                                 val tail = if (rawDigitsPos >= 0) workingSeg.substring(0, rawDigitsPos).takeLastWhile { !it.isDigit() } else ""
-                                val after = if (rawDigitsPos >= 0) workingSeg.substring(rawDigitsPos + rawNum.length) else ""
                                 isParallelInSeg = Regex("""[/／、,，]""").containsMatchIn(tail)
                                 if (fixedInSeg == 2 && !isParallelInSeg && !Regex("(?i)代表|直通|TEL|電話|~|～").containsMatchIn(tail) && !Regex("代表|直通|代\\)").containsMatchIn(after)) {
                                     if (fax.isEmpty()) {
@@ -156,14 +169,9 @@ object PhoneExtractor {
                             }
                         }
 
-                        // Rule C: drop 0120/0800 toll-free numbers; save first non-0120/0800 number dropped only by hotline labels as fallback
+                        // 规则 C：0120/0800 等免费号暂不占固话槽位，记首个非传真免费号作兜底
                         if (segLabel == LabelCategory.TOLL_FREE || morphKind == LabelCategory.TOLL_FREE) {
-                            if (tollFreeFallback == null &&
-                                morphKind != LabelCategory.TOLL_FREE &&
-                                !workingSeg.contains("フリーダイヤル") &&
-                                !workingSeg.contains("Toll Free", ignoreCase = true) &&
-                                isNewTollFreePrefix(workingSeg)
-                            ) {
+                            if (tollFreeFallback == null && segLabel != LabelCategory.FAX && !FAX_RE.containsMatchIn(workingSeg)) {
                                 tollFreeFallback = normNum to item.index
                             }
                             continue
@@ -172,6 +180,7 @@ object PhoneExtractor {
                         // Classification priority
                         val finalKind = when {
                             segLabel == LabelCategory.FAX -> LabelCategory.FAX
+                            isRep -> LabelCategory.MAIN
                             segLabel == LabelCategory.DIRECT -> LabelCategory.DIRECT
                             segLabel == LabelCategory.MOBILE -> LabelCategory.MOBILE
                             phoneMain.isNotEmpty() && phoneDirect.isEmpty() && morphKind == LabelCategory.MAIN && phoneMain != normNum && workingSeg.contains("ダイヤルイン") -> LabelCategory.DIRECT
@@ -191,12 +200,24 @@ object PhoneExtractor {
 
                         when (finalKind) {
                             LabelCategory.MAIN -> {
-                                if (!isParallelInSeg && segLabel == null && morphKind == LabelCategory.MAIN && phoneMain.isNotEmpty() && normNum != phoneMain && normNum != phoneDirect && normNum.filter { it.isDigit() }.length == 10) {
+                                if (!isRep && !isParallelInSeg && segLabel == null && morphKind == LabelCategory.MAIN && phoneMain.isNotEmpty() && normNum != phoneMain && normNum != phoneDirect && normNum.filter { it.isDigit() }.length == 10) {
                                     lone.add(normNum to item.index)
                                 }
                                 if (phoneMain.isEmpty()) {
                                     phoneMain = normNum
+                                    phoneMainIsRep = isRep
                                     context.recordSource("phoneMain", item.index)
+                                } else if (isRep && !phoneMainIsRep && phoneDirect.isEmpty() && phoneMain != normNum) {
+                                    // 已有 (代表)/(代) 非 050 座机时，丢弃暂占总机的无标签/(IP代表) 050 号（r0137/r0153）
+                                    if (!is050Phone(phoneMain) || is050Phone(normNum)) {
+                                        phoneDirect = phoneMain
+                                        context.moveSource("phoneMain", "phoneDirect")
+                                    }
+                                    phoneMain = normNum
+                                    phoneMainIsRep = true
+                                    context.recordSource("phoneMain", item.index)
+                                } else if (isRep && phoneMain == normNum) {
+                                    phoneMainIsRep = true
                                 }
                             }
                             LabelCategory.DIRECT -> {
@@ -237,7 +258,7 @@ object PhoneExtractor {
             fax = lone[0].first
             context.recordSource("fax", lone[0].second)
         }
-        if (phoneMain.isEmpty() && phoneDirect.isEmpty() && phoneMobile.isEmpty() && tollFreeFallback != null) {
+        if (phoneMain.isEmpty() && phoneDirect.isEmpty() && tollFreeFallback != null) {
             phoneMain = tollFreeFallback.first
             context.recordSource("phoneMain", tollFreeFallback.second)
         }
@@ -278,7 +299,7 @@ object PhoneExtractor {
         return if (parts.isNotEmpty()) parts else listOf(line)
     }
 
-    private val SPLIT2 = Regex("""\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)${WB}|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:${WB}|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?(?![)）\s:：.]*$)|[TDMF]\s*[:：.]?\s*[(+]?\d)|(?<=[0-9)）代他/·・])\s*(?=(?:FAX|传真|傳真|ファックス|ファクス|Mobile|携帯))|(?<=[(（](?:携帯|代表|直通|代)[)）])\s*(?=\+?\d)""", RegexOption.IGNORE_CASE)
+    private val SPLIT2 = Regex("""\s+(?=(?:TEL|Tel|tel|FAX|Fax|fax|Mobile|Cell|Direct|DID|D\.L\.|DL)${WB}|(?:フリーダイヤル|代表電話|直通電話|携帯電話|電話|电话|直通|直线|携帯|手机|手機|ファックス|ファクス|传真|傳真)(?:${WB}|[:：.\s(（])|[(（]?(?:代表|直通|携帯|FAX|TEL|Main|Direct|Mobile)[)）]?\s*[:：.]?(?![)）\s:：.]*$)|[TDMF]\s*[:：.]?\s*[(+]?\d)|(?<=[0-9)）代他/·・]|[0-9]\.)\s*(?=(?:FAX|传真|傳真|ファックス|ファクス|Mobile|携帯))|(?<=(?:携帯|代表|直通)[)）]|[(（]代[)）])\s*(?=\+?\d)|(?<=[0-9]{4})(?=[FMP]\s*[:：.]?\s*""" + PHONE_SHAPE + """)""", RegexOption.IGNORE_CASE)
 
     private fun matchStandalonePhoneLabel(line: String): LabelCategory? {
         val clean = line.replace(Regex("""[:：.()\s]+$"""), "").trim()
@@ -291,6 +312,12 @@ object PhoneExtractor {
             clean == "フリーダイヤル" || clean.equals("Toll Free", true) -> LabelCategory.TOLL_FREE
             else -> null
         }
+    }
+
+    private fun is050Phone(normNum: String): Boolean {
+        val d = normNum.filter { it.isDigit() }
+        return (d.startsWith("050") && d.length == 11) ||
+            (normNum.startsWith("+81") && d.startsWith("8150") && d.length == 12)
     }
 
     private fun isExplicitMainRepresentative(text: String): Boolean {
@@ -341,6 +368,14 @@ object PhoneExtractor {
             val digitsOnly = cand.filter { it.isDigit() }
             if (!hasLabel && !cand.startsWith("0") && !cand.startsWith("+") && digitsOnly.length <= 8) {
                 continue
+            }
+            if (!hasLabel) {
+                val isAllowedPure = (digitsOnly.startsWith("0") && digitsOnly.length in 10..11) ||
+                    (digitsOnly.length == 11 && digitsOnly[0] == '1' && digitsOnly[1] in '3'..'9')
+                if (cand.length == digitsOnly.length && !isAllowedPure) continue
+                // 拒收紧接着 -拉丁字母 的认证编号（如 00000-2000-ABC）
+                val next = m.range.last + 1
+                if (next + 1 < cleaned.length && cleaned[next] == '-' && (cleaned[next + 1] in 'A'..'Z' || cleaned[next + 1] in 'a'..'z')) continue
             }
             if (cand.contains('.')) {
                 if (!cand.startsWith("+") && !cand.startsWith("0") && !(hasLabel && digitsOnly.length == 10)) continue

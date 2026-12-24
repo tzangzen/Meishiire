@@ -63,4 +63,6 @@
     <string name="prompt_eval_status_done">评估完成！</string>
     <string name="prompt_eval_entry_title">实验室: Gemini Nano 提示词评估</string>
     <string name="prompt_eval_entry_desc">运行多组测试用例，对比中英文提示词、Few-shot 及上下文范围准确率</string>
+    <string name="crash_dialog_title">检测到上次闪退日志</string>
+    <string name="btn_close">关闭</string>
 </resources>

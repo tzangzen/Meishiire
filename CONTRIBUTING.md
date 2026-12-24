@@ -10,7 +10,7 @@ See "For developers" in the README. The test suite is kept in the maintainer's p
 
 Every debug build is signed with `app/debug.keystore` in the repository (alias `androiddebugkey`, password `android`). Local builds and GitHub Actions builds use the same key, so debug builds from either side can be installed over each other. The signing fingerprint is recorded in `app/debug.keystore.sha256` and checked by `scripts/verify_version.sh`.
 
-This key is public and only for debug builds; never use it for a release. The release key is supplied through the repository's Secrets and is not in the repository.
+This key is public and only for debug builds; never use it for a release. The release key is not in the repository.
 
 ## Version numbers
 

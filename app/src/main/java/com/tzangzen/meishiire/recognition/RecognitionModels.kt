@@ -8,8 +8,7 @@ data class RecognitionInput(
     val bitmap: Bitmap? = null,
     val ocrLines: List<OcrLine> = emptyList(),
     val rawText: String = "",
-    val preferredLang: String = "ja",
-    val variantOcrLines: List<List<OcrLine>> = emptyList()
+    val preferredLang: String = "ja"
 )
 
 enum class RecognitionErrorType {

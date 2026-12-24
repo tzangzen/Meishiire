@@ -34,7 +34,7 @@ object CompanyExtractor {
     private val COMPANY_TAIL_PAREN_REGEX = Regex("""^(.+?)[\s\u3000]*[(（]([^()（）]+)[)）]$""")
     private val COMPANY_TAIL_OFFICE_REGEX = Regex("""^(.+?)[\s\u3000]+([^\s\u3000]+)$""")
     private val COMPANY_TAIL_OFFICE_SUFFIXES = listOf(
-        "本社", "オフィス"
+        "本社", "支社", "支店", "営業所", "オフィス", "工場"
     )
     private val NUMBERED_UNIT_REGEX = Regex("""^第?[0-9０-９一二三四五六七八九十]+(?:グループ|チーム|課|部|班|係)$""")
     private val ASCII_LOGO_PREFIX_REGEX = Regex("^([A-Za-z][A-Za-z0-9]{1,3})\\s*([\\u4e00-\\u9fff].{3,})$")
@@ -96,14 +96,15 @@ object CompanyExtractor {
                 !cand.isLegal &&
                 context.allLines.any { adj ->
                     (adj.index == cand.item.index - 1 || isDirectlyAbove(adj, cand.item)) &&
-                        DeptTitleExtractor.parseDepartmentAndTitlesFromLine(adj.norm, "ja")?.first?.isNotBlank() == true
+                        DeptTitleExtractor.parseDepartmentAndTitlesFromLine(adj.norm, "ja") != null
                 }
             if (!keepForDept) {
                 context.markConsumed(cand.item.index)
             }
         }
 
-        val baseCompany = cleanCompanyText(chosen.item.norm, pref)
+        val (baseCompany, officeTail) = cleanCompanyTextWithOfficeTail(chosen.item.norm, pref)
+        context.companyOfficeTail = officeTail
         if (pref == "ja" && baseCompany.trim() in LEGAL_PREFIX_ONLY_SET) {
             val partner = findLegalPrefixPartner(chosen.item, context.getUnconsumedLines())
             if (partner != null) {
@@ -320,11 +321,16 @@ object CompanyExtractor {
         return res
     }
 
-    internal fun cleanCompanyText(s: String, preferredLang: String = "ja"): String {
+    internal fun cleanCompanyText(s: String, preferredLang: String = "ja"): String =
+        cleanCompanyTextWithOfficeTail(s, preferredLang).first
+
+    private fun cleanCompanyTextWithOfficeTail(s: String, preferredLang: String): Pair<String, String> {
         val cleaned = fixLegalTypos(s)
             .replace("エ工業", "工業")
             .replace(KATAKANA_E_BEFORE_GYO_REGEX, "工")
-        return if (preferredLang == "ja") stripExtraCompanyTail(stripAsciiLogoPrefix(trimJaCompanyTail(cleaned))) else cleaned
+        if (preferredLang != "ja") return cleaned to ""
+        val (trimmed, officeTail) = trimJaCompanyTail(cleaned)
+        return stripExtraCompanyTail(stripAsciiLogoPrefix(trimmed)) to officeTail
     }
 
     private val LICENSE_TAIL_REGEX = Regex("^(\\S*?(?:株式会社|有限会社|合同会社)\\S*?)\\s*(?:\\S{2}[府県都]|北海道)?(?:知事|大臣)免許.*$")
@@ -354,15 +360,15 @@ object CompanyExtractor {
             head !in OrgDictionaries.LEGAL_ENTITY_KEYWORDS &&
             containsLegalEntityKeyword(head)
 
-    private fun trimJaCompanyTail(s: String): String {
+    private fun trimJaCompanyTail(s: String): Pair<String, String> {
         val trimmed = s.trim()
-        if (!containsLegalEntityKeyword(trimmed)) return s
+        if (!containsLegalEntityKeyword(trimmed)) return s to ""
 
         val urlMatch = COMPANY_TAIL_URL_REGEX.find(trimmed)
         if (urlMatch != null) {
             val head = trimmed.substring(0, urlMatch.range.first).trimEnd { it.isWhitespace() || it == '\u3000' }
             if (!head.endsWith('(') && !head.endsWith('（') && isValidTrimmedCompanyHead(head)) {
-                return head
+                return head to ""
             }
         }
 
@@ -371,7 +377,7 @@ object CompanyExtractor {
             val head = parenMatch.groupValues[1].trimEnd { it.isWhitespace() || it == '\u3000' }
             val content = parenMatch.groupValues[2].trim()
             if (content.length >= 6 && isValidTrimmedCompanyHead(head)) {
-                return head
+                return head to ""
             }
         }
 
@@ -384,11 +390,11 @@ object CompanyExtractor {
                 COMPANY_TAIL_OFFICE_SUFFIXES.any { tail.endsWith(it) } &&
                 isValidTrimmedCompanyHead(head)
             ) {
-                return head
+                return head to tail
             }
         }
 
-        return s
+        return s to ""
     }
 
     fun containsLegalEntityKeyword(line: String): Boolean {

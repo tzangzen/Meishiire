@@ -74,6 +74,8 @@ class ParsingContext(
     val nameRemainder = mutableMapOf<Int, String>()
     /** Line indices where name precedes title; nameView shifts right bound left instead of left bound right. */
     val nameRemainderAtStart = mutableSetOf<Int>()
+    /** 公司行尾被截掉的営業点文字（如「中国支店」），供拆分部门时按 PT17T 前逻辑复用。 */
+    var companyOfficeTail: String = ""
 
     /** Line view for name extraction: trims the consumed side proportionally by char count when a remainder exists. */
     fun nameView(l: IndexedLine): IndexedLine {

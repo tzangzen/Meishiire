@@ -607,4 +607,6 @@ Language: %4$s
     <string name="restore_stage_photos_desc">Importing photos from the backup.</string>
     <string name="restore_stage_register_title">Registering cards…</string>
     <string name="restore_stage_register_desc">Writing card data to the database.</string>
+    <string name="crash_dialog_title">Previous crash log detected</string>
+    <string name="btn_close">Close</string>
 </resources>

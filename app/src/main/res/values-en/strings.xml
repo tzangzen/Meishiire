@@ -63,4 +63,6 @@
     <string name="prompt_eval_status_done">Evaluation complete!</string>
     <string name="prompt_eval_entry_title">Lab: Gemini Nano Prompt Evaluation</string>
     <string name="prompt_eval_entry_desc">Run test cases to compare Chinese/English prompts, few-shot, and context scope accuracy</string>
+    <string name="crash_dialog_title">Previous crash log detected</string>
+    <string name="btn_close">Close</string>
 </resources>
