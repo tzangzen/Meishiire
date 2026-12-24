@@ -289,6 +289,7 @@ class AddMeishiActivity : AppCompatActivity() {
                 currentBackImagePath = existing.backImagePath
                 existingCreatedAt = existing.createdAt
             existingCardLang = existing.cardLang.orEmpty()
+                currentTags.addAll(existing.tags)
                 if (currentFrontImagePath.isNotEmpty()) {
                     showSidePreview(ivFrontPreview, currentFrontImagePath)
                 }
