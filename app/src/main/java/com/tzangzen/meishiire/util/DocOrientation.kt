@@ -32,7 +32,7 @@ object DocOrientation {
             if (handle == 0L) Log.w(TAG, "nativeLoad returned 0")
         } catch (t: Throwable) {
             handle = 0L
-            Log.w(TAG, "init failed: ${t.message}")
+            Log.w(TAG, "init failed: ${t.javaClass.simpleName}")
         }
     }
 

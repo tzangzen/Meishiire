@@ -2,17 +2,17 @@
 
 # Meishiire（名刺入れ，名片夹）
 
-一款 Android 名片管理应用。用手机拍下纸质名片，就能读出姓名、公司、电话、邮箱等信息并整理好。识别在手机上完成，在默认设置下名片数据不会离开手机。
+Meishiire 是一款 Android 名片管理应用。用手机拍下纸质名片，它会读出姓名、公司、电话、邮箱等信息并整理好。识别在手机上完成，默认设置下名片数据不会发到外部。
 
 [**在 Google Play 获取**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [官方网站 (meishiire.app)](https://meishiire.app/zh-hans/)
 
 ## 特色
 
-- **在手机上识别**：扫描和文字识别都在手机上完成，不需要注册账号
-- **离线可用**：没有网络也能扫描、识别、搜索和备份
-- **没有广告**：不显示广告，也不包含广告服务
-- **以日本名片为主，也支持中文、英文**：正反面语言不同的双语名片也能处理
-- **数据由你自己掌握**：可导出 ZIP 和 CSV，换手机时从备份恢复
+- 扫描和文字识别在手机上完成，不用注册账号
+- 识别、搜索和备份不需要网络。拍摄界面第一次使用时，可能需要先下载
+- 不显示广告，也没有内置广告服务
+- 以日本名片为主，也支持中文和英文，正反面语言不同的名片也能处理
+- 数据可以导出为 ZIP 和 CSV，换手机时从备份恢复
 
 ## 适合什么人
 
@@ -45,7 +45,7 @@
 - 名片图片可以旋转摆正
 
 **使用与分享**
-- 一键拨号、发邮件、打开地图或主页
+- 点一下就能拨号、发邮件、打开地图或主页
 - 存入手机通讯录；用 vCard 或二维码分享
 - ZIP 备份与恢复、导出 CSV（Excel 可打开），两者都可以加密码
 
@@ -57,9 +57,9 @@
 
 什么都不用设置，就能只在手机里完成识别。需要的话可以再加上 AI。
 
-1. **基本识别**（始终开启）：手机内的文字识别加规则，不联网发送任何内容
-2. **本地 AI**（可选；仅支持的机型，在设置中开启）：手机内置的 AI（Gemini Nano）直接读名片图片，不向外发送
-3. **外接 AI**（可选，默认关闭）：用你自己的 API 密钥，使用 Gemini、Anthropic（Claude）或兼容 OpenAI 的服务中的一个。名片图片和文字会发送给该服务，费用按对方规定
+1. 基本识别（始终开启）：手机内的文字识别加规则，不联网发送任何内容
+2. 本地 AI（可选；仅支持的机型，在设置中开启）：手机内置的 AI（Gemini Nano）直接读名片图片，名片内容不向外发送
+3. 外接 AI（可选，默认关闭）：用你自己的 API 密钥，使用 Gemini、Anthropic（Claude）或兼容 OpenAI 的服务中的一个。名片图片和文字会发送给该服务，费用按对方规定
 
 开启 AI 后，会和基本识别的结果结合（两者都开启时以外接 AI 优先）。即使使用外接 AI，电话、传真和地址仍采用基本识别的结果。AI 失败时会自动换用其他方式并提示你。
 
@@ -81,7 +81,7 @@
 
 ## 面向开发者
 
-**技术栈**：Kotlin 2.0.21、XML 布局（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字识别、Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 兼容 API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
+**技术栈**：Kotlin 2.0.21、XML 布局（Material Components）、SQLite（SQLiteOpenHelper）、PP-OCRv6（文字识别，用 MNN 在手机上运行）、OpenCV、ML Kit（Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 兼容 API（REST）、ZXing、AndroidX Biometric。minSdk 26，compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI 使用 GitHub Actions。
 
 **构建**：需要 JDK 21 和 Android SDK（`platforms;android-36`、`build-tools;36.0.0`）。设置好 `JAVA_HOME` 和 `ANDROID_HOME`（或 `local.properties` 里的 `sdk.dir`），在项目根目录执行：
 
@@ -99,7 +99,7 @@ app/src/main/java/com/tzangzen/meishiire/   主要代码（数据库、各页面
   recognition/                              识别方式调度（外接 AI、本地AI、规则解析）
 app/src/main/res/                           布局与资源（日、英、繁、简四套文字）
 scripts/、.githooks/                        辅助脚本与推送前钩子
-.github/workflows/                          自动构建与发布
+.github/workflows/                          自动构建
 ```
 
 调试签名、版本号和发布流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。

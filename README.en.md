@@ -2,17 +2,17 @@
 
 # Meishiire (名刺入れ)
 
-An Android app for managing business cards. Photograph a paper card with your phone and the name, company, phone number, email and more are read and organized for you. Recognition runs on the device, and by default your card data does not leave it.
+Meishiire is an Android app for managing business cards. Photograph a paper card and it reads the name, company, phone number, email and more, and files them for you. Recognition runs on the phone, and by default your card data is not sent anywhere.
 
 [**Get it on Google Play**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [Official Website (meishiire.app)](https://meishiire.app/en/)
 
 ## Highlights
 
-- **Recognition on the device**: scanning and text recognition run entirely on your phone. No account is needed
-- **Works offline**: scan, recognize, search and back up without a network connection
-- **No ads**: the app shows no ads and contains no advertising services
-- **Built around Japanese business cards, with Chinese and English too**: bilingual cards with different languages on the front and back are supported
-- **Your data stays yours**: export to ZIP and CSV, and restore from a backup when you change phones
+- Scanning and text recognition run on your phone. No account is needed
+- Recognition, search and backup work without a network connection. The scan screen may need a download the first time you use it
+- No ads, and no advertising services are built in
+- Made mainly for Japanese business cards, with Chinese and English too, including cards that use a different language on each side
+- Export your data as ZIP or CSV, and restore from a backup when you change phones
 
 ## Who it is for
 
@@ -57,9 +57,9 @@ There is no iPhone or web version, and no team sharing, so it is not suited to s
 
 With no setup at all, cards are read entirely on your phone. You can add AI if you like.
 
-1. **Basic reading** (always on): on-device text recognition plus rules. Nothing is sent anywhere
-2. **On-device AI** (optional; supported devices only, turn it on in Settings): the AI built into the phone (Gemini Nano) reads the card image directly. Nothing is sent anywhere
-3. **External AI** (optional, off by default): uses Gemini, Anthropic (Claude) or an OpenAI-compatible service with your own API key. The card image and text are sent to that service, which may charge you
+1. Basic reading (always on): on-device text recognition plus rules. Nothing is sent anywhere
+2. On-device AI (optional; supported devices only, turn it on in Settings): the AI built into the phone (Gemini Nano) reads the card image directly. Card content is not sent anywhere
+3. External AI (optional, off by default): uses Gemini, Anthropic (Claude) or an OpenAI-compatible service with your own API key. The card image and text are sent to that service, which may charge you
 
 When AI is on, its result is combined with the basic reading (external AI takes precedence if both are on). Even with external AI, phone, fax and address come from the basic reading. If the AI fails, the app switches to another method and tells you.
 
@@ -81,7 +81,7 @@ When AI is on, its result is combined with the basic reading (external AI takes 
 
 ## For developers
 
-**Tech stack**: Kotlin 2.0.21, XML layouts (Material Components), SQLite (SQLiteOpenHelper), ML Kit (text recognition, Document Scanner, GenAI Prompt API), Gemini, Anthropic and OpenAI-compatible APIs (REST), ZXing, AndroidX Biometric. minSdk 26, compile/target 36. Gradle 8.12, Android Gradle Plugin 8.9.1, JDK 21. CI runs on GitHub Actions.
+**Tech stack**: Kotlin 2.0.21, XML layouts (Material Components), SQLite (SQLiteOpenHelper), PP-OCRv6 (text recognition, run on the phone with MNN), OpenCV, ML Kit (Document Scanner, GenAI Prompt API), Gemini, Anthropic and OpenAI-compatible APIs (REST), ZXing, AndroidX Biometric. minSdk 26, compile/target 36. Gradle 8.12, Android Gradle Plugin 8.9.1, JDK 21. CI runs on GitHub Actions.
 
 **Build**: you need JDK 21 and the Android SDK (`platforms;android-36`, `build-tools;36.0.0`). Set `JAVA_HOME` and `ANDROID_HOME` (or `sdk.dir` in `local.properties`), then from the project root:
 
@@ -99,7 +99,7 @@ app/src/main/java/com/tzangzen/meishiire/   main code (database, screens, backup
   recognition/                              recognition dispatch (external AI, on-device AI, rule-based)
 app/src/main/res/                           layouts and resources (Japanese, English, Traditional and Simplified Chinese text)
 scripts/, .githooks/                        helper scripts and the pre-push hook
-.github/workflows/                          automatic builds and releases
+.github/workflows/                          automatic builds
 ```
 
 Debug signing, version numbers and the release process are described in [CONTRIBUTING.md](CONTRIBUTING.md).

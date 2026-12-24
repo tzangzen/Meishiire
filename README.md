@@ -2,17 +2,17 @@
 
 # Meishiire（名刺入れ）
 
-紙の名刺をスマートフォンで撮るだけで、氏名・会社・電話・メールなどを読み取って整理できる、Android 向けの名刺管理アプリです。認識は端末の中で行い、初期設定では名刺のデータは端末の外に出ません。
+紙の名刺をスマートフォンで撮ると、氏名・会社・電話・メールなどを読み取って整理します。Android 向けの名刺管理アプリです。認識は端末の中で行い、初期設定では名刺のデータを外に送りません。
 
 [**Google Play で入手**](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) · [公式サイト (meishiire.app)](https://meishiire.app/)
 
 ## 特長
 
-- **端末内で認識**：スキャンと文字認識は端末上で完結します。アカウント登録は不要です
-- **オフラインで使える**：ネットワークがなくても、スキャン、認識、検索、バックアップができます
-- **広告なし**：広告は表示せず、広告サービスも含みません
-- **日本の名刺を中心に、中国語・英語にも対応**：表と裏で言語が違うバイリンガル名刺も扱えます
-- **自分のデータは自分で管理**：ZIP と CSV で書き出せ、機種変更もバックアップから復元できます
+- スキャンと文字認識は端末の中で行います。アカウント登録はいりません
+- 認識、検索、バックアップはネットワークがなくても使えます。撮影画面は、初めて使うときにダウンロードが必要になる場合があります
+- 広告は表示せず、広告サービスも組み込んでいません
+- 日本の名刺を中心に、中国語と英語にも対応します。表と裏で言語が違う名刺も扱えます
+- データは ZIP と CSV で書き出せます。機種変更のときはバックアップから復元します
 
 ## こんな方に
 
@@ -57,9 +57,9 @@ iPhone 版と Web 版はありません。社内で名刺を共有する機能�
 
 特別な設定をしなくても、スマートフォンの中だけで読み取れます。希望する方は AI を追加できます。
 
-1. **基本の読み取り**（常にオン）：端末内の文字認識とルールで読み取ります。通信しません
-2. **端末内 AI**（任意。対応機種のみ、設定でオン）：スマートフォンに内蔵された AI（Gemini Nano）が名刺の画像を直接読みます。通信しません
-3. **外部 AI**（任意。初期設定はオフ）：ご自身の API キーで、Gemini、Anthropic（Claude）、OpenAI 互換サービスのうち 1 つを使います。名刺の画像と文字がそのサービスに送られ、料金は各社の定めによります
+1. 基本の読み取り（常にオン）：端末内の文字認識とルールで読み取ります。通信しません
+2. 端末内 AI（任意。対応機種のみ、設定でオン）：スマートフォンに内蔵された AI（Gemini Nano）が名刺の画像を直接読みます。名刺の内容は送りません
+3. 外部 AI（任意。初期設定はオフ）：ご自身の API キーで、Gemini、Anthropic（Claude）、OpenAI 互換サービスのうち 1 つを使います。名刺の画像と文字がそのサービスに送られ、料金は各社の定めによります
 
 AI をオンにすると、基本の読み取りと組み合わせて結果を作ります（両方オンなら外部 AI を優先）。外部 AI を使う場合も、電話番号・FAX・住所は基本の読み取りの結果を使います。AI が失敗したときは、ほかの方式に切り替えてお知らせします。
 
@@ -81,7 +81,7 @@ AI をオンにすると、基本の読み取りと組み合わせて結果を�
 
 ## 開発者向け
 
-**技術スタック**：Kotlin 2.0.21、XML レイアウト（Material Components）、SQLite（SQLiteOpenHelper）、ML Kit（文字認識、Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 互換 API（REST）、ZXing、AndroidX Biometric。minSdk 26、compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI は GitHub Actions。
+**技術スタック**：Kotlin 2.0.21、XML レイアウト（Material Components）、SQLite（SQLiteOpenHelper）、PP-OCRv6（文字認識。MNN で端末上で実行）、OpenCV、ML Kit（Document Scanner、GenAI Prompt API）、Gemini／Anthropic／OpenAI 互換 API（REST）、ZXing、AndroidX Biometric。minSdk 26、compile／target 36。Gradle 8.12、Android Gradle Plugin 8.9.1、JDK 21。CI は GitHub Actions。
 
 **ビルド**：JDK 21 と Android SDK（`platforms;android-36`、`build-tools;36.0.0`）が必要です。`JAVA_HOME` と `ANDROID_HOME`（または `local.properties` の `sdk.dir`）を設定して、ルートで実行します。
 
@@ -99,7 +99,7 @@ app/src/main/java/com/tzangzen/meishiire/   主なコード（データベース
   recognition/                              認識方式の切り替え（外部AI、端末内AI、ルール解析）
 app/src/main/res/                           レイアウトとリソース（日・英・繁・簡の文言）
 scripts/、.githooks/                        補助スクリプトとプッシュ前フック
-.github/workflows/                          自動ビルドとリリース
+.github/workflows/                          自動ビルド
 ```
 
 デバッグ署名、バージョン番号、リリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md) にまとめています。
