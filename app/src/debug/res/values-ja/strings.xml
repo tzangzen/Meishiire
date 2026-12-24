@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_ocr_title">名刺一括 OCR 収集ツール (SAF フォルダー処理)</string>
+    <string name="batch_ocr_desc">長辺 1600px に縮小して内蔵 ML Kit で認識し、絶対座標を含む OcrLine 構造 JSON をエクスポートします。</string>
+    <string name="batch_ocr_btn_select_input">1. 名刺画像フォルダーを選択</string>
+    <string name="batch_ocr_btn_select_output">2. JSON エクスポート先フォルダーを選択</string>
+    <string name="batch_ocr_not_selected">未選択</string>
+    <string name="batch_ocr_btn_start">一括認識とエクスポートを開始</string>
+    <string name="batch_ocr_log_dir_resolve_failed">DocumentFile フォルダーを解析できません</string>
+    <string name="batch_ocr_log_manifest_loaded">manifest.json を読み込みました（マッピング件数: %1$d）</string>
+    <string name="batch_ocr_log_manifest_parse_failed">manifest.json の解析に失敗しました: %1$s</string>
+    <string name="batch_ocr_log_images_found">見つかった画像数: %1$d</string>
+    <string name="batch_ocr_log_decode_failed">[%1$d] デコード失敗: %2$s</string>
+    <string name="batch_ocr_log_item_success">[%1$d/%2$d] 成功: %3$s -> %4$d 行</string>
+    <string name="batch_ocr_log_item_error">[%1$d] 処理エラー: %2$s -> %3$s</string>
+    <string name="batch_ocr_log_done">処理完了！エクスポート成功: %1$d / %2$d</string>
+</resources>

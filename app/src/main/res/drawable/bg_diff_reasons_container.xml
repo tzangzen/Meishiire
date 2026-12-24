@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <solid android:color="@color/md_theme_surfaceVariant" />
+        </shape>
+    </item>
+    <item android:gravity="start" android:width="3.5dp">
+        <shape android:shape="rectangle">
+            <corners
+                android:topLeftRadius="10dp"
+                android:bottomLeftRadius="10dp" />
+            <solid android:color="@color/md_theme_primary" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,103 @@
+#!/bin/sh
+set -e
+
+# publish-guard: secret / personal-info scan (skipped when the tool is not installed)
+guard="$HOME/.claude/skills/publish-guard/scripts/scan.py"
+if [ -f "$guard" ]; then
+    refs=$(cat)
+    printf '%s\n' "$refs" | python3 -I "$guard" pre-push "$@" || exit 1
+    exec <<REFS
+$refs
+REFS
+fi
+
+if [ "${ALLOW_SAME_VERSION:-0}" = "1" ]; then
+    echo "[pre-push] ALLOW_SAME_VERSION=1 detected; skipping version bump check."
+    exit 0
+fi
+
+extract_version_code() {
+    commit="$1"
+    git show "${commit}:version.properties" 2>/dev/null | grep '^VERSION_CODE=' | head -n 1 | cut -d'=' -f2 | tr -d '\r' || true
+}
+
+extract_version_name() {
+    commit="$1"
+    name=$(git show "${commit}:version.properties" 2>/dev/null | grep '^VERSION_NAME=' | head -n 1 | cut -d'=' -f2 | tr -d '\r' || true)
+    if [ -z "$name" ]; then
+        code=$(extract_version_code "$commit")
+        if [ -n "$code" ]; then
+            name="0.$code"
+        fi
+    fi
+    echo "$name"
+}
+
+zero_sha="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$local_sha" = "$zero_sha" ]; then
+        continue
+    fi
+
+    case "$remote_ref" in
+        refs/tags/*)
+            continue
+            ;;
+    esac
+
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        if [ "$remote_sha" = "$zero_sha" ]; then
+            continue
+        fi
+
+        local_code=$(extract_version_code "$local_sha")
+        local_name=$(extract_version_name "$local_sha")
+        if [ -z "$local_code" ]; then
+            echo "==================================================" >&2
+            echo "[ERROR] No valid VERSION_CODE found in commit to push ($local_sha)." >&2
+            echo "==================================================" >&2
+            exit 1
+        fi
+
+        if ! git rev-parse --verify "${remote_sha}^{commit}" >/dev/null 2>&1; then
+            echo "[pre-push] Remote commit object ($remote_sha) missing locally; skipping version comparison."
+            continue
+        fi
+
+        remote_code=$(extract_version_code "$remote_sha")
+        remote_name=$(extract_version_name "$remote_sha")
+
+        if [ -z "$remote_code" ]; then
+            continue
+        fi
+
+        # Allow the same version when only non-APK files changed (downgrades are still rejected). Any other path requires a bump.
+        if [ "$local_code" -eq "$remote_code" ]; then
+            changed=$(git -c core.quotePath=false diff --name-only --no-renames "$remote_sha" "$local_sha")
+            in_apk=$(printf '%s\n' "$changed" | grep -vE '^(docs|tools|graphify-out|\.github|\.githooks)/|^[^/]+\.md$|^LICENSE$|^\.gitignore$|^\.gitattributes$|^$' || true)
+            if [ -z "$in_apk" ]; then
+                echo "[pre-push] Only docs or repo config changed; allowing unchanged version."
+                continue
+            fi
+            echo "[pre-push] The following changes affect the APK and require a version bump:" >&2
+            printf '%s\n' "$in_apk" | head -n 10 >&2
+        fi
+
+        if [ "$local_code" -le "$remote_code" ]; then
+            echo "==================================================" >&2
+            echo "[PUSH REJECTED] Version was not incremented!" >&2
+            echo "  Remote version: ${remote_name:-unknown} (VERSION_CODE=${remote_code})" >&2
+            echo "  Local version:  ${local_name:-unknown} (VERSION_CODE=${local_code})" >&2
+            echo "" >&2
+            echo "VERSION_CODE must be incremented before pushing to main." >&2
+            echo "Changes limited to docs or repo config pass automatically. For other exceptions:" >&2
+            echo "  1) ALLOW_SAME_VERSION=1 git push origin main" >&2
+            echo "  2) git push --no-verify origin main" >&2
+            echo "==================================================" >&2
+            exit 1
+        fi
+    fi
+done
+
+exit 0
