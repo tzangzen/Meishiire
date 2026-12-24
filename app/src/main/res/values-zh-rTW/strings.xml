@@ -57,7 +57,7 @@
     <string name="toast_camera_error">無法啟動相機: %s</string>
     <string name="toast_scanner_fallback">文件掃描器暫不可用，已切換為一般拍照</string>
     <string name="toast_ocr_empty">未辨識到清晰文字，請手動輸入或重新拍攝。</string>
-    <string name="toast_ocr_failed">文字辨識失敗: %s</string>
+    <string name="toast_ocr_failed">未辨識到清晰文字，請手動輸入或重新拍攝。</string>
     <string name="toast_image_read_failed">讀取圖片失敗</string>
     <string name="toast_cannot_open_url">無法打開該網址</string>
     <string name="chooser_send_email">選擇郵件應用程式</string>
@@ -87,7 +87,7 @@
     <string name="csv_toast_name_required">請先將某一欄對應到「姓」或「姓名」再匯入</string>
     <string name="csv_col_preview">資料範例: %1$s</string>
     <string name="btn_start_import">開始匯入</string>
-    <string name="csv_mapping_guide">請確認 CSV 檔案的各欄位應儲存至名片的哪個具體項目</string>
+    <string name="csv_mapping_guide">請選擇 CSV 的每一欄要放到名片的哪個項目</string>
     <string name="csv_col_arrow">存入：</string>
     <string name="dialog_btn_done">完成</string>
     <string name="csv_progress_title">正在匯入 CSV</string>
@@ -111,7 +111,7 @@
     <string name="lang_zh_hans">簡體中文</string>
     <string name="lang_zh_hant">繁體中文</string>
     <string name="pref_btn_create_backup">建立完整備份</string>
-    <string name="pref_create_backup_summary">將名片與相片打包為 ZIP。換手機前請先建立。詳情請參照<annotation link="backup_guide">此處</annotation>。</string>
+    <string name="pref_create_backup_summary">把名片和相片儲存為 ZIP。換手機前請先建立。<annotation link="backup_guide">查看詳情</annotation>。</string>
     <string name="pref_btn_restore_backup">從備份還原</string>
     <string name="pref_restore_backup_summary">從 ZIP 備份包中還原名片記錄與相片</string>
     <string name="backup_share_title">儲存或分享名片備份</string>
@@ -131,9 +131,9 @@
 • 合併更新: %2$d 筆
 • 略過筆數: %3$d 筆
 • 相片還原: %4$d 張</string>
-    <string name="restore_failed_rollback">還原過程發生異常，已安全復原交易並維持原狀。您的現有資料未受影響。
-錯誤詳細資訊: %1$s</string>
-    <string name="restore_failed_rollback_failed">還原失敗，且自動回滾也未成功。部分名片可能已遺失。請勿清除應用程式資料或解除安裝應用程式。您先前資料的安全副本已保留於：%1$s。請還原您最新的備份，或聯絡開發者。\n詳細資訊：%2$s</string>
+    <string name="restore_failed_rollback">還原時發生錯誤，已取消變更，回到還原前的狀態。原有資料沒有受影響。</string>
+    <string name="restore_failed_rollback_failed">還原失敗，取消變更也沒有成功。部分名片可能已遺失。請勿清除應用程式資料或解除安裝應用程式。原有資料的副本儲存在：%1$s。請從最新的備份還原，或聯絡開發者。</string>
+    <string name="restore_invalid_file">無法讀取這個備份檔案。</string>
     <string name="restore_failed_title">還原失敗</string>
     <string name="label_tags">標籤</string>
     <string name="filter_all">全部</string>
@@ -188,6 +188,8 @@
 
     
     <string name="batch_selected_count">已選取 %1$d 項</string>
+    <string name="item_selected">已選取</string>
+    <string name="item_not_selected">未選取</string>
     <string name="batch_select_all">全選</string>
     <string name="batch_deselect_all">取消全選</string>
     <string name="batch_export_csv">匯出為 CSV</string>
@@ -327,7 +329,7 @@
 
     
     <string name="pref_ai_direct_image_title">本機AI直接讀取圖像</string>
-    <string name="pref_ai_direct_image_summary">本機AI直接看圖辨識（僅部分機型）。詳情請參照<annotation link="on_device">此處</annotation>。</string>
+    <string name="pref_ai_direct_image_summary">本機AI直接讀取名片圖片（僅部分機型）。<annotation link="on_device">查看詳情</annotation>。</string>
     <string name="pref_ai_direct_image_unavailable_summary">此裝置不支援，詳情請見<annotation link="on_device">此處</annotation>。</string>
     <string name="btn_cancel">取消</string>
     
@@ -383,7 +385,7 @@
     <string name="gemini_err_parse">伺服器回應無法解析。</string>
     <string name="gemini_err_unknown">發生未知的網路錯誤。</string>
     <string name="pref_recognition_methods_title">辨識方式</string>
-    <string name="recognition_methods_info">辨識方式：已開啟外接 AI 時，用外接 AI 與規則對比；否則用本機AI（如已開啟）與規則對比。</string>
+    <string name="recognition_methods_info">辨識方式：開啟外接 AI 時，把它的結果和規則解析結合；未開啟外接 AI、開啟了本機AI時，把本機AI的結果和規則解析結合。</string>
     <string name="pref_rule_parser_title">規則解析</string>
     <string name="pref_rule_parser_summary">離線規則與詞典拆分</string>
     <string name="pref_rule_parser_always_on">始終開啟</string>
@@ -480,13 +482,13 @@
     <string name="recognition_method_local_ai">本機AI直接讀取</string>
     <string name="recognition_method_rules">離線規則解析</string>
     <string name="recognition_stage_ocr_title">正在擷取文字…</string>
-    <string name="recognition_stage_ocr_desc">正在從名片影像中偵測文字資訊。</string>
+    <string name="recognition_stage_ocr_desc">正在讀取名片上的文字。</string>
     <string name="recognition_stage_local_ai_title">正在透過本機AI分析…</string>
-    <string name="recognition_stage_local_ai_desc">本機AI正在對照影像與文字並整理各項內容。</string>
+    <string name="recognition_stage_local_ai_desc">本機AI正在對照圖片和文字，分到各個項目。</string>
     <string name="recognition_stage_gemini_title">正在透過雲端 AI 分析…</string>
-    <string name="recognition_stage_gemini_desc">正在將名片資料傳送至 %1$s API 進行高精度解析。</string>
+    <string name="recognition_stage_gemini_desc">正在把名片圖片和文字傳送到 %1$s API 進行辨識。</string>
     <string name="recognition_stage_rules_title">正在整理文字分類…</string>
-    <string name="recognition_stage_rules_desc">正在依據規則對文字排版進行欄位比對與歸類。</string>
+    <string name="recognition_stage_rules_desc">正在依文字排列區分姓名、公司等項目。</string>
     <string name="recognition_stage_cancelling">正在取消…</string>
     
     <plurals name="toast_dev_mode_countdown">

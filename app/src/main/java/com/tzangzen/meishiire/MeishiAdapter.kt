@@ -77,11 +77,13 @@ class MeishiAdapter(
             holder.ivCheck?.visibility = View.VISIBLE
             if (isSelected) {
                 holder.ivCheck?.setImageResource(R.drawable.ic_check_circle_filled)
+                holder.ivCheck?.contentDescription = context.getString(R.string.item_selected)
                 val typedValue = TypedValue()
                 context.theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceVariant, typedValue, true)
                 holder.itemView.setBackgroundColor(typedValue.data)
             } else {
                 holder.ivCheck?.setImageResource(R.drawable.ic_check_circle_outline)
+                holder.ivCheck?.contentDescription = context.getString(R.string.item_not_selected)
                 holder.itemView.setBackgroundColor(ContextCompat.getColor(context, R.color.card_bg))
             }
         } else {

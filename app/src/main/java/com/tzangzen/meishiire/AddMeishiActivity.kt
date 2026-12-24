@@ -785,7 +785,8 @@ class AddMeishiActivity : AppCompatActivity() {
 
             val handleOcrFailure: (Exception) -> Unit = { e ->
                 recognitionProgressDialog?.dismiss()
-                Toast.makeText(this, getString(R.string.toast_ocr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                android.util.Log.w("AddMeishiActivity", "ocr failed: " + e.javaClass.simpleName)
+                Toast.makeText(this, getString(R.string.toast_ocr_failed), Toast.LENGTH_LONG).show()
             }
 
             if (existingCardLang.isBlank() && CardLanguageHelper.isAuto(this)) {

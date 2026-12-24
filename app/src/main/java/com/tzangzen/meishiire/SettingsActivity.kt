@@ -716,14 +716,16 @@ class SettingsActivity : AppCompatActivity() {
                 if (passwordCopy != null) {
                     throw e
                 } else {
-                    Toast.makeText(this@SettingsActivity, e.message ?: "Invalid backup file", Toast.LENGTH_LONG).show()
+                    android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
+                    Toast.makeText(this@SettingsActivity, R.string.restore_invalid_file, Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 clearPendingBackupPassword()
                 if (passwordCopy != null && (e is IOException || e is IllegalArgumentException)) {
                     Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this@SettingsActivity, e.message ?: "Invalid backup file", Toast.LENGTH_LONG).show()
+                    android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
+                    Toast.makeText(this@SettingsActivity, R.string.restore_invalid_file, Toast.LENGTH_LONG).show()
                 }
             } finally {
                 passwordCopy?.let { Arrays.fill(it, '\u0000') }
@@ -854,20 +856,21 @@ class SettingsActivity : AppCompatActivity() {
                 throw e
             } catch (e: RestoreRollbackFailedException) {
                 progressDialog.dismiss()
+                android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
                 AlertDialog.Builder(this@SettingsActivity)
                     .setTitle(getString(R.string.restore_failed_title))
                     .setMessage(
                         getString(
                             R.string.restore_failed_rollback_failed,
-                            e.rescueFile?.absolutePath ?: "",
-                            e.message ?: ""
+                            e.rescueFile?.absolutePath ?: ""
                         )
                     )
                     .setPositiveButton(android.R.string.ok, null)
                     .show()
             } catch (e: Exception) {
                 progressDialog.dismiss()
-                val errNotice = getString(R.string.restore_failed_rollback, e.message ?: "")
+                android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
+                val errNotice = getString(R.string.restore_failed_rollback)
                 AlertDialog.Builder(this@SettingsActivity)
                     .setTitle(getString(R.string.restore_failed_title))
                     .setMessage(errNotice)

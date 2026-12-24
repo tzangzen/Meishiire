@@ -56,8 +56,8 @@
     <string name="toast_card_deleted">Card deleted</string>
     <string name="toast_camera_error">Cannot launch camera: %s</string>
     <string name="toast_scanner_fallback">Document scanner unavailable, falling back to standard camera</string>
-    <string name="toast_ocr_empty">No clear text detected. Please enter manually or retake photo.</string>
-    <string name="toast_ocr_failed">OCR failed: %s</string>
+    <string name="toast_ocr_empty">No text could be read. Retake the photo or type the details yourself.</string>
+    <string name="toast_ocr_failed">No text could be read. Retake the photo or type the details yourself.</string>
     <string name="toast_image_read_failed">Failed to read image</string>
     <string name="toast_cannot_open_url">Cannot open this website URL</string>
     <string name="chooser_send_email">Select Email App</string>
@@ -88,7 +88,7 @@
     <string name="csv_toast_name_required">Map a column to \"Last name\" or \"Full name\" before importing</string>
     <string name="csv_col_preview">Sample: %1$s</string>
     <string name="btn_start_import">Start Import</string>
-    <string name="csv_mapping_guide">Confirm how each CSV column corresponds to your card details</string>
+    <string name="csv_mapping_guide">Choose which card field each CSV column goes into</string>
     <string name="csv_col_arrow">maps to</string>
     <string name="dialog_btn_done">Done</string>
     <string name="csv_progress_title">Importing CSV</string>
@@ -132,9 +132,9 @@ Current app (DB version: %3$d, Backup version: %4$d) cannot restore it. Please u
 • Merged &amp; Updated: %2$d
 • Skipped: %3$d
 • Photos Restored: %4$d</string>
-    <string name="restore_failed_rollback">Restore encountered an error and was safely rolled back. Your existing data remains untouched.
-Details: %1$s</string>
-    <string name="restore_failed_rollback_failed">Restore failed, and the automatic rollback did not succeed either. Some cards may be missing. Do not clear the app data or uninstall the app. A safety copy of your previous data was kept at: %1$s. Restore your latest backup, or contact the developer.\nDetails: %2$s</string>
+    <string name="restore_failed_rollback">The restore failed, so the changes were undone. Your existing data is still there.</string>
+    <string name="restore_failed_rollback_failed">The restore failed, and undoing the changes failed too. Some cards may be missing. Do not clear the app data or uninstall the app. A copy of your previous data is saved at: %1$s. Restore your latest backup, or contact the developer.</string>
+    <string name="restore_invalid_file">This backup file can\'t be read.</string>
     <string name="restore_failed_title">Restore Failed</string>
 <string name="label_tags">Tags</string>
     <string name="filter_all">All</string>
@@ -180,7 +180,7 @@ Details: %1$s</string>
     <string name="toast_vcard_share_error">Failed to generate vCard</string>
     <string name="pref_export_csv_title">Export all business cards to CSV</string>
     <string name="pref_export_csv_summary">Export a standard CSV file</string>
-    <string name="toast_export_csv_success">Successfully exported %1$d business cards</string>
+    <string name="toast_export_csv_success">Exported %1$d business cards</string>
     <string name="toast_export_csv_failed">Failed to export CSV</string>
     <string name="toast_export_csv_empty">No business cards available to export</string>
     <string name="hint_name_split_guess">Name split is a guess, please verify</string>
@@ -189,13 +189,15 @@ Details: %1$s</string>
 
     
     <string name="batch_selected_count">%1$d selected</string>
+    <string name="item_selected">Selected</string>
+    <string name="item_not_selected">Not selected</string>
     <string name="batch_select_all">Select All</string>
     <string name="batch_deselect_all">Deselect</string>
     <string name="batch_export_csv">Export as CSV</string>
     <string name="batch_export_zip">Export as ZIP</string>
     <string name="batch_delete">Delete</string>
     <string name="batch_delete_dialog_title">Delete Selected Cards</string>
-    <string name="batch_delete_dialog_message">Are you sure you want to delete %1$d selected cards? This action cannot be undone. It is recommended to export a backup first.</string>
+    <string name="batch_delete_dialog_message">Delete %1$d selected cards? This cannot be undone. Consider making a backup first.</string>
     <string name="batch_delete_dialog_confirm">Delete</string>
     <string name="batch_delete_success">Deleted %1$d cards</string>
     <string name="batch_delete_failed">Deletion failed: rolled back</string>
@@ -325,7 +327,7 @@ Language: %4$s
 
     
     <string name="pref_ai_direct_image_title">On-device AI Direct Image Reading</string>
-    <string name="pref_ai_direct_image_summary">On-device AI reads the image directly (select devices only). Details: <annotation link="on_device">here</annotation>.</string>
+    <string name="pref_ai_direct_image_summary">On-device AI reads the card image directly (supported devices only). Details: <annotation link="on_device">here</annotation>.</string>
     <string name="pref_ai_direct_image_unavailable_summary">Not supported on this device. Details: <annotation link="on_device">here</annotation>.</string>
     <string name="btn_cancel">Cancel</string>
     
@@ -381,7 +383,7 @@ Language: %4$s
     <string name="gemini_err_parse">Failed to parse server response.</string>
     <string name="gemini_err_unknown">An unexpected error occurred.</string>
     <string name="pref_recognition_methods_title">Recognition Methods</string>
-    <string name="recognition_methods_info">Recognition: with External AI enabled, it is compared with Rule-based. Otherwise On-device AI (if enabled) is compared with Rule-based.</string>
+    <string name="recognition_methods_info">Recognition: if External AI is on, its result is combined with the rules. If it is off and On-device AI is on, that result is combined with the rules.</string>
     <string name="pref_rule_parser_title">Rule-based Parser</string>
     <string name="pref_rule_parser_summary">Offline rules and dictionary splitting</string>
     <string name="pref_rule_parser_always_on">Always on</string>
@@ -423,7 +425,7 @@ Language: %4$s
     <string name="pin_locked_out_countdown">Too many attempts. Try again in %d seconds.</string>
     <string name="pin_forgot_entry">Forgot PIN?</string>
     <string name="pin_forgot_dialog_title">Forgot PIN?</string>
-    <string name="pin_forgot_dialog_desc">PIN cannot be reset or recovered. If forgotten, you must clear all app data to restart (all cards will be deleted and require a ZIP backup to restore).</string>
+    <string name="pin_forgot_dialog_desc">The PIN cannot be reset or recovered. If you forget it, you have to clear the app data. This deletes all cards, and you will need a ZIP backup to get them back.</string>
     <string name="pin_forgot_action_clear">Clear App Data</string>
     <string name="pin_clear_confirm_title">Permanently Clear All Data?</string>
     <string name="pin_clear_confirm_desc">This cannot be undone. All cards and local records will be erased. Type DELETE to confirm:</string>
@@ -480,13 +482,13 @@ Language: %4$s
     <string name="recognition_method_local_ai">On-device AI</string>
     <string name="recognition_method_rules">Local Rule-based</string>
     <string name="recognition_stage_ocr_title">Reading text…</string>
-    <string name="recognition_stage_ocr_desc">Extracting text information from the card image.</string>
+    <string name="recognition_stage_ocr_desc">Reading the text on the card.</string>
     <string name="recognition_stage_local_ai_title">Analyzing with on-device AI…</string>
-    <string name="recognition_stage_local_ai_desc">On-device AI is analyzing the image and text to organize fields.</string>
+    <string name="recognition_stage_local_ai_desc">On-device AI is comparing the image and text and sorting them into fields.</string>
     <string name="recognition_stage_gemini_title">Analyzing with cloud AI…</string>
-    <string name="recognition_stage_gemini_desc">Transmitting card data to the %1$s API for high-accuracy analysis.</string>
+    <string name="recognition_stage_gemini_desc">Sending the card image and text to the %1$s API to read them.</string>
     <string name="recognition_stage_rules_title">Parsing text patterns…</string>
-    <string name="recognition_stage_rules_desc">Classifying fields based on business card layout and pattern rules.</string>
+    <string name="recognition_stage_rules_desc">Sorting the text into name, company and other fields.</string>
     <string name="recognition_stage_cancelling">Cancelling…</string>
     
     <plurals name="toast_dev_mode_countdown">

@@ -56,8 +56,8 @@
     <string name="toast_card_deleted">名刺を削除しました</string>
     <string name="toast_camera_error">カメラを起動できません: %s</string>
     <string name="toast_scanner_fallback">スキャナを起動できないため、通常カメラに切り替えます</string>
-    <string name="toast_ocr_empty">文字が認識されませんでした。手動で入力するか再撮影してください。</string>
-    <string name="toast_ocr_failed">文字認識に失敗しました: %s</string>
+    <string name="toast_ocr_empty">文字を読み取れませんでした。もう一度撮影するか、手で入力してください。</string>
+    <string name="toast_ocr_failed">文字を読み取れませんでした。もう一度撮影するか、手で入力してください。</string>
     <string name="toast_image_read_failed">画像の読み込みに失敗しました</string>
     <string name="toast_cannot_open_url">指定されたウェブサイトを開けません</string>
     <string name="chooser_send_email">メールアプリを選択</string>
@@ -87,7 +87,7 @@
     <string name="csv_toast_name_required">「姓」または「氏名」の列を割り当ててから取り込んでください</string>
     <string name="csv_col_preview">プレビュー: %1$s</string>
     <string name="btn_start_import">取込を開始</string>
-    <string name="csv_mapping_guide">CSVファイルの各列を、名刺のどの登録項目に保存するか確認・設定します</string>
+    <string name="csv_mapping_guide">CSV の各列を、名刺のどの項目に入れるか選んでください</string>
     <string name="csv_col_arrow">保存先：</string>
     <string name="dialog_btn_done">OK</string>
     <string name="csv_progress_title">CSV取込処理中</string>
@@ -111,7 +111,7 @@
     <string name="lang_zh_hans">简体中文</string>
     <string name="lang_zh_hant">繁體中文</string>
     <string name="pref_btn_create_backup">完全バックアップの作成</string>
-    <string name="pref_create_backup_summary">名刺と写真をZIPに保存。機種変更前の作成を推奨。詳細は<annotation link="backup_guide">こちら</annotation>。</string>
+    <string name="pref_create_backup_summary">名刺と写真をZIPに保存します。機種変更の前に作成してください。詳細は<annotation link="backup_guide">こちら</annotation>。</string>
     <string name="pref_btn_restore_backup">バックアップから復元</string>
     <string name="pref_restore_backup_summary">ZIPファイルからの名刺データと写真の復元</string>
     <string name="backup_share_title">名刺入れバックアップの保存・共有</string>
@@ -131,9 +131,9 @@
 ・統合更新: %2$d 件
 ・スキップ: %3$d 件
 ・画像復元: %4$d 件</string>
-    <string name="restore_failed_rollback">復元中にエラーが発生したため、変更を破棄して元の状態に安全にロールバックしました。既存データは保持されています。
-エラー内容: %1$s</string>
-    <string name="restore_failed_rollback_failed">復元に失敗し、自動ロールバックも成功しませんでした。一部の名刺が失われている可能性があります。アプリのデータ消去やアンインストールは行わないでください。以前のデータの安全コピーは次の場所に保存されています: %1$s。最新のバックアップから復元するか、開発者までご連絡ください。\n詳細: %2$s</string>
+    <string name="restore_failed_rollback">復元中にエラーが起きたため、変更を取り消して元に戻しました。今あるデータは残っています。</string>
+    <string name="restore_failed_rollback_failed">復元に失敗し、変更の取り消しもうまくいきませんでした。一部の名刺が失われている可能性があります。アプリのデータ消去やアンインストールはしないでください。以前のデータのコピーは %1$s に保存されています。最新のバックアップから復元するか、開発者にご連絡ください。</string>
+    <string name="restore_invalid_file">このバックアップファイルは読み込めません。</string>
     <string name="restore_failed_title">復元に失敗しました</string>
 <string name="label_tags">タグ</string>
     <string name="filter_all">すべて</string>
@@ -179,7 +179,7 @@
     <string name="toast_vcard_share_error">vCardの生成に失敗しました</string>
     <string name="pref_export_csv_title">すべての名刺をCSVとしてエクスポート</string>
     <string name="pref_export_csv_summary">標準形式のCSVファイルの出力</string>
-    <string name="toast_export_csv_success">名刺を正常にエクスポートしました（計 %1$d 件）</string>
+    <string name="toast_export_csv_success">名刺を %1$d 件エクスポートしました</string>
     <string name="toast_export_csv_failed">CSVのエクスポートに失敗しました</string>
     <string name="toast_export_csv_empty">エクスポート対象の名刺がありません</string>
     <string name="hint_name_split_guess">氏名の分割は推測です。ご確認ください</string>
@@ -188,13 +188,15 @@
 
     
     <string name="batch_selected_count">%1$d 件選択中</string>
+    <string name="item_selected">選択中</string>
+    <string name="item_not_selected">未選択</string>
     <string name="batch_select_all">すべて選択</string>
     <string name="batch_deselect_all">選択解除</string>
     <string name="batch_export_csv">CSVとして書き出し</string>
     <string name="batch_export_zip">ZIPとして書き出し</string>
     <string name="batch_delete">削除</string>
     <string name="batch_delete_dialog_title">選択した名刺を削除</string>
-    <string name="batch_delete_dialog_message">選択した %1$d 件の名刺を削除しますか？この操作は取り消せません。事前にバックアップの書き出しをおすすめします。</string>
+    <string name="batch_delete_dialog_message">選択した %1$d 件の名刺を削除しますか？この操作は取り消せません。先にバックアップを作成することをおすすめします。</string>
     <string name="batch_delete_dialog_confirm">削除する</string>
     <string name="batch_delete_success">%1$d 件の名刺を削除しました</string>
     <string name="batch_delete_failed">削除に失敗しました（変更は元に戻されました）</string>
@@ -327,7 +329,7 @@ Androidバージョン: %2$s
 
     
     <string name="pref_ai_direct_image_title">端末内AI画像直接読み取り</string>
-    <string name="pref_ai_direct_image_summary">端末内AIによる画像の直接読み取り（一部の端末のみ）。詳細は<annotation link="on_device">こちら</annotation>。</string>
+    <string name="pref_ai_direct_image_summary">端末内AIが名刺の画像を直接読みます（対応機種のみ）。詳細は<annotation link="on_device">こちら</annotation>。</string>
     <string name="pref_ai_direct_image_unavailable_summary">この端末では非対応です。詳細は<annotation link="on_device">こちら</annotation>。</string>
     <string name="btn_cancel">キャンセル</string>
     
@@ -383,7 +385,7 @@ Androidバージョン: %2$s
     <string name="gemini_err_parse">サーバー応答の解析に失敗しました。</string>
     <string name="gemini_err_unknown">予期しないエラーが発生しました。</string>
     <string name="pref_recognition_methods_title">認識方式</string>
-    <string name="recognition_methods_info">認識方法：外部AIが有効な場合は外部AIとルールを比較します。それ以外は端末内AI（有効な場合）とルールを比較します。</string>
+    <string name="recognition_methods_info">認識方法：外部AIが有効なら、外部AIの結果をルール解析と組み合わせます。外部AIが無効で端末内AIが有効なら、端末内AIの結果を組み合わせます。</string>
     <string name="pref_rule_parser_title">ルール解析</string>
     <string name="pref_rule_parser_summary">オフラインルールと辞書による分割</string>
     <string name="pref_rule_parser_always_on">常時有効</string>
@@ -412,7 +414,7 @@ Androidバージョン: %2$s
     <string name="pref_app_pin_summary">画面ロックに加えて、4桁のPINを追加</string>
     <string name="pref_app_pin_change">PINの変更</string>
     <string name="pin_dialog_warn_title">セカンドPINの設定</string>
-    <string name="pin_dialog_warn_message">PINを忘れるとリセットも復元もできません。唯一の手段はアプリデータの消去（すべての名刺が失われます）となり、復元にはZIP完全バックアップが必要です。事前にZIP完全バックアップを作成してください。</string>
+    <string name="pin_dialog_warn_message">PINを忘れると、リセットも復元もできません。アプリを使い直すにはアプリデータを消去する必要があり、すべての名刺が失われます。名刺を戻すにはZIP完全バックアップが必要です。先に作成してください。</string>
     <string name="pin_dialog_warn_positive">理解した上で進む</string>
     <string name="pin_auth_title">第二ロックPINを入力</string>
     <string name="pin_auth_subtitle">端末ロック解除済み。アプリの4桁PINを入力してください</string>
@@ -425,7 +427,7 @@ Androidバージョン: %2$s
     <string name="pin_locked_out_countdown">試行回数が上限を超えました。あと %d 秒後に再試行してください。</string>
     <string name="pin_forgot_entry">PINをお忘れですか？</string>
     <string name="pin_forgot_dialog_title">PINをお忘れですか？</string>
-    <string name="pin_forgot_dialog_desc">PINの再設定や照会はできません。忘れた場合はアプリデータを初期化する必要があります（全名刺が消去され、ZIPバックアップからの復元が必要です）。</string>
+    <string name="pin_forgot_dialog_desc">PINの再設定や確認はできません。忘れた場合は、アプリデータを初期化してください。名刺はすべて消えるため、戻すにはZIPバックアップからの復元が必要です。</string>
     <string name="pin_forgot_action_clear">アプリデータを消去</string>
     <string name="pin_clear_confirm_title">すべてのデータを消去しますか？</string>
     <string name="pin_clear_confirm_desc">この操作は元に戻せません。全名刺が完全に消去されます。確認のため「削除」と入力してください：</string>
@@ -480,13 +482,13 @@ Androidバージョン: %2$s
     <string name="recognition_method_local_ai">端末内AI直接読み取り</string>
     <string name="recognition_method_rules">オフライン・ルール解析</string>
     <string name="recognition_stage_ocr_title">文字を読み取り中…</string>
-    <string name="recognition_stage_ocr_desc">名刺画像から文字情報を検出しています。</string>
+    <string name="recognition_stage_ocr_desc">名刺の画像から文字を読み取っています。</string>
     <string name="recognition_stage_local_ai_title">端末内AIによる名刺の解析中…</string>
-    <string name="recognition_stage_local_ai_desc">端末内AIが画像と文字を直接照合し、各項目を整理しています。</string>
+    <string name="recognition_stage_local_ai_desc">端末内AIが画像と文字を見比べて、項目に分けています。</string>
     <string name="recognition_stage_gemini_title">クラウドAIによる高精度解析中…</string>
-    <string name="recognition_stage_gemini_desc">名刺画像と文字データを%1$s APIへ送信し、高精度に解析しています。</string>
+    <string name="recognition_stage_gemini_desc">名刺の画像と文字を %1$s API に送り、読み取っています。</string>
     <string name="recognition_stage_rules_title">文字情報の抽出中…</string>
-    <string name="recognition_stage_rules_desc">名刺の文字パターンを解析し、氏名や会社名を分類しています。</string>
+    <string name="recognition_stage_rules_desc">文字の並びから、氏名や会社名などを振り分けています。</string>
     <string name="recognition_stage_cancelling">キャンセル中…</string>
     
     <plurals name="toast_dev_mode_countdown">
@@ -556,7 +558,7 @@ Androidバージョン: %2$s
     <string name="title_external_ai">外部AI連携</string>
     <string name="external_ai_summary_none">外部AIは無効</string>
     <string name="provider_openai_compat">OpenAI 互換</string>
-    <string name="external_ai_info">外部AIは同時に1社のみ有効。</string>
+    <string name="external_ai_info">外部AIは、一度に1社だけ有効にできます。</string>
     <string name="external_ai_compat_body">OpenAI互換（chat/completions）かつ画像入力対応のサービスは「その他」から利用可。</string>
     <string name="external_ai_compat_note">%1$s：%2$s</string>
     <string name="external_ai_summary_fmt">%1$s · %2$s</string>
@@ -586,7 +588,7 @@ Androidバージョン: %2$s
     <string name="ext_base_url_error">「https://」で始まる有効なURLを入力してください</string>
     <string name="ext_toast_complete_settings">先にBase URLとモデル名を入力してください</string>
     <string name="ext_dialog_openai_msg">有効にすると、名刺の画像と認識したテキストがOpenAIのサーバーに送信され、認識に使われます。\n\nOpenAIが現在公表している規約では、APIで送信したデータは既定ではモデルの学習に使われません。不正利用の監視のため、ログが一定期間（最長30日程度）保存される場合があります。最新の規約をご確認ください。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、慎重にご利用ください。\n\nOpenAIの利用規約とサービス提供地域の制限をお守りください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
-    <string name="ext_dialog_other_msg">有効にすると、名刺の画像と認識したテキストが、あなたが入力したサーバー（Base URL）に送信されます。\n\nこのサーバーがデータをどのように保存・利用するか、アプリでは確認できません。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、信頼できるサービスのみをご利用ください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
+    <string name="ext_dialog_other_msg">有効にすると、名刺の画像と認識したテキストが、ご自身で入力したサーバー（Base URL）に送信されます。\n\nこのサーバーがデータをどのように保存・利用するか、アプリでは確認できません。名刺には他人の氏名・電話番号・メールアドレスなどの個人情報が含まれるため、信頼できるサービスのみをご利用ください。\n\nこの機能を無効にすると、アプリは外部へ何も送信しません。</string>
     <string name="backup_progress_title_backup">バックアップを作成中</string>
     <string name="backup_progress_title_batch">名刺をZIPに書き出し中</string>
     <string name="backup_progress_title_restore">バックアップから復元中</string>
