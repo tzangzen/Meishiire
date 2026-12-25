@@ -23,7 +23,7 @@
 iPhone 版と Web 版はありません。社内で名刺を共有する機能もないため、チームで使う用途には向きません。
 
 <p align="center">
-<img src="docs/screenshots/01-list-dark.png" width="190" alt="名刺一覧（ダーク）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名刺詳細"> <img src="docs/screenshots/03-settings.png" width="190" alt="設定"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名刺一覧（ライト）">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="名刺一覧（ダーク）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名刺詳細"> <img src="docs/screenshots/03-new-card.png" width="190" alt="新規登録"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名刺一覧（ライト）">
 </p>
 
 <p align="center"><sub>画面は日本語表示です。名刺はすべて合成データです。</sub></p>

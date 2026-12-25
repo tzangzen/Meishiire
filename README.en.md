@@ -23,7 +23,7 @@ Meishiire is an Android app for managing business cards. Photograph a paper card
 There is no iPhone or web version, and no team sharing, so it is not suited to shared company use.
 
 <p align="center">
-<img src="docs/screenshots/01-list-dark.png" width="190" alt="Card list (dark)"> <img src="docs/screenshots/02-detail.png" width="190" alt="Card detail"> <img src="docs/screenshots/03-settings.png" width="190" alt="Settings"> <img src="docs/screenshots/04-list-light.png" width="190" alt="Card list (light)">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="Card list (dark)"> <img src="docs/screenshots/02-detail.png" width="190" alt="Card detail"> <img src="docs/screenshots/03-new-card.png" width="190" alt="New card"> <img src="docs/screenshots/04-list-light.png" width="190" alt="Card list (light)">
 </p>
 
 <p align="center"><sub>Screenshots show the Japanese UI. All cards are synthetic sample data.</sub></p>

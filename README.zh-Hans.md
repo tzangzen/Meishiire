@@ -23,7 +23,7 @@ Meishiire 是一款 Android 名片管理应用。用手机拍下纸质名片，�
 没有 iPhone 版和网页版，也没有团队共享功能，不适合公司多人共用。
 
 <p align="center">
-<img src="docs/screenshots/01-list-dark.png" width="190" alt="名片列表（深色）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名片详情"> <img src="docs/screenshots/03-settings.png" width="190" alt="设置"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名片列表（浅色）">
+<img src="docs/screenshots/01-list-dark.png" width="190" alt="名片列表（深色）"> <img src="docs/screenshots/02-detail.png" width="190" alt="名片详情"> <img src="docs/screenshots/03-new-card.png" width="190" alt="新建名片"> <img src="docs/screenshots/04-list-light.png" width="190" alt="名片列表（浅色）">
 </p>
 
 <p align="center"><sub>画面为日语界面。名片均为合成的示例数据。</sub></p>
