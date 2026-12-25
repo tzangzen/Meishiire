@@ -114,10 +114,6 @@ GPL-3.0 第 7 条に基づく追加許諾として、本プログラムを Googl
 
 「Meishiire」「名刺入れ」という名称とアプリのアイコンは GPL-3.0 の対象外です。本プロジェクトをもとに改変版を公開する場合は、別の名称とアイコンを使ってください。
 
-## 開発を支援する
-
-無料・広告なしで公開しています。開発を応援していただける場合は、[GitHub Sponsors](https://github.com/sponsors/tzangzen) からご支援いただけます。ご支援は任意で、機能や利用条件は変わりません。
-
 ## ステータス
 
 個人で開発しているプロジェクトです。[Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) で公開中で、機能と画面は今後も変わります。

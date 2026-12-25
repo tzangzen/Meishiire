@@ -114,10 +114,6 @@ As an additional permission under section 7 of GPL-3.0, you may link this progra
 
 The name "Meishiire" / "名刺入れ" and the app icon are not licensed under GPL-3.0. If you publish a modified version based on this project, please use a different name and icon.
 
-## Support development
-
-The app is free and ad-free. If you would like to support its development, you can do so through [GitHub Sponsors](https://github.com/sponsors/tzangzen). It is entirely optional and changes nothing about features or terms.
-
 ## Status
 
 This is a personal project. It is available on [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire), and features and screens are still changing.

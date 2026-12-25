@@ -114,10 +114,6 @@ scripts/、.githooks/                        辅助脚本与推送前钩子
 
 “Meishiire”“名刺入れ”这一名称和应用图标不随 GPL-3.0 授权；基于本项目发布修改版时，请使用不同的名称和图标。
 
-## 支持开发
-
-应用免费、无广告。如果想支持开发，可以通过 [GitHub Sponsors](https://github.com/sponsors/tzangzen) 赞助。完全自愿，不影响任何功能和使用条件。
-
 ## 状态说明
 
 这是个人开发的项目，已在 [Google Play](https://play.google.com/store/apps/details?id=com.tzangzen.meishiire) 上架，功能和界面仍在变动。
