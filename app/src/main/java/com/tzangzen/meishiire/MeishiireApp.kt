@@ -30,11 +30,15 @@ class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
         if (++activityReferences == 1 && !isActivityChangingConfigurations) {
             if (activity !is BiometricAuthActivity && activity !is SplashActivity && BiometricLockManager.shouldAuthenticate(this)) {
                 BiometricLockManager.isSessionUnlocked = false
-                val intent = Intent(activity, BiometricAuthActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                activity.startActivity(intent)
+                launchBiometricAuth(activity)
             }
         }
+    }
+
+    private fun launchBiometricAuth(activity: Activity) {
+        val intent = Intent(activity, BiometricAuthActivity::class.java)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        activity.startActivity(intent)
     }
 
     override fun onActivityStopped(activity: Activity) {
@@ -48,12 +52,22 @@ class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
         if (activity is ExternalAiListActivity ||
             activity is GeminiApiSettingsActivity ||
             activity is ProviderSettingsActivity ||
-            activity is OssLicensesActivity
+            activity is OssLicensesActivity ||
+            activity is SettingsChoiceActivity
         ) {
             settingsSubPages.add(activity)
         }
     }
-    override fun onActivityResumed(activity: Activity) {}
+    override fun onActivityResumed(activity: Activity) {
+        if (activity !is BiometricAuthActivity &&
+            activity !is SplashActivity &&
+            activity !is PinAuthActivity &&
+            BiometricLockManager.isBiometricLockEnabled(activity) &&
+            !BiometricLockManager.isSessionUnlocked
+        ) {
+            launchBiometricAuth(activity)
+        }
+    }
     override fun onActivityPaused(activity: Activity) {}
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
     override fun onActivityDestroyed(activity: Activity) {

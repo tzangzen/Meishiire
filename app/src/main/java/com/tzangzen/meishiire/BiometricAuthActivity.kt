@@ -35,8 +35,6 @@ class BiometricAuthActivity : AppCompatActivity() {
             finish()
             return
         }
-
-        promptBiometric()
     }
 
     private fun promptBiometric() {
@@ -68,9 +66,11 @@ class BiometricAuthActivity : AppCompatActivity() {
                     errorCode == BiometricPrompt.ERROR_CANCELED
                 ) {
                     moveTaskToBack(true)
+                    finish()
                 } else {
                     Toast.makeText(this@BiometricAuthActivity, errString, Toast.LENGTH_SHORT).show()
                     moveTaskToBack(true)
+                    finish()
                 }
             }
 
@@ -93,7 +93,9 @@ class BiometricAuthActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!BiometricLockManager.isSessionUnlocked && !BiometricLockManager.isAuthenticating) {
+        if (BiometricLockManager.isSessionUnlocked) {
+            finish()
+        } else if (!BiometricLockManager.isAuthenticating) {
             promptBiometric()
         }
     }

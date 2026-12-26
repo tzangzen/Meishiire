@@ -50,6 +50,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.tzangzen.meishiire.util.CardLanguageHelper
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.window.embedding.ActivityEmbeddingController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -168,6 +169,15 @@ class SettingsActivity : AppCompatActivity() {
         pendingCsvPassword = null
         pendingCsvEncrypt = false
         pendingCsvEntryName = null
+    }
+
+    private val settingsChoiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data.takeIf { result.resultCode == RESULT_OK } ?: return@registerForActivityResult
+        val key = data.getStringExtra(SettingsChoiceActivity.EXTRA_KEY) ?: return@registerForActivityResult
+        val index = data.getIntExtra(SettingsChoiceActivity.EXTRA_SELECTED_INDEX, -1)
+        if (index >= 0) applyChoiceSelection(key, index)
     }
 
     private val exportEncryptedCsvLauncher = registerForActivityResult(
@@ -511,19 +521,24 @@ class SettingsActivity : AppCompatActivity() {
                     // Disabling app lock
                     val pinManager = AppPinManager.getInstance(this)
                     if (pinManager.isPinEnabled()) {
-                        androidx.appcompat.app.AlertDialog.Builder(this)
-                            .setTitle(R.string.pin_disable_cascade_title)
-                            .setMessage(R.string.pin_disable_cascade_message)
-                            .setNegativeButton(android.R.string.cancel) { _, _ ->
+                        lifecycleScope.launch {
+                            val host = acquireOrReuseHost(null) ?: run {
                                 switchBiometric.isChecked = true
+                                return@launch
                             }
-                            .setPositiveButton(android.R.string.ok) { _, _ ->
-                                BiometricLockManager.setBiometricLockEnabled(this, false)
-                                updateBiometricTimeoutVisibility(false)
-                                pinManager.onBiometricLockDisabled()
-                                updatePinRowsVisibility()
+                            showHostedAlert(host) {
+                                setTitle(R.string.pin_disable_cascade_title)
+                                setMessage(R.string.pin_disable_cascade_message)
+                                setNegativeButton(android.R.string.cancel) { _, _ -> switchBiometric.isChecked = true }
+                                setOnCancelListener { switchBiometric.isChecked = true }
+                                setPositiveButton(android.R.string.ok) { _, _ ->
+                                    BiometricLockManager.setBiometricLockEnabled(this@SettingsActivity, false)
+                                    updateBiometricTimeoutVisibility(false)
+                                    pinManager.onBiometricLockDisabled()
+                                    updatePinRowsVisibility()
+                                }
                             }
-                            .show()
+                        }
                     } else {
                         BiometricLockManager.setBiometricLockEnabled(this, false)
                         updateBiometricTimeoutVisibility(false)
@@ -541,17 +556,20 @@ class SettingsActivity : AppCompatActivity() {
             if (!BiometricLockManager.isBiometricLockEnabled(this)) return@setOnClickListener
             val pinManager = AppPinManager.getInstance(this)
             if (!pinManager.isPinEnabled()) {
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(R.string.pin_dialog_warn_title)
-                    .setMessage(R.string.pin_dialog_warn_message)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.pin_dialog_warn_positive) { _, _ ->
-                        val intent = Intent(this, PinAuthActivity::class.java).apply {
-                            putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_SETUP)
+                lifecycleScope.launch {
+                    val host = acquireOrReuseHost(null) ?: return@launch
+                    showHostedAlert(host) {
+                        setTitle(R.string.pin_dialog_warn_title)
+                        setMessage(R.string.pin_dialog_warn_message)
+                        setNegativeButton(android.R.string.cancel, null)
+                        setPositiveButton(R.string.pin_dialog_warn_positive) { _, _ ->
+                            val intent = Intent(this@SettingsActivity, PinAuthActivity::class.java).apply {
+                                putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_SETUP)
+                            }
+                            startActivityForResult(intent, 3001)
                         }
-                        startActivityForResult(intent, 3001)
                     }
-                    .show()
+                }
             } else {
                 val intent = Intent(this, PinAuthActivity::class.java).apply {
                     putExtra(PinAuthActivity.EXTRA_MODE, PinAuthActivity.MODE_VERIFY_OLD)
@@ -1122,6 +1140,60 @@ class SettingsActivity : AppCompatActivity() {
         tvCurrentLanguageSummary.text = summary
     }
 
+    private fun showSingleChoice(
+        key: String, titleRes: Int, options: Array<String>, selectedIndex: Int,
+        cancelRes: Int = android.R.string.cancel, useMaterialDialog: Boolean = false
+    ) {
+        if (ActivityEmbeddingController.getInstance(this).isActivityEmbedded(this)) {
+            settingsChoiceLauncher.launch(Intent(this, SettingsChoiceActivity::class.java)
+                .putExtra(SettingsChoiceActivity.EXTRA_KEY, key)
+                .putExtra(SettingsChoiceActivity.EXTRA_TITLE_RES, titleRes)
+                .putExtra(SettingsChoiceActivity.EXTRA_OPTIONS, options)
+                .putExtra(SettingsChoiceActivity.EXTRA_SELECTED_INDEX, selectedIndex))
+            return
+        }
+        val builder = if (useMaterialDialog) com.google.android.material.dialog.MaterialAlertDialogBuilder(this) else AlertDialog.Builder(this)
+        builder.setTitle(titleRes)
+            .setSingleChoiceItems(options, selectedIndex) { dialog, which -> applyChoiceSelection(key, which); dialog.dismiss() }
+            .setNegativeButton(cancelRes, null)
+            .show()
+    }
+
+    private fun applyChoiceSelection(key: String, index: Int) {
+        when (key) {
+            CHOICE_THEME -> {
+                AppPreferences.setThemeMode(this, when (index) {
+                    1 -> AppPreferences.THEME_LIGHT
+                    2 -> AppPreferences.THEME_DARK
+                    else -> AppPreferences.THEME_SYSTEM
+                })
+                updateThemeSummary()
+            }
+            CHOICE_LANGUAGE -> {
+                AppPreferences.setLanguageTag(this, when (index) {
+                    1 -> AppPreferences.LANG_EN
+                    2 -> AppPreferences.LANG_JA
+                    3 -> AppPreferences.LANG_ZH_HANS
+                    4 -> AppPreferences.LANG_ZH_HANT
+                    else -> AppPreferences.LANG_SYSTEM
+                })
+                updateLanguageSummary()
+            }
+            CHOICE_CARD_LANGUAGE -> {
+                CardLanguageHelper.CHOICES.getOrNull(index)?.let {
+                    CardLanguageHelper.setPreferredLanguage(this, it)
+                    updateCardLanguageSummary()
+                }
+            }
+            CHOICE_BIOMETRIC_TIMEOUT -> {
+                BiometricLockManager.TIMEOUT_OPTIONS.getOrNull(index)?.let {
+                    BiometricLockManager.setBiometricTimeoutSeconds(this, it)
+                    findViewById<TextView?>(R.id.tvBiometricTimeoutValue)?.text = BiometricLockManager.getTimeoutLabel(this, it)
+                }
+            }
+        }
+    }
+
     private fun showThemeDialog() {
         val options = arrayOf(
             getString(R.string.theme_mode_system),
@@ -1133,21 +1205,7 @@ class SettingsActivity : AppCompatActivity() {
             AppPreferences.THEME_DARK -> 2
             else -> 0
         }
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.pref_theme_title))
-            .setSingleChoiceItems(options, current) { dialog, which ->
-                val chosenMode = when (which) {
-                    1 -> AppPreferences.THEME_LIGHT
-                    2 -> AppPreferences.THEME_DARK
-                    else -> AppPreferences.THEME_SYSTEM
-                }
-                AppPreferences.setThemeMode(this, chosenMode)
-                updateThemeSummary()
-                dialog.dismiss()
-            }
-            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
-            .show()
+        showSingleChoice(CHOICE_THEME, R.string.pref_theme_title, options, current, R.string.dialog_btn_cancel)
     }
 
     private fun updateCardLanguageSummary() {
@@ -1160,17 +1218,7 @@ class SettingsActivity : AppCompatActivity() {
         val labels = langs.map { CardLanguageHelper.getLanguageLabel(this, it) }.toTypedArray()
         val currentCode = CardLanguageHelper.getStoredChoice(this)
         val selectedIdx = langs.indexOf(currentCode).let { if (it >= 0) it else 0 }
-
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.pref_card_language_title)
-            .setSingleChoiceItems(labels, selectedIdx) { dialog, which ->
-                val chosen = langs[which]
-                CardLanguageHelper.setPreferredLanguage(this, chosen)
-                updateCardLanguageSummary()
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        showSingleChoice(CHOICE_CARD_LANGUAGE, R.string.pref_card_language_title, labels, selectedIdx, useMaterialDialog = true)
     }
 
     private fun showLanguageDialog() {
@@ -1188,23 +1236,7 @@ class SettingsActivity : AppCompatActivity() {
             AppPreferences.LANG_ZH_HANT -> 4
             else -> 0
         }
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.pref_display_language_title))
-            .setSingleChoiceItems(options, current) { dialog, which ->
-                val chosenTag = when (which) {
-                    1 -> AppPreferences.LANG_EN
-                    2 -> AppPreferences.LANG_JA
-                    3 -> AppPreferences.LANG_ZH_HANS
-                    4 -> AppPreferences.LANG_ZH_HANT
-                    else -> AppPreferences.LANG_SYSTEM
-                }
-                AppPreferences.setLanguageTag(this, chosenTag)
-                updateLanguageSummary()
-                dialog.dismiss()
-            }
-            .setNegativeButton(getString(R.string.dialog_btn_cancel), null)
-            .show()
+        showSingleChoice(CHOICE_LANGUAGE, R.string.pref_display_language_title, options, current, R.string.dialog_btn_cancel)
     }
 
 
@@ -1257,7 +1289,6 @@ class SettingsActivity : AppCompatActivity() {
         updateBiometricTimeoutVisibility(isEnabled)
 
         val rowTimeout = findViewById<android.view.View?>(R.id.rowBiometricTimeout)
-        val tvValue = findViewById<android.widget.TextView?>(R.id.tvBiometricTimeoutValue)
 
         rowTimeout?.setOnClickListener {
             if (!BiometricLockManager.isBiometricLockEnabled(this)) return@setOnClickListener
@@ -1266,23 +1297,17 @@ class SettingsActivity : AppCompatActivity() {
             val options = BiometricLockManager.TIMEOUT_OPTIONS
             val items = options.map { BiometricLockManager.getTimeoutLabel(this, it) }.toTypedArray()
             val selectedIndex = options.indexOf(currentSeconds).coerceAtLeast(0)
-
-            AlertDialog.Builder(this)
-                .setTitle(R.string.pref_biometric_timeout_title)
-                .setSingleChoiceItems(items, selectedIndex) { dialog, which ->
-                    val chosenSeconds = options[which]
-                    BiometricLockManager.setBiometricTimeoutSeconds(this, chosenSeconds)
-                    tvValue?.text = BiometricLockManager.getTimeoutLabel(this, chosenSeconds)
-                    dialog.dismiss()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            showSingleChoice(CHOICE_BIOMETRIC_TIMEOUT, R.string.pref_biometric_timeout_title, items, selectedIndex)
         }
     }
 
     companion object {
         private const val KEY_PENDING_CSV_ENCRYPT = "key_pending_csv_encrypt"
         private const val FEEDBACK_EMAIL = "info@meishiire.app"
+        private const val CHOICE_THEME = "theme"
+        private const val CHOICE_LANGUAGE = "language"
+        private const val CHOICE_CARD_LANGUAGE = "card_language"
+        private const val CHOICE_BIOMETRIC_TIMEOUT = "biometric_timeout"
     }
 
     private fun setupAboutSection() {
@@ -1412,16 +1437,19 @@ class SettingsActivity : AppCompatActivity() {
         try {
             startActivity(Intent.createChooser(emailIntent, getString(R.string.pref_about_feedback)))
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.feedback_no_client_title)
-                .setMessage(getString(R.string.feedback_no_client_message, FEEDBACK_EMAIL))
-                .setPositiveButton(R.string.action_copy_email) { _, _ ->
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("email", FEEDBACK_EMAIL))
-                    Toast.makeText(this, R.string.toast_email_copied, Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val host = acquireOrReuseHost(null) ?: return@launch
+                showHostedAlert(host) {
+                    setTitle(R.string.feedback_no_client_title)
+                    setMessage(getString(R.string.feedback_no_client_message, FEEDBACK_EMAIL))
+                    setPositiveButton(R.string.action_copy_email) { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("email", FEEDBACK_EMAIL))
+                        Toast.makeText(this@SettingsActivity, R.string.toast_email_copied, Toast.LENGTH_SHORT).show()
+                    }
+                    setNegativeButton(android.R.string.cancel, null)
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
         }
     }
 

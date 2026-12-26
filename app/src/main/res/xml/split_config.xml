@@ -39,6 +39,9 @@
         <SplitPairFilter
             window:primaryActivityName="com.tzangzen.meishiire.SettingsActivity"
             window:secondaryActivityName="com.tzangzen.meishiire.OssLicensesActivity" />
+        <SplitPairFilter
+            window:primaryActivityName="com.tzangzen.meishiire.SettingsActivity"
+            window:secondaryActivityName="com.tzangzen.meishiire.SettingsChoiceActivity" />
     </SplitPairRule>
 
     <SplitPlaceholderRule

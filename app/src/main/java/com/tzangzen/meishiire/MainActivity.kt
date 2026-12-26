@@ -26,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.window.embedding.ActivityEmbeddingController
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.Dispatchers
@@ -379,8 +380,7 @@ class MainActivity : AppCompatActivity() {
 
         ivSettings.setOnClickListener {
             val intent = Intent(this, SettingsActivity::class.java)
-            val config = resources.configuration
-            if (config.screenWidthDp >= 840 && config.smallestScreenWidthDp >= 600) {
+            if (ActivityEmbeddingController.getInstance(this).isActivityEmbedded(this)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)

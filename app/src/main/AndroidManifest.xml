@@ -69,6 +69,7 @@
             android:name=".SettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:taskAffinity="${applicationId}.settings"
+            android:autoRemoveFromRecents="true"
             android:exported="false" />
 
         <activity
@@ -118,6 +119,10 @@
             android:exported="false" />
         <activity
             android:name=".ProviderSettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".SettingsChoiceActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false" />
     </application>
