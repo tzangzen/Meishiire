@@ -47,12 +47,17 @@
     </LinearLayout>
 
     <!-- Progress indicator -->
-        <ProgressBar
-        android:id="@+id/progressIndicator"
-        style="?android:attr/progressBarStyleHorizontal"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="4dp"
-        android:indeterminate="false" />
+        android:layout_height="wrap_content">
+
+        <ProgressBar
+            android:id="@+id/progressIndicator"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:indeterminate="false" />
+    </FrameLayout>
 
     <!-- Scrollable diff content area -->
     <ScrollView

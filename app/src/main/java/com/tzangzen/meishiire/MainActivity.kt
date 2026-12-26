@@ -2,6 +2,7 @@ package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -51,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dbHelper: MeishiDatabaseHelper
     private lateinit var adapter: MeishiAdapter
     private var allCards: List<Meishi> = emptyList()
+    private val cardUpdatedListener: () -> Unit = { loadData() }
 
     private lateinit var layoutNormalHeader: LinearLayout
     private lateinit var layoutSearchHeader: LinearLayout
@@ -78,6 +80,15 @@ class MainActivity : AppCompatActivity() {
     private var pendingBatchZipEncrypt: Boolean = false
     private var pendingBatchZipPassword: CharArray? = null
     private var exportPwdDialog: ExportPasswordDialog? = null
+    private var backupProgressDialog: BackupProgressDialog? = null
+    private var dialogHost: Activity? = null
+
+    private fun releaseDialogHost(host: Activity? = dialogHost) {
+        if (host === dialogHost) {
+            dialogHost = null
+        }
+        DialogHostActivity.release(host)
+    }
 
     private fun clearPendingBatchCsvPassword() {
         pendingBatchCsvPassword?.let { Arrays.fill(it, '\u0000') }
@@ -206,10 +217,24 @@ class MainActivity : AppCompatActivity() {
             clearPendingBatchZipPassword(); return@registerForActivityResult
         }
         val pwd = if (sec is SecurityCheckResult.ProceedEncrypted) sec.password.copyOf() else null
-        lifecycleScope.launch {
-            val progressDialog = BackupProgressDialog(this@MainActivity)
-            progressDialog.show(R.string.backup_progress_title_batch)
+        val job = lifecycleScope.launch {
+            var host: Activity? = null
+            var progressDialog: BackupProgressDialog? = null
+            var dismissHandled = false
             try {
+                host = DialogHostActivity.acquire(this@MainActivity)
+                if (isFinishing || isDestroyed) {
+                    DialogHostActivity.release(host)
+                    host = null
+                    clearPendingBatchZipPassword()
+                    return@launch
+                }
+                val activeHost = host
+                dialogHost = activeHost
+                val dialog = BackupProgressDialog(activeHost)
+                progressDialog = dialog
+                backupProgressDialog = dialog
+                dialog.show(R.string.backup_progress_title_batch)
                 withContext(Dispatchers.IO) {
                     val tempZip = File(cacheDir, "temp_batch_${System.currentTimeMillis()}.zip")
                     try {
@@ -217,7 +242,7 @@ class MainActivity : AppCompatActivity() {
                             this@MainActivity,
                             tempZip,
                             targetIds,
-                            onProgress = { stage, cur, total -> progressDialog.reportBackup(stage, cur, total) },
+                            onProgress = { stage, cur, total -> dialog.reportBackup(stage, cur, total) },
                             password = pwd
                         )
                         val os = contentResolver.openOutputStream(uri)
@@ -232,23 +257,63 @@ class MainActivity : AppCompatActivity() {
                         pwd?.let { Arrays.fill(it, '\u0000') }
                     }
                 }
-                progressDialog.dismiss()
-                Toast.makeText(this@MainActivity, getString(R.string.batch_export_zip_success, targetIds.size), Toast.LENGTH_SHORT).show()
-                exitSelectionMode()
+                dismissHandled = true
+                dialog.dismiss {
+                    if (backupProgressDialog === dialog) backupProgressDialog = null
+                    releaseDialogHost(activeHost)
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@MainActivity, getString(R.string.batch_export_zip_success, targetIds.size), Toast.LENGTH_SHORT).show()
+                        exitSelectionMode()
+                    }
+                }
             } catch (e: CancellationException) {
-                progressDialog.dismiss()
+                dismissHandled = true
+                val d = progressDialog
+                val h = host
+                if (d != null) {
+                    d.dismiss {
+                        if (backupProgressDialog === d) backupProgressDialog = null
+                        releaseDialogHost(h)
+                    }
+                } else {
+                    releaseDialogHost(h)
+                }
                 throw e
             } catch (e: Exception) {
-                progressDialog.dismiss()
                 if (isEnc) {
                     val ok = ExportSecurityUtil.safeDeleteDocument(this@MainActivity, uri)
                     if (!ok) Toast.makeText(this@MainActivity, R.string.dialog_export_pwd_cleanup_failed, Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(this@MainActivity, getString(R.string.batch_export_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
                 clearPendingBatchZipPassword()
+                dismissHandled = true
+                val d = progressDialog
+                val h = host
+                val errMsg = e.message ?: ""
+                if (d != null) {
+                    d.dismiss {
+                        if (backupProgressDialog === d) backupProgressDialog = null
+                        releaseDialogHost(h)
+                        if (!isFinishing && !isDestroyed) {
+                            Toast.makeText(this@MainActivity, getString(R.string.batch_export_failed, errMsg), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    releaseDialogHost(h)
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@MainActivity, getString(R.string.batch_export_failed, errMsg), Toast.LENGTH_LONG).show()
+                    }
+                }
             } finally {
                 pwd?.let { Arrays.fill(it, '\u0000') }
+                if (!dismissHandled) {
+                    progressDialog?.dismissNow()
+                    if (backupProgressDialog === progressDialog) backupProgressDialog = null
+                    releaseDialogHost(host)
+                }
             }
+        }
+        job.invokeOnCompletion {
+            pwd?.let { Arrays.fill(it, '\u0000') }
         }
     }
 
@@ -314,6 +379,10 @@ class MainActivity : AppCompatActivity() {
 
         ivSettings.setOnClickListener {
             val intent = Intent(this, SettingsActivity::class.java)
+            val config = resources.configuration
+            if (config.screenWidthDp >= 840 && config.smallestScreenWidthDp >= 600) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             startActivity(intent)
         }
 
@@ -403,11 +472,19 @@ class MainActivity : AppCompatActivity() {
                 etSearch.setText(currentSearchQuery)
             }
         }
+
+        MeishiDetailActivity.onCardUpdated = cardUpdatedListener
     }
 
     override fun onResume() {
         super.onResume()
         loadData()
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        if (isTopResumedActivity && ::adapter.isInitialized) {
+            loadData()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -420,8 +497,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (MeishiDetailActivity.onCardUpdated === cardUpdatedListener) {
+            MeishiDetailActivity.onCardUpdated = null
+        }
         exportPwdDialog?.dismissAndClear()
         exportPwdDialog = null
+        backupProgressDialog?.dismissNow()
+        backupProgressDialog = null
+        releaseDialogHost()
         clearPendingBatchCsvPassword()
         clearPendingBatchZipPassword()
         super.onDestroy()
@@ -641,45 +724,73 @@ class MainActivity : AppCompatActivity() {
                     val timeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
                     val stem = "meishiire_batch_${timeStamp}"
                     exportPwdDialog?.dismissAndClear()
-                    exportPwdDialog = ExportPasswordDialog(this, isCsvMode = true) { result ->
-                        when (result) {
-                            is PasswordResult.NoEncryption -> {
-                                pendingBatchCsvEncrypt = false
-                                clearPendingBatchCsvPassword()
-                                exportBatchCsvLauncher.launch("${stem}.csv")
-                            }
-                            is PasswordResult.Encrypted -> {
-                                pendingBatchCsvEncrypt = true
-                                pendingBatchCsvPassword = result.password
-                                pendingBatchCsvEntryName = "${stem}.csv"
-                                exportBatchEncryptedCsvLauncher.launch("${stem}.zip")
-                            }
-                            is PasswordResult.Cancelled -> clearPendingBatchCsvPassword()
+                    lifecycleScope.launch {
+                        val host = DialogHostActivity.acquire(this@MainActivity)
+                        if (isFinishing || isDestroyed) {
+                            DialogHostActivity.release(host)
+                            return@launch
                         }
+                        dialogHost = host
+                        var current: ExportPasswordDialog? = null
+                        current = ExportPasswordDialog(host, isCsvMode = true) { result ->
+                            if (exportPwdDialog === current) {
+                                exportPwdDialog = null
+                                releaseDialogHost(host)
+                            }
+                            when (result) {
+                                is PasswordResult.NoEncryption -> {
+                                    pendingBatchCsvEncrypt = false
+                                    clearPendingBatchCsvPassword()
+                                    exportBatchCsvLauncher.launch("${stem}.csv")
+                                }
+                                is PasswordResult.Encrypted -> {
+                                    pendingBatchCsvEncrypt = true
+                                    pendingBatchCsvPassword = result.password
+                                    pendingBatchCsvEntryName = "${stem}.csv"
+                                    exportBatchEncryptedCsvLauncher.launch("${stem}.zip")
+                                }
+                                is PasswordResult.Cancelled -> clearPendingBatchCsvPassword()
+                            }
+                        }
+                        exportPwdDialog = current
+                        current.show()
                     }
-                    exportPwdDialog?.show()
                     true
                 }
                 R.id.action_batch_export_zip -> {
                     val timeStamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
                     val defaultName = "meishiire_backup_batch_${timeStamp}.zip"
                     exportPwdDialog?.dismissAndClear()
-                    exportPwdDialog = ExportPasswordDialog(this, isCsvMode = false) { result ->
-                        when (result) {
-                            is PasswordResult.NoEncryption -> {
-                                pendingBatchZipEncrypt = false
-                                clearPendingBatchZipPassword()
-                                exportBatchZipLauncher.launch(defaultName)
-                            }
-                            is PasswordResult.Encrypted -> {
-                                pendingBatchZipEncrypt = true
-                                pendingBatchZipPassword = result.password
-                                exportBatchZipLauncher.launch(defaultName)
-                            }
-                            is PasswordResult.Cancelled -> clearPendingBatchZipPassword()
+                    lifecycleScope.launch {
+                        val host = DialogHostActivity.acquire(this@MainActivity)
+                        if (isFinishing || isDestroyed) {
+                            DialogHostActivity.release(host)
+                            return@launch
                         }
+                        dialogHost = host
+                        var current: ExportPasswordDialog? = null
+                        current = ExportPasswordDialog(host, isCsvMode = false) { result ->
+                            if (exportPwdDialog === current) {
+                                exportPwdDialog = null
+                                releaseDialogHost(host)
+                            }
+                            when (result) {
+                                is PasswordResult.NoEncryption -> {
+                                    pendingBatchZipEncrypt = false
+                                    clearPendingBatchZipPassword()
+                                    exportBatchZipLauncher.launch(defaultName)
+                                }
+                                is PasswordResult.Encrypted -> {
+                                    pendingBatchZipEncrypt = true
+                                    pendingBatchZipPassword = result.password
+                                    exportBatchZipLauncher.launch(defaultName)
+                                }
+                                is PasswordResult.Cancelled -> clearPendingBatchZipPassword()
+                            }
+                        }
+                        exportPwdDialog = current
+                        current.show()
                     }
-                    exportPwdDialog?.show()
                     true
                 }
                 else -> false

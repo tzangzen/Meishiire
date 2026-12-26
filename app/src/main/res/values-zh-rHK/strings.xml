@@ -63,4 +63,6 @@
     <string name="prompt_eval_entry_desc">執行多組測試案例，比較中英文提示詞、Few-shot 及上下文範圍準確率</string>
     <string name="crash_dialog_title">偵測到上次閃退日誌</string>
     <string name="btn_close">關閉</string>
+    <string name="detail_placeholder_hint">請選擇名片</string>
+    <string name="settings_placeholder_hint">請選擇設定項目</string>
 </resources>

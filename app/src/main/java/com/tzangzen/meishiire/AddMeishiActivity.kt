@@ -1,6 +1,7 @@
 package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
+import com.tzangzen.meishiire.util.limitContentWidth
 import com.tzangzen.meishiire.ui.FullscreenImageViewer
 import com.tzangzen.meishiire.recognition.ExternalGeminiRecognizer
 import com.tzangzen.meishiire.recognition.LocalDirectAiRecognizer
@@ -25,6 +26,8 @@ import android.view.inputmethod.EditorInfo
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -33,8 +36,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 
 import android.text.Editable
+import android.text.TextUtils
 import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewParent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -44,6 +52,8 @@ import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.material.appbar.MaterialToolbar
+import kotlin.math.roundToInt
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -52,6 +62,9 @@ import com.tzangzen.meishiire.util.CardLanguageHelper
 import com.tzangzen.meishiire.util.OcrRecognizerManager
 import com.tzangzen.meishiire.util.PpocrEngine
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
@@ -72,6 +85,16 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 class AddMeishiActivity : AppCompatActivity() {
+    companion object {
+        private const val KEY_FRONT_IMAGE_PATH = "state_front_image_path"
+        private const val KEY_BACK_IMAGE_PATH = "state_back_image_path"
+        private const val KEY_FRONT_PENDING_ROTATION = "state_front_pending_rotation"
+        private const val KEY_BACK_PENDING_ROTATION = "state_back_pending_rotation"
+        private const val KEY_IS_CAPTURING_BACK_SIDE = "state_is_capturing_back_side"
+        private const val KEY_PENDING_FALLBACK_PHOTO_PATH = "state_pending_fallback_photo_path"
+        private const val KEY_PENDING_FALLBACK_PHOTO_URI = "state_pending_fallback_photo_uri"
+    }
+
     private val currentTags = mutableListOf<String>()
 
     private lateinit var dbHelper: MeishiDatabaseHelper
@@ -114,6 +137,52 @@ class AddMeishiActivity : AppCompatActivity() {
     private var isSaving: Boolean = false
     private var frontPendingRotation: Int = 0
     private var backPendingRotation: Int = 0
+    private var isTwoPaneMode: Boolean? = null
+
+    private data class ButtonOriginalStyle(
+        val paddingStart: Int,
+        val paddingTop: Int,
+        val paddingEnd: Int,
+        val paddingBottom: Int,
+        val textSizePx: Float,
+        val maxLines: Int,
+        val ellipsize: TextUtils.TruncateAt?
+    )
+
+    private lateinit var rootLayout: View
+    private lateinit var topBarTwoPane: MaterialToolbar
+    private lateinit var dividerTopBar: View
+    private lateinit var btnSaveTop: Button
+    private lateinit var scrollSinglePane: ScrollView
+    private lateinit var containerSinglePane: LinearLayout
+    private lateinit var containerTwoPaneOuter: LinearLayout
+    private lateinit var containerLeftPane: LinearLayout
+    private lateinit var scrollRightPane: ScrollView
+    private lateinit var containerRightPane: LinearLayout
+    private lateinit var containerSides: LinearLayout
+    private lateinit var cardFrontSide: LinearLayout
+    private lateinit var cardBackSide: LinearLayout
+    private lateinit var layoutFrontActions: LinearLayout
+    private lateinit var layoutBackActions: LinearLayout
+    private lateinit var btnScanFront: Button
+    private lateinit var btnImportFront: Button
+    private lateinit var btnScanBack: Button
+    private lateinit var btnImportBack: Button
+    private lateinit var containerFormFields: LinearLayout
+    private lateinit var tvFormTitle: TextView
+
+    private lateinit var btnScanFrontOrigStyle: ButtonOriginalStyle
+    private lateinit var btnImportFrontOrigStyle: ButtonOriginalStyle
+    private lateinit var btnScanBackOrigStyle: ButtonOriginalStyle
+    private lateinit var btnImportBackOrigStyle: ButtonOriginalStyle
+    private lateinit var btnCompareOrigStyle: ButtonOriginalStyle
+
+    private var rootInitPadding = Rect()
+    private var initialLeftPanePaddingBottom: Int = 0
+    private var latestSystemBarTop: Int = 0
+    private var latestSystemBarBottom: Int = 0
+    private var latestImeBottom: Int = 0
+
     private lateinit var btnSave: Button
     private lateinit var ivFrontPreview: ImageView
     private lateinit var ivBackPreview: ImageView
@@ -145,7 +214,12 @@ class AddMeishiActivity : AppCompatActivity() {
             val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
             val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
             if (pageUri != null) {
-                handleAcquiredImageUri(pageUri, isCapturingBackSide)
+                val isBack = isCapturingBackSide
+                lifecycleScope.launch {
+                    BiometricLockManager.awaitUnlock(this@AddMeishiActivity)
+                    if (isFinishing || isDestroyed) return@launch
+                    handleAcquiredImageUri(pageUri, isBack)
+                }
             }
         }
     }
@@ -154,7 +228,12 @@ class AddMeishiActivity : AppCompatActivity() {
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            handleAcquiredImageUri(uri, isCapturingBackSide)
+            val isBack = isCapturingBackSide
+            lifecycleScope.launch {
+                BiometricLockManager.awaitUnlock(this@AddMeishiActivity)
+                if (isFinishing || isDestroyed) return@launch
+                handleAcquiredImageUri(uri, isBack)
+            }
         }
     }
 
@@ -195,7 +274,11 @@ class AddMeishiActivity : AppCompatActivity() {
             val cropIntent = Intent(this, CropActivity::class.java).apply {
                 putExtra(CropActivity.EXTRA_IMAGE_PATH, file.absolutePath)
             }
-            cropLauncher.launch(cropIntent)
+            lifecycleScope.launch {
+                BiometricLockManager.awaitUnlock(this@AddMeishiActivity)
+                if (isFinishing || isDestroyed) return@launch
+                cropLauncher.launch(cropIntent)
+            }
         }
     }
 
@@ -203,8 +286,39 @@ class AddMeishiActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_meishi)
 
-        val rootLayout = findViewById<android.view.View>(R.id.rootLayoutAddMeishi) ?: findViewById(android.R.id.content)
-        EdgeToEdgeHelper.applyEdgeToEdgeWithIme(this, rootLayout)
+        rootLayout = findViewById(R.id.rootLayoutAddMeishi) ?: findViewById(android.R.id.content)
+        rootInitPadding = Rect(
+            rootLayout.paddingLeft,
+            rootLayout.paddingTop,
+            rootLayout.paddingRight,
+            rootLayout.paddingBottom
+        )
+        EdgeToEdgeHelper.applyEdgeToEdge(this, rootLayout, applyTopPadding = true, applyBottomPadding = false)
+
+        topBarTwoPane = findViewById(R.id.topBarTwoPane)
+        dividerTopBar = findViewById(R.id.dividerTopBar)
+        btnSaveTop = findViewById(R.id.btnSaveTop)
+        scrollSinglePane = findViewById(R.id.scrollSinglePane)
+        containerSinglePane = findViewById(R.id.containerSinglePane)
+        containerTwoPaneOuter = findViewById(R.id.containerTwoPaneOuter)
+        containerLeftPane = findViewById(R.id.containerLeftPane)
+        initialLeftPanePaddingBottom = containerLeftPane.paddingBottom
+        scrollRightPane = findViewById(R.id.scrollRightPane)
+        containerRightPane = findViewById(R.id.containerRightPane)
+        containerSides = findViewById(R.id.containerSides)
+        cardFrontSide = findViewById(R.id.cardFrontSide)
+        cardBackSide = findViewById(R.id.cardBackSide)
+        layoutFrontActions = findViewById(R.id.layoutFrontActions)
+        layoutBackActions = findViewById(R.id.layoutBackActions)
+        containerFormFields = findViewById(R.id.containerFormFields)
+
+        containerSinglePane.limitContentWidth()
+        topBarTwoPane.limitContentWidth(1200)
+        containerTwoPaneOuter.limitContentWidth(1200)
+        topBarTwoPane.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description)
+        topBarTwoPane.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
 
         dbHelper = MeishiDatabaseHelper(this)
         editMeishiId = intent.getLongExtra("extra_edit_meishi_id", -1)
@@ -215,11 +329,11 @@ class AddMeishiActivity : AppCompatActivity() {
             generativeModel = null
         }
 
-        val tvFormTitle = findViewById<TextView>(R.id.tvFormTitle)
-        val btnScanFront = findViewById<Button>(R.id.btnScanFront)
-        val btnImportFront = findViewById<Button>(R.id.btnImportFront)
-        val btnScanBack = findViewById<Button>(R.id.btnScanBack)
-        val btnImportBack = findViewById<Button>(R.id.btnImportBack)
+        tvFormTitle = findViewById(R.id.tvFormTitle)
+        btnScanFront = findViewById(R.id.btnScanFront)
+        btnImportFront = findViewById(R.id.btnImportFront)
+        btnScanBack = findViewById(R.id.btnScanBack)
+        btnImportBack = findViewById(R.id.btnImportBack)
 
         ivFrontPreview = findViewById(R.id.ivFrontPreview)
         ivBackPreview = findViewById(R.id.ivBackPreview)
@@ -227,6 +341,12 @@ class AddMeishiActivity : AppCompatActivity() {
         tvParserStatus = findViewById(R.id.tvParserStatus)
         btnCompareParsers = findViewById(R.id.btnCompareParsers)
         tvNameSplitHint = findViewById(R.id.tvNameSplitHint)
+
+        btnScanFrontOrigStyle = captureButtonStyle(btnScanFront)
+        btnImportFrontOrigStyle = captureButtonStyle(btnImportFront)
+        btnScanBackOrigStyle = captureButtonStyle(btnScanBack)
+        btnImportBackOrigStyle = captureButtonStyle(btnImportBack)
+        btnCompareOrigStyle = captureButtonStyle(btnCompareParsers)
 
         etLastName = findViewById(R.id.etLastName)
         etFirstName = findViewById(R.id.etFirstName)
@@ -266,6 +386,7 @@ class AddMeishiActivity : AppCompatActivity() {
         if (editMeishiId != -1L) {
             tvFormTitle.text = getString(R.string.title_edit_card)
             btnSave.text = getString(R.string.btn_save_changes)
+            btnSaveTop.text = btnSave.text
             dbHelper.getMeishiById(editMeishiId)?.let { existing ->
                 isProgrammaticFill = true
                 etLastName.setText(existing.lastName)
@@ -294,6 +415,31 @@ class AddMeishiActivity : AppCompatActivity() {
                     showSidePreview(ivFrontPreview, currentFrontImagePath)
                 }
                 if (currentBackImagePath.isNotEmpty()) {
+                    showSidePreview(ivBackPreview, currentBackImagePath)
+                }
+            }
+        }
+
+        if (savedInstanceState != null) {
+            currentFrontImagePath = savedInstanceState.getString(KEY_FRONT_IMAGE_PATH, currentFrontImagePath)
+            currentBackImagePath = savedInstanceState.getString(KEY_BACK_IMAGE_PATH, currentBackImagePath)
+            frontPendingRotation = savedInstanceState.getInt(KEY_FRONT_PENDING_ROTATION, frontPendingRotation)
+            backPendingRotation = savedInstanceState.getInt(KEY_BACK_PENDING_ROTATION, backPendingRotation)
+            isCapturingBackSide = savedInstanceState.getBoolean(KEY_IS_CAPTURING_BACK_SIDE, isCapturingBackSide)
+            pendingFallbackPhotoFile = savedInstanceState.getString(KEY_PENDING_FALLBACK_PHOTO_PATH)?.takeIf { it.isNotEmpty() }?.let { File(it) }
+            pendingFallbackPhotoUri = savedInstanceState.getString(KEY_PENDING_FALLBACK_PHOTO_URI)?.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) }
+
+            if (currentFrontImagePath.isNotEmpty()) {
+                if (frontPendingRotation != 0) {
+                    updatePreviewWithRotation(ivFrontPreview, currentFrontImagePath, frontPendingRotation)
+                } else {
+                    showSidePreview(ivFrontPreview, currentFrontImagePath)
+                }
+            }
+            if (currentBackImagePath.isNotEmpty()) {
+                if (backPendingRotation != 0) {
+                    updatePreviewWithRotation(ivBackPreview, currentBackImagePath, backPendingRotation)
+                } else {
                     showSidePreview(ivBackPreview, currentBackImagePath)
                 }
             }
@@ -328,6 +474,475 @@ class AddMeishiActivity : AppCompatActivity() {
         btnSave.setOnClickListener {
             initiateSaveWorkflow()
         }
+
+        btnSaveTop.setOnClickListener {
+            initiateSaveWorkflow()
+        }
+
+        setupResponsiveListeners()
+        applyLayoutMode(shouldUseTwoPane(resources.configuration))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyLayoutMode(shouldUseTwoPane(newConfig))
+    }
+
+    private fun shouldUseTwoPane(config: Configuration): Boolean {
+        return config.screenWidthDp > config.screenHeightDp &&
+            config.screenWidthDp >= 900 &&
+            config.screenHeightDp >= 480 &&
+            config.smallestScreenWidthDp >= 600
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).roundToInt()
+
+    private fun captureButtonStyle(button: Button) = ButtonOriginalStyle(
+        paddingStart = button.paddingStart,
+        paddingTop = button.paddingTop,
+        paddingEnd = button.paddingEnd,
+        paddingBottom = button.paddingBottom,
+        textSizePx = button.textSize,
+        maxLines = button.maxLines,
+        ellipsize = button.ellipsize
+    )
+
+    private fun applyActionButtonStyle(button: Button, original: ButtonOriginalStyle, twoPane: Boolean) {
+        if (twoPane) {
+            button.setPaddingRelative(
+                dpToPx(8),
+                original.paddingTop,
+                dpToPx(8),
+                original.paddingBottom
+            )
+            button.maxLines = 1
+            button.ellipsize = TextUtils.TruncateAt.END
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                button,
+                10,
+                14,
+                1,
+                TypedValue.COMPLEX_UNIT_SP
+            )
+        } else {
+            TextViewCompat.setAutoSizeTextTypeWithDefaults(
+                button,
+                TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE
+            )
+            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, original.textSizePx)
+            button.maxLines = original.maxLines
+            button.ellipsize = original.ellipsize
+            button.setPaddingRelative(
+                original.paddingStart,
+                original.paddingTop,
+                original.paddingEnd,
+                original.paddingBottom
+            )
+        }
+    }
+
+    private fun setSaveButtonsEnabled(enabled: Boolean) {
+        btnSave.isEnabled = enabled
+        btnSaveTop.isEnabled = enabled
+    }
+
+    private fun setupResponsiveListeners() {
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            latestSystemBarTop = systemBars.top
+            latestSystemBarBottom = systemBars.bottom
+            latestImeBottom = ime.bottom
+            applyCurrentWindowInsets()
+            insets
+        }
+        scrollRightPane.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (isTwoPaneMode == true && (bottom - top) < (oldBottom - oldTop)) {
+                val focused = currentFocus
+                if (focused != null && isDescendantOf(focused, containerRightPane)) {
+                    scrollRightPane.post { ensureViewVisible(scrollRightPane, focused) }
+                }
+            }
+        }
+    }
+
+    private fun applyCurrentWindowInsets() {
+        val bottomInset = maxOf(latestSystemBarBottom, latestImeBottom)
+        if (isTwoPaneMode == true) {
+            if (rootLayout.paddingLeft != rootInitPadding.left ||
+                rootLayout.paddingTop != rootInitPadding.top + latestSystemBarTop ||
+                rootLayout.paddingRight != rootInitPadding.right ||
+                rootLayout.paddingBottom != rootInitPadding.bottom
+            ) {
+                rootLayout.setPadding(
+                    rootInitPadding.left,
+                    rootInitPadding.top + latestSystemBarTop,
+                    rootInitPadding.right,
+                    rootInitPadding.bottom
+                )
+            }
+            val leftBottom = initialLeftPanePaddingBottom + latestSystemBarBottom
+            if (containerLeftPane.paddingBottom != leftBottom) {
+                containerLeftPane.setPadding(
+                    containerLeftPane.paddingLeft,
+                    containerLeftPane.paddingTop,
+                    containerLeftPane.paddingRight,
+                    leftBottom
+                )
+            }
+            val rightLp = scrollRightPane.layoutParams as? ViewGroup.MarginLayoutParams
+            if (rightLp != null && rightLp.bottomMargin != bottomInset) {
+                rightLp.bottomMargin = bottomInset
+                scrollRightPane.layoutParams = rightLp
+            }
+        } else {
+            val targetBottom = rootInitPadding.bottom + bottomInset
+            if (rootLayout.paddingLeft != rootInitPadding.left ||
+                rootLayout.paddingTop != rootInitPadding.top + latestSystemBarTop ||
+                rootLayout.paddingRight != rootInitPadding.right ||
+                rootLayout.paddingBottom != targetBottom
+            ) {
+                rootLayout.setPadding(
+                    rootInitPadding.left,
+                    rootInitPadding.top + latestSystemBarTop,
+                    rootInitPadding.right,
+                    targetBottom
+                )
+            }
+            if (containerLeftPane.paddingBottom != initialLeftPanePaddingBottom) {
+                containerLeftPane.setPadding(
+                    containerLeftPane.paddingLeft,
+                    containerLeftPane.paddingTop,
+                    containerLeftPane.paddingRight,
+                    initialLeftPanePaddingBottom
+                )
+            }
+            val rightLp = scrollRightPane.layoutParams as? ViewGroup.MarginLayoutParams
+            if (rightLp != null && rightLp.bottomMargin != 0) {
+                rightLp.bottomMargin = 0
+                scrollRightPane.layoutParams = rightLp
+            }
+        }
+    }
+
+    private fun configureActionRow(
+        actionsLayout: LinearLayout,
+        btnScan: Button,
+        scanOrigStyle: ButtonOriginalStyle,
+        btnImport: Button,
+        importOrigStyle: ButtonOriginalStyle,
+        twoPane: Boolean
+    ) {
+        if (twoPane) {
+            actionsLayout.orientation = LinearLayout.HORIZONTAL
+            actionsLayout.isBaselineAligned = false
+            actionsLayout.gravity = Gravity.CENTER_VERTICAL
+            btnScan.layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginEnd = dpToPx(4)
+            }
+            btnImport.layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginStart = dpToPx(4)
+            }
+        } else {
+            actionsLayout.orientation = LinearLayout.VERTICAL
+            actionsLayout.gravity = Gravity.NO_GRAVITY
+            btnScan.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            btnImport.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        applyActionButtonStyle(btnScan, scanOrigStyle, twoPane)
+        applyActionButtonStyle(btnImport, importOrigStyle, twoPane)
+    }
+
+    private fun applyLayoutMode(useTwoPane: Boolean) {
+        if (isTwoPaneMode == useTwoPane) {
+            if (useTwoPane) {
+                topBarTwoPane.title = tvFormTitle.text
+                btnSaveTop.text = btnSave.text
+                btnSaveTop.isEnabled = btnSave.isEnabled
+            }
+            return
+        }
+
+        val focusedView = currentFocus
+        val focusedEditText = focusedView as? EditText
+        val selStart = focusedEditText?.selectionStart ?: -1
+        val selEnd = focusedEditText?.selectionEnd ?: -1
+        val initialSinglePane = (isTwoPaneMode == null && !useTwoPane)
+        isTwoPaneMode = useTwoPane
+
+        if (useTwoPane) {
+            (containerSides.parent as? ViewGroup)?.removeView(containerSides)
+            (layoutParserBar.parent as? ViewGroup)?.removeView(layoutParserBar)
+            (containerFormFields.parent as? ViewGroup)?.removeView(containerFormFields)
+
+            containerSides.orientation = LinearLayout.VERTICAL
+            cardFrontSide.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                bottomMargin = dpToPx(12)
+            }
+            cardBackSide.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+
+            ivFrontPreview.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                bottomMargin = dpToPx(8)
+            }
+            ivFrontPreview.scaleType = ImageView.ScaleType.FIT_CENTER
+            ivFrontPreview.visibility = View.VISIBLE
+
+            ivBackPreview.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                bottomMargin = dpToPx(8)
+            }
+            ivBackPreview.scaleType = ImageView.ScaleType.FIT_CENTER
+            ivBackPreview.visibility = View.VISIBLE
+
+            configureActionRow(
+                layoutFrontActions, btnScanFront, btnScanFrontOrigStyle,
+                btnImportFront, btnImportFrontOrigStyle, true
+            )
+            configureActionRow(
+                layoutBackActions, btnScanBack, btnScanBackOrigStyle,
+                btnImportBack, btnImportBackOrigStyle, true
+            )
+
+            layoutParserBar.orientation = LinearLayout.HORIZONTAL
+            layoutParserBar.gravity = Gravity.CENTER_VERTICAL
+            tvParserStatus.layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginEnd = dpToPx(8)
+            }
+            btnCompareParsers.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            btnCompareParsers.setPaddingRelative(
+                dpToPx(12),
+                btnCompareOrigStyle.paddingTop,
+                dpToPx(12),
+                btnCompareOrigStyle.paddingBottom
+            )
+
+            containerLeftPane.addView(
+                containerSides,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            )
+            containerLeftPane.addView(
+                layoutParserBar,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dpToPx(10)
+                }
+            )
+            containerRightPane.addView(
+                containerFormFields,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+
+            topBarTwoPane.title = tvFormTitle.text
+            btnSaveTop.text = btnSave.text
+            btnSaveTop.isEnabled = btnSave.isEnabled
+
+            tvFormTitle.visibility = View.GONE
+            btnSave.visibility = View.GONE
+            scrollSinglePane.visibility = View.GONE
+            topBarTwoPane.visibility = View.VISIBLE
+            dividerTopBar.visibility = View.VISIBLE
+            containerTwoPaneOuter.visibility = View.VISIBLE
+        } else {
+            if (!initialSinglePane) {
+                (containerSides.parent as? ViewGroup)?.removeView(containerSides)
+                (layoutParserBar.parent as? ViewGroup)?.removeView(layoutParserBar)
+                (containerFormFields.parent as? ViewGroup)?.removeView(containerFormFields)
+
+                containerSides.orientation = LinearLayout.HORIZONTAL
+                cardFrontSide.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginEnd = dpToPx(6)
+                }
+                cardBackSide.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginStart = dpToPx(6)
+                }
+
+                ivFrontPreview.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpToPx(110)
+                ).apply {
+                    bottomMargin = dpToPx(8)
+                }
+                ivFrontPreview.scaleType = ImageView.ScaleType.FIT_CENTER
+                ivFrontPreview.visibility = if (ivFrontPreview.drawable != null) View.VISIBLE else View.GONE
+
+                ivBackPreview.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpToPx(110)
+                ).apply {
+                    bottomMargin = dpToPx(8)
+                }
+                ivBackPreview.scaleType = ImageView.ScaleType.FIT_CENTER
+                ivBackPreview.visibility = if (ivBackPreview.drawable != null) View.VISIBLE else View.GONE
+
+                configureActionRow(
+                    layoutFrontActions, btnScanFront, btnScanFrontOrigStyle,
+                    btnImportFront, btnImportFrontOrigStyle, false
+                )
+                configureActionRow(
+                    layoutBackActions, btnScanBack, btnScanBackOrigStyle,
+                    btnImportBack, btnImportBackOrigStyle, false
+                )
+
+                layoutParserBar.orientation = LinearLayout.HORIZONTAL
+                layoutParserBar.gravity = Gravity.CENTER_VERTICAL
+                tvParserStatus.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
+                btnCompareParsers.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                btnCompareParsers.setPaddingRelative(
+                    btnCompareOrigStyle.paddingStart,
+                    btnCompareOrigStyle.paddingTop,
+                    btnCompareOrigStyle.paddingEnd,
+                    btnCompareOrigStyle.paddingBottom
+                )
+
+                containerSinglePane.addView(
+                    containerSides,
+                    1,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        bottomMargin = dpToPx(10)
+                    }
+                )
+                containerSinglePane.addView(
+                    layoutParserBar,
+                    2,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        bottomMargin = dpToPx(12)
+                    }
+                )
+                containerSinglePane.addView(
+                    containerFormFields,
+                    3,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                )
+            }
+
+            topBarTwoPane.visibility = View.GONE
+            dividerTopBar.visibility = View.GONE
+            containerTwoPaneOuter.visibility = View.GONE
+            tvFormTitle.visibility = View.VISIBLE
+            btnSave.visibility = View.VISIBLE
+            scrollSinglePane.visibility = View.VISIBLE
+        }
+
+        applyCurrentWindowInsets()
+
+        if (!initialSinglePane && focusedView != null) {
+            focusedView.post {
+                if (focusedView.isShown) {
+                    focusedView.requestFocus()
+                    if (focusedEditText != null && selStart >= 0 && selEnd >= 0) {
+                        val len = focusedEditText.text?.length ?: 0
+                        focusedEditText.setSelection(selStart.coerceAtMost(len), selEnd.coerceAtMost(len))
+                    }
+                    if (useTwoPane && isDescendantOf(focusedView, containerRightPane)) {
+                        ensureViewVisible(scrollRightPane, focusedView)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun isDescendantOf(view: View, ancestor: View): Boolean {
+        var current: ViewParent? = view.parent
+        while (current != null) {
+            if (current === ancestor) return true
+            current = current.parent
+        }
+        return false
+    }
+
+    private fun ensureViewVisible(scrollView: ScrollView, target: View) {
+        if (scrollView.height <= 0 || !isDescendantOf(target, scrollView)) return
+        val rect = Rect()
+        target.getDrawingRect(rect)
+        scrollView.offsetDescendantRectToMyCoords(target, rect)
+        rect.bottom += dpToPx(16)
+        val visibleTop = scrollView.scrollY
+        val visibleBottom = visibleTop + scrollView.height - scrollView.paddingBottom
+        if (rect.bottom > visibleBottom) {
+            scrollView.smoothScrollBy(0, rect.bottom - visibleBottom)
+        } else if (rect.top < visibleTop) {
+            scrollView.smoothScrollBy(0, rect.top - visibleTop)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_FRONT_IMAGE_PATH, currentFrontImagePath)
+        outState.putString(KEY_BACK_IMAGE_PATH, currentBackImagePath)
+        outState.putInt(KEY_FRONT_PENDING_ROTATION, frontPendingRotation)
+        outState.putInt(KEY_BACK_PENDING_ROTATION, backPendingRotation)
+        outState.putBoolean(KEY_IS_CAPTURING_BACK_SIDE, isCapturingBackSide)
+        outState.putString(KEY_PENDING_FALLBACK_PHOTO_PATH, pendingFallbackPhotoFile?.absolutePath)
+        outState.putString(KEY_PENDING_FALLBACK_PHOTO_URI, pendingFallbackPhotoUri?.toString())
     }
 
     override fun onDestroy() {
@@ -1179,7 +1794,7 @@ class AddMeishiActivity : AppCompatActivity() {
     ) {
         if (isSaving) return
         isSaving = true
-        btnSave.isEnabled = false
+        setSaveButtonsEnabled(false)
 
         lifecycleScope.launch {
             var newlyCreatedFiles = emptyList<File>()
@@ -1209,7 +1824,7 @@ class AddMeishiActivity : AppCompatActivity() {
                         finish()
                     } else {
                         isSaving = false
-                        btnSave.isEnabled = true
+                        setSaveButtonsEnabled(true)
                         Toast.makeText(this@AddMeishiActivity, getString(R.string.toast_save_photo_failed), Toast.LENGTH_SHORT).show()
                     }
                 }

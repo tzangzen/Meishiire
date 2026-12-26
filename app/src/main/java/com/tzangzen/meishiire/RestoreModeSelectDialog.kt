@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.card.MaterialCardView
+import com.tzangzen.meishiire.util.limitContentWidth
 
 class RestoreModeSelectDialog(
     private val context: Context,
@@ -65,6 +66,12 @@ class RestoreModeSelectDialog(
                 navInsets.bottom + (12 * context.resources.displayMetrics.density).toInt()
             )
             insets
+        }
+
+        if (context is DialogHostActivity && view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                view.getChildAt(i).limitContentWidth()
+            }
         }
 
         val btnClose = view.findViewById<ImageButton>(R.id.btnClose)
@@ -142,9 +149,11 @@ class RestoreModeSelectDialog(
         val confirmView = LayoutInflater.from(context).inflate(R.layout.dialog_restore_confirm_overwrite, null)
         confirmDialog.setContentView(confirmView)
 
+        val dm = context.resources.displayMetrics
+        val maxWidth = minOf((dm.widthPixels * 0.90).toInt(), (560 * dm.density).toInt())
         confirmDialog.window?.apply {
             setLayout(
-                (context.resources.displayMetrics.widthPixels * 0.90).toInt(),
+                maxWidth,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))

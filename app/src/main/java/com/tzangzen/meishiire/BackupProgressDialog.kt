@@ -1,6 +1,8 @@
 package com.tzangzen.meishiire
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
 import android.widget.TextView
@@ -55,6 +57,10 @@ class BackupProgressDialog(private val activity: Activity) {
 
     private var showTimestamp: Long = 0L
     private var isDismissed: Boolean = false
+    private var dismissFinished: Boolean = false
+    private val dismissCallbacks = mutableListOf<() -> Unit>()
+    private var pendingDismissRunnable: Runnable? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var stage: Int = 1
 
     companion object {
@@ -91,6 +97,10 @@ class BackupProgressDialog(private val activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
 
         isDismissed = false
+        dismissFinished = false
+        pendingDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingDismissRunnable = null
+        dismissCallbacks.clear()
         stage = 1
 
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_backup_progress, null)
@@ -193,25 +203,59 @@ class BackupProgressDialog(private val activity: Activity) {
     }
 
     /**
-     * Dismiss dialog after at least MIN_DISPLAY_DURATION_MS to prevent flicker
+     * Dismiss dialog after at least MIN_DISPLAY_DURATION_MS to prevent flicker.
+     * [onDismissed] is guaranteed to run once on every path after the dialog is closed.
      */
-    fun dismiss() {
+    fun dismiss(onDismissed: (() -> Unit)? = null) {
+        if (onDismissed != null) {
+            if (dismissFinished) {
+                onDismissed()
+                return
+            }
+            dismissCallbacks.add(onDismissed)
+        }
         if (isDismissed) return
         isDismissed = true
 
         val elapsed = SystemClock.elapsedRealtime() - showTimestamp
         val remain = MIN_DISPLAY_DURATION_MS - elapsed
 
-        if (remain > 0) {
-            viewPostDelay(remain) {
-                safeDismiss()
+        if (remain > 0 && dialog?.isShowing == true && !activity.isFinishing && !activity.isDestroyed) {
+            val runnable = Runnable {
+                pendingDismissRunnable = null
+                finishDismiss()
             }
+            pendingDismissRunnable = runnable
+            mainHandler.postDelayed(runnable, remain)
         } else {
-            safeDismiss()
+            finishDismiss()
         }
     }
 
-    private fun safeDismiss() {
+    /**
+     * Synchronously close dialog during caller teardown to avoid WindowLeaked without firing pending UI callbacks.
+     */
+    fun dismissNow() {
+        isDismissed = true
+        dismissFinished = true
+        pendingDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingDismissRunnable = null
+        dismissCallbacks.clear()
+        safeDismissDialog()
+    }
+
+    private fun finishDismiss() {
+        if (dismissFinished) return
+        dismissFinished = true
+        pendingDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingDismissRunnable = null
+        safeDismissDialog()
+        val callbacks = dismissCallbacks.toList()
+        dismissCallbacks.clear()
+        callbacks.forEach { it() }
+    }
+
+    private fun safeDismissDialog() {
         try {
             if (!activity.isFinishing && !activity.isDestroyed && dialog?.isShowing == true) {
                 dialog?.dismiss()
@@ -225,15 +269,6 @@ class BackupProgressDialog(private val activity: Activity) {
             tvCount = null
             tvPercent = null
             progressBar = null
-        }
-    }
-
-    private fun viewPostDelay(delayMs: Long, action: () -> Unit) {
-        val root = dialog?.window?.decorView
-        if (root != null) {
-            root.postDelayed(action, delayMs)
-        } else {
-            action()
         }
     }
 }

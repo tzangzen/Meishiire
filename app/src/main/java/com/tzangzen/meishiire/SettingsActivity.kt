@@ -2,6 +2,7 @@ package com.tzangzen.meishiire
 
 import com.tzangzen.meishiire.util.EdgeToEdgeHelper
 import com.tzangzen.meishiire.util.WebsiteUrls
+import com.tzangzen.meishiire.util.limitContentWidth
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -24,6 +25,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.app.ProgressDialog
 import android.content.Intent
@@ -99,7 +101,62 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingCsvEntryName: String? = null
     private var exportPwdDialog: ExportPasswordDialog? = null
     private var importPwdDialog: ImportPasswordDialog? = null
+    private var backupProgressDialog: BackupProgressDialog? = null
+    private var dialogHost: Activity? = null
     private var pendingBackupPassword: CharArray? = null
+
+    private fun releaseDialogHost(host: Activity? = dialogHost) {
+        if (host === dialogHost) {
+            dialogHost = null
+        }
+        DialogHostActivity.release(host)
+    }
+
+    private suspend fun acquireOrReuseHost(existingHost: Activity?): Activity? {
+        if (isFinishing || isDestroyed) {
+            releaseDialogHost(existingHost)
+            return null
+        }
+        if (existingHost != null && !existingHost.isFinishing && !existingHost.isDestroyed) {
+            dialogHost = existingHost
+            return existingHost
+        }
+        releaseDialogHost(existingHost)
+        val host = DialogHostActivity.acquire(this)
+        if (isFinishing || isDestroyed) {
+            DialogHostActivity.release(host)
+            return null
+        }
+        dialogHost = host
+        return host
+    }
+
+    private fun showHostedAlert(host: Activity, builderAction: AlertDialog.Builder.() -> Unit) {
+        if (isFinishing || isDestroyed || host.isFinishing || host.isDestroyed) {
+            releaseDialogHost(host)
+            return
+        }
+        AlertDialog.Builder(host)
+            .apply(builderAction)
+            .setOnDismissListener { releaseDialogHost(host) }
+            .show()
+    }
+
+    private fun dismissProgressAndThen(
+        progressDialog: BackupProgressDialog?,
+        afterDismiss: () -> Unit
+    ) {
+        if (progressDialog != null) {
+            progressDialog.dismiss {
+                if (backupProgressDialog === progressDialog) {
+                    backupProgressDialog = null
+                }
+                afterDismiss()
+            }
+        } else {
+            afterDismiss()
+        }
+    }
 
     private fun clearPendingBackupPassword() {
         pendingBackupPassword?.let { Arrays.fill(it, '\u0000') }
@@ -219,68 +276,87 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             if (probe == ZipProbeResult.PLAIN || probe == ZipProbeResult.ZIP_PLAIN) {
-                val intent = Intent(this, CsvMappingActivity::class.java).apply {
-                    putExtra("extra_csv_uri", uri.toString())
+                lifecycleScope.launch {
+                    BiometricLockManager.awaitUnlock(this@SettingsActivity)
+                    if (isFinishing || isDestroyed) return@launch
+                    val intent = Intent(this@SettingsActivity, CsvMappingActivity::class.java).apply {
+                        putExtra("extra_csv_uri", uri.toString())
+                    }
+                    startActivity(intent)
                 }
-                startActivity(intent)
             } else if (probe == ZipProbeResult.ZIP_ENCRYPTED) {
-                importPwdDialog = ImportPasswordDialog(
-                    context = this,
-                    coroutineScope = lifecycleScope,
-                    onValidate = { pwd ->
-                        contentResolver.openInputStream(uri)?.use { raw ->
-                            ZipEncryptionUtil.validatePassword(raw, pwd)
-                        } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
-                            com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
-                        )
-                    },
-                    onResult = { result ->
-                        if (result is ImportPasswordResult.Confirmed) {
-                            lifecycleScope.launch {
-                                val tempDir = java.io.File(cacheDir, "temp_csv")
-                                if (!tempDir.exists()) tempDir.mkdirs()
-                                val tempCsvFile = java.io.File(tempDir, "temp_import_${System.currentTimeMillis()}.csv")
-                                var success = false
-                                try {
-                                    val entryNames = mutableListOf<String>()
-                                    withContext(Dispatchers.IO) {
-                                        contentResolver.openInputStream(uri)?.use { raw ->
-                                            ZipEncryptionUtil.forEachZipEntry(raw, result.password) { entryName, isDirectory, entryStream ->
-                                                entryNames.add(entryName)
-                                                if (!isDirectory && entryName.endsWith(".csv", ignoreCase = true)) {
-                                                    FileOutputStream(tempCsvFile).use { fos ->
-                                                        entryStream.copyTo(fos)
+                lifecycleScope.launch {
+                    val host = DialogHostActivity.acquire(this@SettingsActivity)
+                    if (isFinishing || isDestroyed) {
+                        DialogHostActivity.release(host)
+                        return@launch
+                    }
+                    dialogHost = host
+                    var current: ImportPasswordDialog? = null
+                    current = ImportPasswordDialog(
+                        context = host,
+                        coroutineScope = lifecycleScope,
+                        onValidate = { pwd ->
+                            contentResolver.openInputStream(uri)?.use { raw ->
+                                ZipEncryptionUtil.validatePassword(raw, pwd)
+                            } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
+                                com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
+                            )
+                        },
+                        onResult = { result ->
+                            if (importPwdDialog === current) {
+                                importPwdDialog = null
+                                releaseDialogHost(host)
+                            }
+                            if (result is ImportPasswordResult.Confirmed) {
+                                lifecycleScope.launch {
+                                    val tempDir = java.io.File(cacheDir, "temp_csv")
+                                    if (!tempDir.exists()) tempDir.mkdirs()
+                                    val tempCsvFile = java.io.File(tempDir, "temp_import_${System.currentTimeMillis()}.csv")
+                                    var success = false
+                                    try {
+                                        val entryNames = mutableListOf<String>()
+                                        withContext(Dispatchers.IO) {
+                                            contentResolver.openInputStream(uri)?.use { raw ->
+                                                ZipEncryptionUtil.forEachZipEntry(raw, result.password) { entryName, isDirectory, entryStream ->
+                                                    entryNames.add(entryName)
+                                                    if (!isDirectory && entryName.endsWith(".csv", ignoreCase = true)) {
+                                                        FileOutputStream(tempCsvFile).use { fos ->
+                                                            entryStream.copyTo(fos)
+                                                        }
                                                     }
+                                                    true
                                                 }
-                                                true
                                             }
                                         }
-                                    }
 
-                                    if (ZipImportRoutingUtil.isExactlyOneCsvEntry(entryNames) && tempCsvFile.exists()) {
-                                        success = true
-                                        val intent = Intent(this@SettingsActivity, CsvMappingActivity::class.java).apply {
-                                            putExtra("extra_csv_uri", android.net.Uri.fromFile(tempCsvFile).toString())
-                                            putExtra("extra_is_temp_file", true)
+                                        if (ZipImportRoutingUtil.isExactlyOneCsvEntry(entryNames) && tempCsvFile.exists()) {
+                                            success = true
+                                            val intent = Intent(this@SettingsActivity, CsvMappingActivity::class.java).apply {
+                                                putExtra("extra_csv_uri", android.net.Uri.fromFile(tempCsvFile).toString())
+                                                putExtra("extra_is_temp_file", true)
+                                            }
+                                            startActivity(intent)
+                                        } else {
+                                            tempCsvFile.delete()
+                                            Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
                                         }
-                                        startActivity(intent)
-                                    } else {
+                                    } catch (e: CancellationException) {
+                                        tempCsvFile.delete()
+                                        throw e
+                                    } catch (_: Exception) {
                                         tempCsvFile.delete()
                                         Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                                    } finally {
+                                        Arrays.fill(result.password, '\u0000')
                                     }
-                                } catch (e: CancellationException) {
-                                    tempCsvFile.delete()
-                                    throw e
-                                } catch (_: Exception) {
-                                    tempCsvFile.delete()
-                                    Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
-                                } finally {
-                                    Arrays.fill(result.password, '\u0000')
                                 }
                             }
                         }
-                    }
-                ).also { it.show() }
+                    )
+                    importPwdDialog = current
+                    current.show()
+                }
             }
         }
     }
@@ -298,28 +374,45 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             if (probe == ZipProbeResult.ZIP_ENCRYPTED) {
-                importPwdDialog = ImportPasswordDialog(
-                    context = this,
-                    coroutineScope = lifecycleScope,
-                    onValidate = { pwd ->
-                        contentResolver.openInputStream(uri)?.use { raw ->
-                            ZipEncryptionUtil.validatePassword(raw, pwd)
-                        } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
-                            com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
-                        )
-                    },
-                    onResult = { result ->
-                        if (result is ImportPasswordResult.Confirmed) {
-                            clearPendingBackupPassword()
-                            pendingBackupPassword = result.password
-                            val pwdCopy = result.password.copyOf()
-                            onBackupZipSelected(uri, pwdCopy)
-                        }
+                lifecycleScope.launch {
+                    val host = DialogHostActivity.acquire(this@SettingsActivity)
+                    if (isFinishing || isDestroyed) {
+                        DialogHostActivity.release(host)
+                        return@launch
                     }
-                ).also { it.show() }
+                    dialogHost = host
+                    var current: ImportPasswordDialog? = null
+                    current = ImportPasswordDialog(
+                        context = host,
+                        coroutineScope = lifecycleScope,
+                        onValidate = { pwd ->
+                            contentResolver.openInputStream(uri)?.use { raw ->
+                                ZipEncryptionUtil.validatePassword(raw, pwd)
+                            } ?: com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat(
+                                com.tzangzen.meishiire.util.PasswordValidationResult.InvalidFormat.MSG_CORRUPTED_ARCHIVE
+                            )
+                        },
+                        onResult = { result ->
+                            val isCurrent = (importPwdDialog === current)
+                            if (isCurrent) {
+                                importPwdDialog = null
+                            }
+                            if (result is ImportPasswordResult.Confirmed) {
+                                clearPendingBackupPassword()
+                                pendingBackupPassword = result.password
+                                val pwdCopy = result.password.copyOf()
+                                onBackupZipSelected(uri, pwdCopy, if (isCurrent) host else null)
+                            } else if (isCurrent) {
+                                releaseDialogHost(host)
+                            }
+                        }
+                    )
+                    importPwdDialog = current
+                    current.show()
+                }
             } else {
                 clearPendingBackupPassword()
-                onBackupZipSelected(uri, null)
+                onBackupZipSelected(uri, null, null)
             }
         }
     }
@@ -341,7 +434,9 @@ class SettingsActivity : AppCompatActivity() {
             setSupportActionBar(toolbar)
             supportActionBar?.setDisplayHomeAsUpEnabled(true)
             toolbar.setNavigationOnClickListener { finish() }
+            toolbar.limitContentWidth()
         }
+        findViewById<android.widget.ScrollView>(R.id.scrollSettingsContent)?.getChildAt(0)?.limitContentWidth()
 
         val rowTheme = findViewById<View>(R.id.rowThemeSetting)
         val rowLanguage = findViewById<View>(R.id.rowLanguageSetting)
@@ -516,25 +611,39 @@ class SettingsActivity : AppCompatActivity() {
             val stem = "Meishiire_Export_${dateStr}"
 
             exportPwdDialog?.dismissAndClear()
-            exportPwdDialog = ExportPasswordDialog(this, isCsvMode = true) { result ->
-                when (result) {
-                    is PasswordResult.NoEncryption -> {
-                        pendingCsvEncrypt = false
-                        clearPendingCsvPassword()
-                        exportCsvLauncher.launch("${stem}.csv")
+            lifecycleScope.launch {
+                val host = DialogHostActivity.acquire(this@SettingsActivity)
+                if (isFinishing || isDestroyed) {
+                    DialogHostActivity.release(host)
+                    return@launch
+                }
+                dialogHost = host
+                var current: ExportPasswordDialog? = null
+                current = ExportPasswordDialog(host, isCsvMode = true) { result ->
+                    if (exportPwdDialog === current) {
+                        exportPwdDialog = null
+                        releaseDialogHost(host)
                     }
-                    is PasswordResult.Encrypted -> {
-                        pendingCsvEncrypt = true
-                        pendingCsvPassword = result.password
-                        pendingCsvEntryName = "${stem}.csv"
-                        exportEncryptedCsvLauncher.launch("${stem}.zip")
-                    }
-                    is PasswordResult.Cancelled -> {
-                        clearPendingCsvPassword()
+                    when (result) {
+                        is PasswordResult.NoEncryption -> {
+                            pendingCsvEncrypt = false
+                            clearPendingCsvPassword()
+                            exportCsvLauncher.launch("${stem}.csv")
+                        }
+                        is PasswordResult.Encrypted -> {
+                            pendingCsvEncrypt = true
+                            pendingCsvPassword = result.password
+                            pendingCsvEntryName = "${stem}.csv"
+                            exportEncryptedCsvLauncher.launch("${stem}.zip")
+                        }
+                        is PasswordResult.Cancelled -> {
+                            clearPendingCsvPassword()
+                        }
                     }
                 }
+                exportPwdDialog = current
+                current.show()
             }
-            exportPwdDialog?.show()
         }
 
 
@@ -572,22 +681,43 @@ class SettingsActivity : AppCompatActivity() {
     private fun performCreateBackup() {
         cleanOldBackupCache()
         exportPwdDialog?.dismissAndClear()
-        exportPwdDialog = ExportPasswordDialog(this, isCsvMode = false) { result ->
-            when (result) {
-                is PasswordResult.NoEncryption -> doExecuteBackup(null)
-                is PasswordResult.Encrypted -> doExecuteBackup(result.password)
-                is PasswordResult.Cancelled -> {}
+        lifecycleScope.launch {
+            val host = DialogHostActivity.acquire(this@SettingsActivity)
+            if (isFinishing || isDestroyed) {
+                DialogHostActivity.release(host)
+                return@launch
             }
+            dialogHost = host
+            var current: ExportPasswordDialog? = null
+            current = ExportPasswordDialog(host, isCsvMode = false) { result ->
+                val isCurrent = (exportPwdDialog === current)
+                if (isCurrent) {
+                    exportPwdDialog = null
+                }
+                when (result) {
+                    is PasswordResult.NoEncryption -> doExecuteBackup(null, if (isCurrent) host else null)
+                    is PasswordResult.Encrypted -> doExecuteBackup(result.password, if (isCurrent) host else null)
+                    is PasswordResult.Cancelled -> if (isCurrent) releaseDialogHost(host)
+                }
+            }
+            exportPwdDialog = current
+            current.show()
         }
-        exportPwdDialog?.show()
     }
 
-    private fun doExecuteBackup(password: CharArray?) {
-        val progressDialog = BackupProgressDialog(this)
-        progressDialog.show(R.string.backup_progress_title_backup)
-
-        lifecycleScope.launch {
+    private fun doExecuteBackup(password: CharArray?, existingHost: Activity? = null) {
+        val job = lifecycleScope.launch {
+            var host: Activity? = existingHost
+            var progressDialog: BackupProgressDialog? = null
+            var dismissHandled = false
             try {
+                host = acquireOrReuseHost(existingHost) ?: return@launch
+                val activeHost = host
+                val dialog = BackupProgressDialog(activeHost)
+                progressDialog = dialog
+                backupProgressDialog = dialog
+                dialog.show(R.string.backup_progress_title_backup)
+
                 val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
                 val backupFileName = "Meishiire_Backup_$timestamp.zip"
                 val bDir = File(cacheDir, "backups").apply { if (!exists()) mkdirs() }
@@ -598,7 +728,7 @@ class SettingsActivity : AppCompatActivity() {
                         BackupRestoreManager.createBackupZip(
                             this@SettingsActivity,
                             destFile,
-                            onProgress = { stage, cur, total -> progressDialog.reportBackup(stage, cur, total) },
+                            onProgress = { stage, cur, total -> dialog.reportBackup(stage, cur, total) },
                             password = password
                         )
                     } finally {
@@ -606,25 +736,50 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
 
-                progressDialog.dismiss()
-                Toast.makeText(
-                    this@SettingsActivity,
-                    getString(R.string.backup_success_toast, manifest.cardCount),
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                shareBackupFile(destFile, backupFileName)
-
+                dismissHandled = true
+                dismissProgressAndThen(dialog) {
+                    releaseDialogHost(activeHost)
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            getString(R.string.backup_success_toast, manifest.cardCount),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        shareBackupFile(destFile, backupFileName)
+                    }
+                }
+            } catch (e: CancellationException) {
+                dismissHandled = true
+                val h = host
+                dismissProgressAndThen(progressDialog) {
+                    releaseDialogHost(h)
+                }
+                throw e
             } catch (e: Exception) {
-                progressDialog.dismiss()
-                Toast.makeText(
-                    this@SettingsActivity,
-                    getString(R.string.backup_fail_toast, e.message ?: ""),
-                    Toast.LENGTH_LONG
-                ).show()
+                dismissHandled = true
+                val h = host
+                val errMsg = e.message ?: ""
+                dismissProgressAndThen(progressDialog) {
+                    releaseDialogHost(h)
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            getString(R.string.backup_fail_toast, errMsg),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
             } finally {
                 password?.let { Arrays.fill(it, '\u0000') }
+                if (!dismissHandled) {
+                    progressDialog?.dismissNow()
+                    if (backupProgressDialog === progressDialog) backupProgressDialog = null
+                    releaseDialogHost(host)
+                }
             }
+        }
+        job.invokeOnCompletion {
+            password?.let { Arrays.fill(it, '\u0000') }
         }
     }
 
@@ -683,31 +838,41 @@ class SettingsActivity : AppCompatActivity() {
         exportPwdDialog = null
         importPwdDialog?.dismissAndClear()
         importPwdDialog = null
+        backupProgressDialog?.dismissNow()
+        backupProgressDialog = null
+        releaseDialogHost()
         clearPendingCsvPassword()
         clearPendingBackupPassword()
+        if (isFinishing) {
+            SettingsPlaceholderActivity.finishIfOpen()
+        }
         super.onDestroy()
     }
 
-    private fun onBackupZipSelected(zipUri: Uri, passwordCopy: CharArray?) {
+    private fun onBackupZipSelected(zipUri: Uri, passwordCopy: CharArray?, existingHost: Activity? = null) {
         val job = lifecycleScope.launch {
+            var handedOff = false
             try {
                 val manifest = withContext(Dispatchers.IO) {
                     BackupRestoreManager.validateAndReadManifest(this@SettingsActivity, zipUri, passwordCopy)
                 }
-                showRestoreModeDialog(zipUri, manifest)
+                handedOff = true
+                showRestoreModeDialog(zipUri, manifest, existingHost)
             } catch (e: VersionIncompatibleException) {
                 clearPendingBackupPassword()
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.restore_failed_title))
-                    .setMessage(getString(
+                val host = acquireOrReuseHost(existingHost) ?: return@launch
+                handedOff = true
+                showHostedAlert(host) {
+                    setTitle(getString(R.string.restore_failed_title))
+                    setMessage(getString(
                         R.string.restore_version_too_new,
                         e.dbVersion,
                         e.backupFormatVersion,
                         MeishiDatabaseHelper.DATABASE_VERSION,
                         BackupRestoreManager.CURRENT_BACKUP_FORMAT_VERSION
                     ))
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                    setPositiveButton(android.R.string.ok, null)
+                }
             } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
                 clearPendingBackupPassword()
                 Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
@@ -729,6 +894,9 @@ class SettingsActivity : AppCompatActivity() {
                 }
             } finally {
                 passwordCopy?.let { Arrays.fill(it, '\u0000') }
+                if (!handedOff) {
+                    releaseDialogHost(existingHost)
+                }
             }
         }
         job.invokeOnCompletion {
@@ -736,71 +904,81 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun showRestoreModeDialog(zipUri: Uri, manifest: BackupManifest) {
+    private fun showRestoreModeDialog(zipUri: Uri, manifest: BackupManifest, existingHost: Activity? = null) {
         val scanPwdCopy = pendingBackupPassword?.copyOf()
         val job = lifecycleScope.launch {
-            var scanFailed = false
-            val pair = withContext(Dispatchers.IO) {
-                var count = 0
-                var hasImg = false
-                try {
-                    val dbHelper = MeishiDatabaseHelper(this@SettingsActivity)
-                    val db = dbHelper.readableDatabase
-                    db.rawQuery("SELECT COUNT(*) FROM meishi", null).use { cursor ->
-                        if (cursor.moveToFirst()) count = cursor.getInt(0)
-                    }
-                } catch (_: Exception) {}
+            var handedOff = false
+            try {
+                var scanFailed = false
+                val pair = withContext(Dispatchers.IO) {
+                    var count = 0
+                    var hasImg = false
+                    try {
+                        val dbHelper = MeishiDatabaseHelper(this@SettingsActivity)
+                        val db = dbHelper.readableDatabase
+                        db.rawQuery("SELECT COUNT(*) FROM meishi", null).use { cursor ->
+                            if (cursor.moveToFirst()) count = cursor.getInt(0)
+                        }
+                    } catch (_: Exception) {}
 
-                try {
-                    contentResolver.openInputStream(zipUri)?.use { inputStream ->
-                        ZipEncryptionUtil.forEachZipEntry(inputStream, scanPwdCopy) { entryName, isDirectory, _ ->
-                            if (entryName.startsWith("images/") && !isDirectory) {
-                                hasImg = true
-                                false
-                            } else {
-                                true
+                    try {
+                        contentResolver.openInputStream(zipUri)?.use { inputStream ->
+                            ZipEncryptionUtil.forEachZipEntry(inputStream, scanPwdCopy) { entryName, isDirectory, _ ->
+                                if (entryName.startsWith("images/") && !isDirectory) {
+                                    hasImg = true
+                                    false
+                                } else {
+                                    true
+                                }
                             }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (scanPwdCopy != null) {
+                            scanFailed = true
+                        }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (scanPwdCopy != null) {
-                        scanFailed = true
-                    }
+                    Pair(count, hasImg)
                 }
-                Pair(count, hasImg)
-            }
 
-            if (scanFailed) {
-                clearPendingBackupPassword()
-                Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
-                return@launch
-            }
+                if (scanFailed) {
+                    clearPendingBackupPassword()
+                    Toast.makeText(this@SettingsActivity, R.string.dialog_import_pwd_invalid, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
 
-            val localCount = pair.first
-            val hasImages = pair.second
+                val localCount = pair.first
+                val hasImages = pair.second
 
-            if (!isFinishing && !isDestroyed) {
-                RestoreModeSelectDialog(
-                    context = this@SettingsActivity,
-                    manifest = manifest,
-                    localCardCount = localCount,
-                    hasImagesInBackup = hasImages,
-                    onSelectMerge = {
-                        val restorePwd = pendingBackupPassword?.copyOf()
-                        clearPendingBackupPassword()
-                        executeRestoreWorkflow(zipUri, isOverwrite = false, password = restorePwd)
-                    },
-                    onSelectOverwrite = {
-                        val restorePwd = pendingBackupPassword?.copyOf()
-                        clearPendingBackupPassword()
-                        executeRestoreWorkflow(zipUri, isOverwrite = true, password = restorePwd)
-                    },
-                    onDismissWithoutAction = {
-                        clearPendingBackupPassword()
-                    }
-                ).show()
+                if (!isFinishing && !isDestroyed) {
+                    val host = acquireOrReuseHost(existingHost) ?: return@launch
+                    handedOff = true
+                    RestoreModeSelectDialog(
+                        context = host,
+                        manifest = manifest,
+                        localCardCount = localCount,
+                        hasImagesInBackup = hasImages,
+                        onSelectMerge = {
+                            val restorePwd = pendingBackupPassword?.copyOf()
+                            clearPendingBackupPassword()
+                            executeRestoreWorkflow(zipUri, isOverwrite = false, password = restorePwd, existingHost = host)
+                        },
+                        onSelectOverwrite = {
+                            val restorePwd = pendingBackupPassword?.copyOf()
+                            clearPendingBackupPassword()
+                            executeRestoreWorkflow(zipUri, isOverwrite = true, password = restorePwd, existingHost = host)
+                        },
+                        onDismissWithoutAction = {
+                            clearPendingBackupPassword()
+                            releaseDialogHost(host)
+                        }
+                    ).show()
+                }
+            } finally {
+                if (!handedOff) {
+                    releaseDialogHost(existingHost)
+                }
             }
         }
         job.invokeOnCompletion {
@@ -808,29 +986,43 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun executeRestoreWorkflow(zipUri: Uri, isOverwrite: Boolean, password: CharArray? = null) {
-        val progressDialog = BackupProgressDialog(this)
-        progressDialog.showRestore()
-
+    private fun executeRestoreWorkflow(
+        zipUri: Uri,
+        isOverwrite: Boolean,
+        password: CharArray? = null,
+        existingHost: Activity? = null
+    ) {
         val job = lifecycleScope.launch {
+            var host: Activity? = existingHost
+            var progressDialog: BackupProgressDialog? = null
+            var dismissHandled = false
             try {
+                host = acquireOrReuseHost(existingHost) ?: return@launch
+                val activeHost = host
+                val dialog = BackupProgressDialog(activeHost)
+                progressDialog = dialog
+                backupProgressDialog = dialog
+                dialog.showRestore()
+
                 val result = BackupRestoreManager.executeRestore(
                     this@SettingsActivity,
                     zipUri,
                     isOverwrite,
                     password = password,
-                    onProgress = { s, c, t -> progressDialog.reportRestore(isOverwrite, s, c, t) },
-                    onDuplicateReview = { active -> progressDialog.setCollapsed(active) }
+                    onProgress = { s, c, t -> dialog.reportRestore(isOverwrite, s, c, t) },
+                    onDuplicateReview = { active -> dialog.setCollapsed(active) },
+                    dialogContext = activeHost
                 )
 
-                progressDialog.dismiss()
-
+                dismissHandled = true
                 if (result.isAborted) {
-                    AlertDialog.Builder(this@SettingsActivity)
-                        .setTitle(getString(R.string.restore_dialog_title))
-                        .setMessage(getString(R.string.restore_aborted_message))
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                    dismissProgressAndThen(dialog) {
+                        showHostedAlert(activeHost) {
+                            setTitle(getString(R.string.restore_dialog_title))
+                            setMessage(getString(R.string.restore_aborted_message))
+                            setPositiveButton(android.R.string.ok, null)
+                        }
+                    }
                     return@launch
                 }
 
@@ -842,42 +1034,64 @@ class SettingsActivity : AppCompatActivity() {
                     result.restoredPhotosCount
                 )
 
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.restore_success_title))
-                    .setMessage(summary)
-                    .setPositiveButton(getString(R.string.dialog_btn_done), null)
-                    .show()
-
+                dismissProgressAndThen(dialog) {
+                    showHostedAlert(activeHost) {
+                        setTitle(getString(R.string.restore_success_title))
+                        setMessage(summary)
+                        setPositiveButton(getString(R.string.dialog_btn_done), null)
+                    }
+                }
             } catch (e: com.tzangzen.meishiire.EncryptedBackupPasswordRequiredException) {
-                progressDialog.dismiss()
-                Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
+                dismissHandled = true
+                val h = host
+                dismissProgressAndThen(progressDialog) {
+                    releaseDialogHost(h)
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@SettingsActivity, R.string.dialog_export_pwd_aborted, Toast.LENGTH_LONG).show()
+                    }
+                }
             } catch (e: CancellationException) {
-                progressDialog.dismiss()
+                dismissHandled = true
+                val h = host
+                dismissProgressAndThen(progressDialog) {
+                    releaseDialogHost(h)
+                }
                 throw e
             } catch (e: RestoreRollbackFailedException) {
-                progressDialog.dismiss()
+                dismissHandled = true
                 android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.restore_failed_title))
-                    .setMessage(
-                        getString(
-                            R.string.restore_failed_rollback_failed,
-                            e.rescueFile?.absolutePath ?: ""
-                        )
-                    )
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                val h = host
+                val rescuePath = e.rescueFile?.absolutePath ?: ""
+                dismissProgressAndThen(progressDialog) {
+                    if (h != null) {
+                        showHostedAlert(h) {
+                            setTitle(getString(R.string.restore_failed_title))
+                            setMessage(getString(R.string.restore_failed_rollback_failed, rescuePath))
+                            setPositiveButton(android.R.string.ok, null)
+                        }
+                    }
+                }
             } catch (e: Exception) {
-                progressDialog.dismiss()
+                dismissHandled = true
                 android.util.Log.w("SettingsActivity", "restore failed: " + e.javaClass.simpleName)
                 val errNotice = getString(R.string.restore_failed_rollback)
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(getString(R.string.restore_failed_title))
-                    .setMessage(errNotice)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                val h = host
+                dismissProgressAndThen(progressDialog) {
+                    if (h != null) {
+                        showHostedAlert(h) {
+                            setTitle(getString(R.string.restore_failed_title))
+                            setMessage(errNotice)
+                            setPositiveButton(android.R.string.ok, null)
+                        }
+                    }
+                }
             } finally {
                 password?.let { Arrays.fill(it, '\u0000') }
+                if (!dismissHandled) {
+                    progressDialog?.dismissNow()
+                    if (backupProgressDialog === progressDialog) backupProgressDialog = null
+                    releaseDialogHost(host)
+                }
             }
         }
         job.invokeOnCompletion {
@@ -1245,6 +1459,13 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         updateExternalAiSummary()
         updateDebugEvaluationCardVisibility()
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        if (isTopResumedActivity) {
+            updateExternalAiSummary()
+            updateDebugEvaluationCardVisibility()
+        }
     }
 
     private fun updateExternalAiSummary() {

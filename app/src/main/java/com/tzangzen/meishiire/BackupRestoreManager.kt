@@ -276,7 +276,8 @@ object BackupRestoreManager {
         isRollback: Boolean = false,
         password: CharArray? = null,
         onProgress: ((stage: Int, current: Int, total: Int) -> Unit)? = null,
-        onDuplicateReview: ((active: Boolean) -> Unit)? = null
+        onDuplicateReview: ((active: Boolean) -> Unit)? = null,
+        dialogContext: Context = context
     ): RestoreResult = withContext(Dispatchers.IO) {
         // 1. Pre-check (when password is null, probeFormat runs before snapshot, photos, or DB writes)
         onProgress?.invoke(1, 0, 1)
@@ -414,6 +415,15 @@ object BackupRestoreManager {
                 for ((i, item) in pendingCards.withIndex()) {
                     val tempCard = item.second.copy(id = -(i + 1L))
                     val dupResult = MeishiDuplicateDetector.findTopDuplicate(context, tempCard, existingCards)
+                        ?: existingCards.firstOrNull { isSameCardContent(it, tempCard) }?.let { matched ->
+                            val reasons = buildList {
+                                add(context.getString(R.string.dup_reason_name))
+                                if (tempCard.company.isNotBlank()) {
+                                    add(context.getString(R.string.dup_reason_company))
+                                }
+                            }
+                            DuplicateCheckResult(matchedCard = matched, score = 100, reasons = reasons)
+                        }
                     if (dupResult != null) {
                         suspectList.add(Triple(item.first, tempCard, dupResult))
                     } else {
@@ -459,7 +469,7 @@ object BackupRestoreManager {
                         val userChoice = withContext(Dispatchers.Main) {
                             suspendCancellableCoroutine<DuplicateUserChoice> { cont ->
                                 val dialog = DuplicateDiffDialog(
-                                    context = context,
+                                    context = dialogContext,
                                     existing = matchedCard,
                                     incoming = incomingCard,
                                     reasons = reasonItems,
@@ -757,6 +767,22 @@ internal fun mergeRestoredCard(matched: Meishi, incoming: Meishi, choices: Map<S
     }
     return base.copy(tags = mergedTags, notes = mergedNotes)
 }
+
+internal fun isSameCardContent(a: Meishi, b: Meishi): Boolean =
+    a.lastName == b.lastName &&
+        a.firstName == b.firstName &&
+        a.lastNameKana == b.lastNameKana &&
+        a.firstNameKana == b.firstNameKana &&
+        a.company == b.company &&
+        a.department == b.department &&
+        a.title == b.title &&
+        a.phoneMain == b.phoneMain &&
+        a.phoneDirect == b.phoneDirect &&
+        a.phoneMobile == b.phoneMobile &&
+        a.fax == b.fax &&
+        a.email == b.email &&
+        a.website == b.website &&
+        a.address == b.address
 
 internal fun resolveRestoredId(id: Long, tempToNew: Map<Long, Long>): Long? =
     if (id > 0L) id else tempToNew[id]

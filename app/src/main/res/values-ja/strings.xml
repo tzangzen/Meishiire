@@ -606,4 +606,6 @@ Androidバージョン: %2$s
     <string name="restore_stage_register_desc">名刺データをデータベースに書き込んでいます。</string>
     <string name="crash_dialog_title">前回のクラッシュログを検出しました</string>
     <string name="btn_close">閉じる</string>
+    <string name="detail_placeholder_hint">名刺を選んでください</string>
+    <string name="settings_placeholder_hint">設定項目を選んでください</string>
 </resources>

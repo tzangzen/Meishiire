@@ -16,8 +16,10 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import com.tzangzen.meishiire.ui.FullscreenImageViewer
+import android.view.Gravity
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
+import kotlin.math.roundToInt
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
 import android.app.DatePickerDialog
@@ -121,6 +123,7 @@ class MeishiDetailActivity : AppCompatActivity() {
         ivBackCardImage = findViewById(R.id.ivBackCardImage)
         digitalCardFull = findViewById(R.id.digitalCardFull)
         btnFlipCard = findViewById(R.id.btnFlipCard)
+        setupDigitalCardAspectRatio()
 
         tvEmptyTags = findViewById(R.id.tvEmptyTags)
         chipGroupDetailTags = findViewById(R.id.chipGroupDetailTags)
@@ -142,6 +145,31 @@ class MeishiDetailActivity : AppCompatActivity() {
     }
 
     private var isFlipping = false
+
+    private fun setupDigitalCardAspectRatio() {
+        val container = findViewById<View>(R.id.containerCardImage) ?: return
+        val applySize = Runnable {
+            val containerW = container.width - container.paddingLeft - container.paddingRight
+            val containerH = container.height - container.paddingTop - container.paddingBottom
+            if (containerW <= 0 || containerH <= 0) return@Runnable
+            val targetW = minOf(containerW, (containerH * 91f / 55f).roundToInt())
+            val targetH = minOf(containerH, (targetW * 55f / 91f).roundToInt())
+            val lp = digitalCardFull.layoutParams as? FrameLayout.LayoutParams ?: return@Runnable
+            if (lp.width != targetW || lp.height != targetH || lp.gravity != Gravity.CENTER) {
+                lp.width = targetW
+                lp.height = targetH
+                lp.gravity = Gravity.CENTER
+                digitalCardFull.layoutParams = lp
+            }
+        }
+        container.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val sizeChanged = (right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)
+            if (sizeChanged) {
+                container.post(applySize)
+            }
+        }
+        container.post(applySize)
+    }
 
     private fun toggleCardSide() {
         val card = currentMeishi ?: return
@@ -612,7 +640,7 @@ class MeishiDetailActivity : AppCompatActivity() {
             if (isLanguageChange && card.cardLang != newLang) {
                 // Text unchanged, but card language changed: persist new language and refresh glyph rendering
                 val updated = card.copy(cardLang = newLang)
-                dbHelper.updateMeishi(updated)
+                updateCardAndNotify(updated)
                 loadMeishiDetail()
                 Toast.makeText(this, getString(R.string.toast_re_recognize_no_diff), Toast.LENGTH_SHORT).show()
             } else {
@@ -825,7 +853,7 @@ class MeishiDetailActivity : AppCompatActivity() {
             cardLang = newLangToApply ?: cur.cardLang
         )
 
-        dbHelper.updateMeishi(updated)
+        updateCardAndNotify(updated)
         loadMeishiDetail()
     }
 
@@ -1077,6 +1105,7 @@ class MeishiDetailActivity : AppCompatActivity() {
             .setMessage(getString(R.string.dialog_delete_message))
             .setPositiveButton(getString(R.string.dialog_btn_delete)) { _, _ ->
                 dbHelper.deleteMeishi(meishiId)
+                onCardUpdated?.invoke()
                 Toast.makeText(this, getString(R.string.toast_card_deleted), Toast.LENGTH_SHORT).show()
                 finish()
             }
@@ -1456,7 +1485,7 @@ class MeishiDetailActivity : AppCompatActivity() {
                 if (!card.tags.contains(newTag)) {
                     val updatedTags = card.tags.toMutableList().apply { add(newTag) }
                     val updatedCard = card.copy(tags = updatedTags)
-                    dbHelper.updateMeishi(updatedCard)
+                    updateCardAndNotify(updatedCard)
                     currentMeishi = updatedCard
                     refreshTags(updatedCard)
                     Toast.makeText(this, getString(R.string.toast_tag_added), Toast.LENGTH_SHORT).show()
@@ -1470,9 +1499,18 @@ class MeishiDetailActivity : AppCompatActivity() {
         val card = currentMeishi ?: return
         val updatedTags = card.tags.filter { it != tagToRemove }
         val updatedCard = card.copy(tags = updatedTags)
-        dbHelper.updateMeishi(updatedCard)
+        updateCardAndNotify(updatedCard)
         currentMeishi = updatedCard
         refreshTags(updatedCard)
         Toast.makeText(this, getString(R.string.toast_tag_deleted), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateCardAndNotify(updated: Meishi) {
+        dbHelper.updateMeishi(updated)
+        onCardUpdated?.invoke()
+    }
+
+    companion object {
+        var onCardUpdated: (() -> Unit)? = null
     }
 }

@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.tzangzen.meishiire.util.limitContentWidth
 
 enum class DuplicateScenario {
     CSV_IMPORT,
@@ -97,6 +98,15 @@ class DuplicateDiffDialog(
                     navInsets.bottom + (12 * density).toInt()
                 )
                 insets
+            }
+        }
+
+        if (context is DialogHostActivity) {
+            val contentRoot = dialog.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) as? ViewGroup
+            if (contentRoot != null) {
+                for (i in 0 until contentRoot.childCount) {
+                    contentRoot.getChildAt(i).limitContentWidth()
+                }
             }
         }
 

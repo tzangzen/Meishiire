@@ -606,4 +606,6 @@
     <string name="restore_stage_register_desc">正在把名片数据写入数据库。</string>
     <string name="crash_dialog_title">检测到上次闪退日志</string>
     <string name="btn_close">关闭</string>
+    <string name="detail_placeholder_hint">请选择名片</string>
+    <string name="settings_placeholder_hint">请选择设置项</string>
 </resources>

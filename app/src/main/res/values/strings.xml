@@ -611,4 +611,6 @@ Language: %4$s
     <string name="restore_stage_register_desc">Writing card data to the database.</string>
     <string name="crash_dialog_title">Previous crash log detected</string>
     <string name="btn_close">Close</string>
+    <string name="detail_placeholder_hint">Select a card</string>
+    <string name="settings_placeholder_hint">Select a setting</string>
 </resources>

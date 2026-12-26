@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:window="http://schemas.android.com/apk/res-auto">
+    <SplitPairRule
+        window:splitRatio="0.38"
+        window:splitMinWidthDp="840"
+        window:splitMinSmallestWidthDp="600"
+        window:splitMaxAspectRatioInPortrait="alwaysAllow"
+        window:finishPrimaryWithSecondary="never"
+        window:finishSecondaryWithPrimary="always"
+        window:clearTop="true">
+        <SplitPairFilter
+            window:primaryActivityName="com.tzangzen.meishiire.MainActivity"
+            window:secondaryActivityName="com.tzangzen.meishiire.MeishiDetailActivity" />
+    </SplitPairRule>
+
+    <SplitPlaceholderRule
+        window:placeholderActivityName="com.tzangzen.meishiire.DetailPlaceholderActivity"
+        window:splitRatio="0.38"
+        window:splitMinWidthDp="840"
+        window:splitMinSmallestWidthDp="600"
+        window:splitMaxAspectRatioInPortrait="alwaysAllow"
+        window:finishPrimaryWithPlaceholder="always"
+        window:stickyPlaceholder="false">
+        <ActivityFilter
+            window:activityName="com.tzangzen.meishiire.MainActivity" />
+    </SplitPlaceholderRule>
+
+    <SplitPairRule
+        window:splitRatio="0.38"
+        window:splitMinWidthDp="840"
+        window:splitMinSmallestWidthDp="600"
+        window:splitMaxAspectRatioInPortrait="alwaysAllow"
+        window:finishPrimaryWithSecondary="never"
+        window:finishSecondaryWithPrimary="always"
+        window:clearTop="true">
+        <SplitPairFilter
+            window:primaryActivityName="com.tzangzen.meishiire.SettingsActivity"
+            window:secondaryActivityName="com.tzangzen.meishiire.ExternalAiListActivity" />
+        <SplitPairFilter
+            window:primaryActivityName="com.tzangzen.meishiire.SettingsActivity"
+            window:secondaryActivityName="com.tzangzen.meishiire.OssLicensesActivity" />
+    </SplitPairRule>
+
+    <SplitPlaceholderRule
+        window:placeholderActivityName="com.tzangzen.meishiire.SettingsPlaceholderActivity"
+        window:splitRatio="0.38"
+        window:splitMinWidthDp="840"
+        window:splitMinSmallestWidthDp="600"
+        window:splitMaxAspectRatioInPortrait="alwaysAllow"
+        window:finishPrimaryWithPlaceholder="always"
+        window:stickyPlaceholder="false">
+        <ActivityFilter
+            window:activityName="com.tzangzen.meishiire.SettingsActivity" />
+    </SplitPlaceholderRule>
+
+    <ActivityRule window:alwaysExpand="true">
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.AddMeishiActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.CropActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.CsvMappingActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.PromptEvaluationActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.BackupSaveActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.BiometricAuthActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.PinAuthActivity" />
+        <ActivityFilter window:activityName="com.tzangzen.meishiire.DialogHostActivity" />
+    </ActivityRule>
+</resources>

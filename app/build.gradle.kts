@@ -137,6 +137,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.window:window:1.4.0")
     implementation("net.lingala.zip4j:zip4j:2.11.6")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")

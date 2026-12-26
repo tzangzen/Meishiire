@@ -17,7 +17,11 @@
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Meishiire">
-        
+
+        <property
+            android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+            android:value="true" />
+
         <activity
             android:name=".SplashActivity"
             android:theme="@style/Theme.Meishiire.Splash"
@@ -34,6 +38,7 @@
 
         <activity
             android:name=".AddMeishiActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false" />
 
         <activity
@@ -42,6 +47,17 @@
 
         <activity
             android:name=".MeishiDetailActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false" />
+
+        <activity
+            android:name=".DetailPlaceholderActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false" />
+
+        <activity
+            android:name=".SettingsPlaceholderActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false" />
 
         <activity
@@ -52,6 +68,7 @@
         <activity
             android:name=".SettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:taskAffinity="${applicationId}.settings"
             android:exported="false" />
 
         <activity
@@ -59,6 +76,12 @@
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|layoutDirection|uiMode|locale" />
+
+        <activity
+            android:name=".DialogHostActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Meishiire.DialogHost"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|layoutDirection|uiMode|locale|density|fontScale" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -72,6 +95,7 @@
 
             <activity
             android:name=".CsvMappingActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false"
             android:label="@string/title_csv_mapping" />
             <activity
@@ -90,9 +114,11 @@
             android:exported="false" />
         <activity
             android:name=".GeminiApiSettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false" />
         <activity
             android:name=".ProviderSettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false" />
     </application>
 

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import kotlinx.coroutines.delay
 
 object BiometricLockManager {
     private const val PREF_NAME = "meishiire_security_prefs"
@@ -107,6 +108,12 @@ object BiometricLockManager {
             TIMEOUT_15_MINUTES -> context.getString(R.string.biometric_timeout_15m)
             TIMEOUT_1_HOUR -> context.getString(R.string.biometric_timeout_1h)
             else -> context.getString(R.string.biometric_timeout_1m)
+        }
+    }
+
+    suspend fun awaitUnlock(context: Context) {
+        while (isBiometricLockEnabled(context) && !isSessionUnlocked) {
+            delay(200)
         }
     }
 

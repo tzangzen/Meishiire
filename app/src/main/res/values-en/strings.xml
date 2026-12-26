@@ -65,4 +65,6 @@
     <string name="prompt_eval_entry_desc">Run test cases to compare Chinese/English prompts, few-shot, and context scope accuracy</string>
     <string name="crash_dialog_title">Previous crash log detected</string>
     <string name="btn_close">Close</string>
+    <string name="detail_placeholder_hint">Select a card</string>
+    <string name="settings_placeholder_hint">Select a setting</string>
 </resources>
