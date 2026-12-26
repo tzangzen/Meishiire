@@ -845,6 +845,7 @@ class SettingsActivity : AppCompatActivity() {
         clearPendingBackupPassword()
         if (isFinishing) {
             SettingsPlaceholderActivity.finishIfOpen()
+            (application as? MeishiireApp)?.finishSettingsSubPages()
         }
         super.onDestroy()
     }

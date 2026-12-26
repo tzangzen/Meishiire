@@ -12,6 +12,11 @@ class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
 
     private var activityReferences = 0
     private var isActivityChangingConfigurations = false
+    private val settingsSubPages = mutableSetOf<Activity>()
+
+    fun finishSettingsSubPages() {
+        settingsSubPages.toList().forEach { it.finish() }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -39,9 +44,19 @@ class MeishiireApp : Application(), Application.ActivityLifecycleCallbacks {
         }
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (activity is ExternalAiListActivity ||
+            activity is GeminiApiSettingsActivity ||
+            activity is ProviderSettingsActivity ||
+            activity is OssLicensesActivity
+        ) {
+            settingsSubPages.add(activity)
+        }
+    }
     override fun onActivityResumed(activity: Activity) {}
     override fun onActivityPaused(activity: Activity) {}
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-    override fun onActivityDestroyed(activity: Activity) {}
+    override fun onActivityDestroyed(activity: Activity) {
+        settingsSubPages.remove(activity)
+    }
 }

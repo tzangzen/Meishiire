@@ -75,7 +75,7 @@ object OrgDictionaries {
         // English titles
         "Executive Vice President", "Senior Vice President", "Vice President", "General Manager", "Deputy General Manager",
         "Managing Director", "Executive Director", "Senior Director", "Associate Director", "Art Director", "Technical Director", "Director",
-        "Senior Manager, Global Sales", "Senior Manager", "Assistant Manager", "Project Manager", "Product Manager", "Account Manager", "Sales Manager", "Marketing Manager", "IT Manager", "HR Manager", "R&D Manager", "Administration Manager", "Centre Manager", "Center Manager", "Laboratory Manager", "Lab Manager", "Branch Manager", "Manager",
+        "Senior Manager, Global Sales", "Senior Manager", "Assistant Manager", "Project Manager", "Product Manager", "Account Manager", "Sales Manager", "Marketing Manager", "Engineering Manager", "IT Manager", "HR Manager", "R&D Manager", "Administration Manager", "Centre Manager", "Center Manager", "Laboratory Manager", "Lab Manager", "Branch Manager", "Manager",
         "Chief Executive Officer", "Chief Operating Officer", "Chief Financial Officer", "Chief Technology Officer", "Chief Information Officer", "Chief Marketing Officer", "Chief Scientific Officer",
         "President & CEO", "President and CEO", "Co-Founder", "Founder", "President", "Partner", "Senior Partner", "Managing Partner",
         "Principal Engineer", "Senior Engineer", "Software Engineer", "Sales Engineer", "System Engineer", "Systems Engineer", "Chief Engineer", "Engineer",

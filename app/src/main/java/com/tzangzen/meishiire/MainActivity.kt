@@ -680,6 +680,7 @@ class MainActivity : AppCompatActivity() {
         layoutNormalHeader.visibility = View.GONE
         layoutSearchHeader.visibility = View.GONE
         layoutSelectionHeader.visibility = View.VISIBLE
+        findViewById<FloatingActionButton>(R.id.btnAddMeishi).hide()
         adapter.enterSelectionMode(initialSelectedId)
     }
 
@@ -691,6 +692,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             layoutNormalHeader.visibility = View.VISIBLE
         }
+        findViewById<FloatingActionButton>(R.id.btnAddMeishi).show()
     }
 
     private fun updateSelectionHeader(count: Int) {
