@@ -24,6 +24,7 @@ class SplashActivity : AppCompatActivity() {
 
         val wasEnabled = BiometricLockManager.isBiometricLockEnabled(this)
         if (BiometricLockManager.shouldAuthenticate(this)) {
+            BiometricLockManager.isSessionUnlocked = false
             promptBiometricAuthentication()
         } else {
             // Notify user if lock was auto-disabled after device lost screen lock credentials
