@@ -17,6 +17,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -40,6 +41,7 @@ import java.util.Locale
 
 import com.tzangzen.meishiire.ui.ExportPasswordDialog
 import com.tzangzen.meishiire.ui.PasswordResult
+import com.tzangzen.meishiire.util.CardSearch
 import com.tzangzen.meishiire.util.ExportSecurityUtil
 import com.tzangzen.meishiire.util.SecurityCheckResult
 import com.tzangzen.meishiire.util.ZipEncryptionUtil
@@ -64,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSearchClear: ImageButton
     private lateinit var etSearch: EditText
     private lateinit var tvEmpty: TextView
+    private lateinit var scrollEmptyGuide: ScrollView
     private lateinit var rvMeishiList: RecyclerView
 
     private lateinit var btnSelectionClose: ImageButton
@@ -343,6 +346,7 @@ class MainActivity : AppCompatActivity() {
         btnSearchClear = findViewById(R.id.btnSearchClear)
         etSearch = findViewById(R.id.etSearch)
         tvEmpty = findViewById(R.id.tvEmpty)
+        scrollEmptyGuide = findViewById(R.id.scrollEmptyGuide)
         rvMeishiList = findViewById(R.id.rvMeishiList)
 
         btnSelectionClose = findViewById(R.id.btnSelectionClose)
@@ -375,6 +379,19 @@ class MainActivity : AppCompatActivity() {
 
         btnAddMeishi.setOnClickListener {
             val intent = Intent(this, AddMeishiActivity::class.java)
+            startActivity(intent)
+        }
+
+        findViewById<Button>(R.id.btnEmptyGuideAdd).setOnClickListener {
+            startActivity(Intent(this, AddMeishiActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnEmptyGuideImportCsv).setOnClickListener {
+            val intent = Intent(this, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_START_CSV_IMPORT, true)
+            if (ActivityEmbeddingController.getInstance(this).isActivityEmbedded(this)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
             startActivity(intent)
         }
 
@@ -517,8 +534,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyFilterAndSort() {
-        val query = currentSearchQuery.lowercase()
-
         val filtered = allCards.filter { meishi ->
             val matchTag = if (selectedTagFilter != null) {
                 meishi.tags.contains(selectedTagFilter)
@@ -526,23 +541,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
 
-            val matchQuery = if (query.isNotBlank()) {
-                val fullName = "${meishi.lastName} ${meishi.firstName}".lowercase()
-                val fullNameKana = "${meishi.lastNameKana} ${meishi.firstNameKana}".lowercase()
-                val company = meishi.company.lowercase()
-                val department = meishi.department.lowercase()
-                val title = meishi.title.lowercase()
-                val notes = meishi.notes.lowercase()
-
-                fullName.contains(query) ||
-                        fullNameKana.contains(query) ||
-                        company.contains(query) ||
-                        department.contains(query) ||
-                        title.contains(query) ||
-                        notes.contains(query)
-            } else {
-                true
-            }
+            val matchQuery = CardSearch.matches(meishi, currentSearchQuery)
 
             matchTag && matchQuery
         }
@@ -568,12 +567,22 @@ class MainActivity : AppCompatActivity() {
 
         adapter.updateData(sorted)
 
-        if (sorted.isEmpty()) {
-            tvEmpty.visibility = View.VISIBLE
-            rvMeishiList.visibility = View.GONE
-        } else {
-            tvEmpty.visibility = View.GONE
-            rvMeishiList.visibility = View.VISIBLE
+        when {
+            allCards.isEmpty() -> {
+                scrollEmptyGuide.visibility = View.VISIBLE
+                tvEmpty.visibility = View.GONE
+                rvMeishiList.visibility = View.GONE
+            }
+            sorted.isEmpty() -> {
+                scrollEmptyGuide.visibility = View.GONE
+                tvEmpty.visibility = View.VISIBLE
+                rvMeishiList.visibility = View.GONE
+            }
+            else -> {
+                scrollEmptyGuide.visibility = View.GONE
+                tvEmpty.visibility = View.GONE
+                rvMeishiList.visibility = View.VISIBLE
+            }
         }
 
         if (adapter.isSelectionMode) {

@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Meishiire</string>
     <string name="title_card_list">名片列表</string>
-    <string name="search_hint">搜索姓名、假名、公司、职位或备注…</string>
+    <string name="search_hint">搜索姓名、公司、电话、邮箱等…</string>
     <string name="empty_card_list">未找到匹配的名片</string>
+    <string name="empty_guide_title">还没有名片</string>
+    <string name="empty_guide_body">可以拍摄名片，或导入从其他应用导出的 CSV。</string>
     <string name="btn_add_card">添加新名片</string>
 
     <string name="title_add_card">添加新名片</string>

@@ -615,7 +615,7 @@ class SettingsActivity : AppCompatActivity() {
         checkAiDirectImageAvailability()
 
         rowImportCsv.setOnClickListener {
-            selectCsvLauncher.launch(arrayOf("text/comma-separated-values", "text/csv", "application/csv", "*/*"))
+            launchCsvImport()
         }
 
         findViewById<android.view.View>(R.id.rowExportCsv)?.setOnClickListener {
@@ -676,6 +676,14 @@ class SettingsActivity : AppCompatActivity() {
         setupAboutSection()
         pendingCsvEncrypt = savedInstanceState?.getBoolean(KEY_PENDING_CSV_ENCRYPT, false) ?: false
         cleanOldBackupCache()
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_START_CSV_IMPORT, false)) {
+            intent.removeExtra(EXTRA_START_CSV_IMPORT)
+            launchCsvImport()
+        }
+    }
+
+    private fun launchCsvImport() {
+        selectCsvLauncher.launch(arrayOf("text/comma-separated-values", "text/csv", "application/csv", "*/*"))
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -1302,6 +1310,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_START_CSV_IMPORT = "extra_start_csv_import"
         private const val KEY_PENDING_CSV_ENCRYPT = "key_pending_csv_encrypt"
         private const val FEEDBACK_EMAIL = "info@meishiire.app"
         private const val CHOICE_THEME = "theme"

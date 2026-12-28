@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Meishiire</string>
     <string name="title_card_list">名刺一覧</string>
-    <string name="search_hint">氏名、カナ、会社名、役職、メモを検索…</string>
+    <string name="search_hint">氏名、会社名、電話、メールなどを検索…</string>
     <string name="empty_card_list">該当する名刺が見つかりません</string>
+    <string name="empty_guide_title">まだ名刺がありません</string>
+    <string name="empty_guide_body">名刺を撮影するか、ほかのアプリから書き出した CSV を取り込めます。</string>
     <string name="btn_add_card">新しい名刺を追加</string>
 
     <string name="title_add_card">名刺の新規登録</string>

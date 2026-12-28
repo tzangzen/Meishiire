@@ -42,13 +42,13 @@ enum class MeishiFieldTarget(val displayNameRes: Int) {
                 h in listOf("フリガナ", "ふりがな", "カナ", "かな", "読み", "よみ", "kananame", "reading") -> FULL_NAME_KANA
 
                 h in listOf("会社名", "企業名", "法人名", "勤務先", "所属企業", "会社", "company", "organization", "corp") -> COMPANY
-                h in listOf("部署", "所属", "部門", "課", "本部", "所属部署", "department", "division", "dept") -> DEPARTMENT
+                h in listOf("部署", "所属", "部門", "課", "本部", "所属部署", "部署名", "department", "division", "dept") -> DEPARTMENT
                 h in listOf("役職", "肩書", "職位", "称号", "役職・肩書", "役職・肩書(..", "title", "position", "role") -> TITLE
 
-                h in listOf("代表電話", "会社電話", "代表tel", "tel", "phone", "電話", "電話番号", "companyphone", "mainphone") -> PHONE_MAIN
-                h in listOf("直通", "直通電話", "ダイヤルイン", "direct", "dialin", "directphone") -> PHONE_DIRECT
+                h in listOf("代表電話", "会社電話", "代表tel", "tel会社", "tel", "phone", "電話", "電話番号", "companyphone", "mainphone") -> PHONE_MAIN
+                h in listOf("直通", "直通電話", "ダイヤルイン", "tel直通", "direct", "dialin", "directphone") -> PHONE_DIRECT
                 h in listOf("携帯", "携帯電話", "モバイル", "携帯電話番号", "mobile", "cell", "cellphone", "mobilephone") -> PHONE_MOBILE
-                h in listOf("fax", "ファックス", "ファクシミリ") -> FAX
+                h in listOf("fax", "fax番号", "会社fax", "ファックス", "ファクシミリ") -> FAX
 
                 h in listOf("email", "e-mail", "mail", "メール", "メールアドレス") -> EMAIL
                 h in listOf("web", "url", "hp", "ホームページ", "ウェブサイト", "website") -> WEBSITE

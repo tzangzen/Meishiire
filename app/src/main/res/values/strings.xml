@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Meishiire</string>
     <string name="title_card_list">Business Cards</string>
-    <string name="search_hint">Search name, kana, company, title, notes...</string>
+    <string name="search_hint">Search name, company, phone, email...</string>
     <string name="empty_card_list">No matching business cards</string>
+    <string name="empty_guide_title">No business cards yet</string>
+    <string name="empty_guide_body">Scan a card or import a CSV exported from another app.</string>
     <string name="btn_add_card">Add New Card</string>
 
     <string name="title_add_card">Add Business Card</string>
